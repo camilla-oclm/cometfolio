@@ -848,6 +848,7 @@ export function TodayRecap({
           >
             <strong>{c.ticker}</strong>
             <span className={`action ${actionTone(c.action)}`}>{c.action}</span>
+            <span className="size">{c.size_hint}</span>
             <span className={`state ${status.tone}`}>{status.text}</span>
           </Link>
         );

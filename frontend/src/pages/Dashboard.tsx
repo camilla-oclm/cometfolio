@@ -4,8 +4,10 @@ import Chart from "../components/Chart";
 import { api, CashReport, HistoryPoint, PerformancePoint, RiskReport, ThemeExposure } from "../api/client";
 import { headlineTheme } from "../components/Themes";
 import { useFetch } from "../hooks/useFetch";
+import usePhone from "../hooks/usePhone";
 import {
   currencySymbol,
+  fmtDay,
   fmtMoney,
   fmtPct,
   fmtPct1,
@@ -17,7 +19,7 @@ import OneButtonPanel from "../components/OneButtonPanel";
 import { TodayPanel } from "../components/CallRegistry";
 import DailyBriefCard from "../components/DailyBriefCard";
 import { ShareModal } from "../components/ShareCard";
-import { windowHistory, windowPerformance, windowShadow } from "../chartWindow";
+import { PERIODS, windowHistory, windowPerformance, windowShadow } from "../chartWindow";
 import ContributionPanel from "../components/ContributionPanel";
 import PeriodPills from "../components/PeriodPills";
 import { allocationRows } from "../allocation";
@@ -27,6 +29,7 @@ import {
   ACCENT_AREA,
   AXIS,
   GRID,
+  INK,
   INK_MUTED,
   LEGEND,
   REF_GREEN,
@@ -44,6 +47,7 @@ const BENCHMARKS: Record<string, string> = {
 };
 
 export default function Dashboard() {
+  const phone = usePhone();
   const summary = useFetch(() => api.summary(), []);
   const history = useFetch(() => api.history(), []);
   const performance = useFetch(() => api.performance(), []);
@@ -172,185 +176,201 @@ export default function Dashboard() {
 
       {summary.error && <ErrorNote message={summary.error} />}
 
-      {/* What to do today comes before how the day went: the standing
-          calls, most urgent first (2026-09-06 review, U1) — as a recap of
-          chips since 2026-09-09; the full table with its tickets and
-          buttons lives on the Advisor page. */}
-      <TodayPanel compact hideWhenEmpty linkToAdvisor version={todayVersion} />
-
-      <OneButtonPanel onComplete={reloadAll} />
-
-      <DailyBriefCard data={brief.data} error={brief.error} onReload={brief.reload} />
+      {/* The eight figures as one strip: the four that matter most, then the
+          secondary ones (2026-09-09 review F11; a row of small tiles on a
+          phone), each a link where it has a page of its own. */}
+      <div className="dash-strip">
+        <div className="grid stat-cards">
+          <StatCard
+            label="Total value"
+            value={fmtMoney(totalWithCash ?? s.total_value)}
+            sub={
+              totalWithCash != null
+                ? `holdings ${fmtMoney(s.total_value)} + cash ${fmtMoney(s.cash_total)}`
+                : `${s.holdings_count} holding${s.holdings_count === 1 ? "" : "s"}`
+            }
+          />
+          {/* On a weekend the figure is Friday's move — "Today" would read as
+              a live market that isn't there. */}
+          <StatCard
+            label={isWeekendLocal() ? "Last session" : "Today"}
+            value={fmtMoney(s.day_change)}
+            valueColor={toneColor(s.day_change_pct)}
+            sub={fmtPct(s.day_change_pct)}
+            subColor={toneColor(s.day_change_pct)}
+          />
+          <StatCard
+            label="Total P&L"
+            value={fmtMoney(totalPnl)}
+            sub={`unrealized ${fmtMoney(s.unrealized_pnl)} · realized ${fmtMoney(
+              s.realized_pnl
+            )}`}
+            valueColor={toneColor(totalPnl)}
+          />
+          <StatCard
+            label="Return (XIRR)"
+            value={s.xirr_pct != null ? fmtPct(s.xirr_pct) : "—"}
+            sub={
+              (s.xirr_annualized ? "money-weighted p.a." : "money-weighted") +
+              (s.xirr_since ? ` · since ${s.xirr_since}` : "")
+            }
+            valueColor={toneColor(s.xirr_pct)}
+          />
+        </div>
+        <div className="grid stat-cards secondary">
+          <StatCard
+            label="Unrealized P&L"
+            value={fmtMoney(s.unrealized_pnl)}
+            sub={
+              Math.abs(s.unrealized_fx_pnl) >= 0.005
+                ? `${fmtPct(s.unrealized_pnl_pct)} · price ${fmtMoney(
+                    s.unrealized_price_pnl
+                  )} · FX ${fmtMoney(s.unrealized_fx_pnl)}`
+                : fmtPct(s.unrealized_pnl_pct)
+            }
+            valueColor={toneColor(s.unrealized_pnl)}
+          />
+          <StatCard label="Dividends" value={fmtMoney(s.dividends)} />
+          {risk.data && risk.data.themes.length > 0 && <ThemeTile themes={risk.data.themes} />}
+          {mood.data && mood.data.bullish + mood.data.neutral + mood.data.bearish > 0 && (
+            <Link to="/news" style={{ textDecoration: "none", color: "inherit" }}>
+              <StatCard
+                label="News mood"
+                value={
+                  mood.data.label
+                    ? mood.data.label[0].toUpperCase() + mood.data.label.slice(1)
+                    : "—"
+                }
+                sub={
+                  `${mood.data.bullish}↑ ${mood.data.neutral}→ ${mood.data.bearish}↓` +
+                  (mood.data.market?.label
+                    ? ` · market ${mood.data.market.flipped ? "now " : ""}${mood.data.market.label}`
+                    : "")
+                }
+                subColor={toneColor(mood.data.avg_score)}
+              />
+            </Link>
+          )}
+        </div>
+      </div>
 
       {s.unpriced_count > 0 && (
-        <div className="warn-note" style={{ marginBottom: 16 }}>
+        <div className="warn-note">
           No live price for {s.unpriced_tickers.join(", ")} — excluded from value
           and P&L totals. Check the ticker symbol(s) or try again in a minute.
         </div>
       )}
       {s.unconverted_tickers.length > 0 && (
-        <div className="warn-note" style={{ marginBottom: 16 }}>
+        <div className="warn-note">
           No exchange rate for {s.unconverted_tickers.join(", ")}: realized gains and dividends left out.
         </div>
       )}
 
-      <div className="grid stat-cards">
-        <StatCard
-          label="Total value"
-          value={fmtMoney(totalWithCash ?? s.total_value)}
-          sub={
-            totalWithCash != null
-              ? `holdings ${fmtMoney(s.total_value)} + cash ${fmtMoney(s.cash_total)}`
-              : `${s.holdings_count} holding${s.holdings_count === 1 ? "" : "s"}`
-          }
-        />
-        {/* On a weekend the figure is Friday's move — "Today" would read as
-            a live market that isn't there. */}
-        <StatCard
-          label={isWeekendLocal() ? "Last session" : "Today"}
-          value={fmtMoney(s.day_change)}
-          sub={fmtPct(s.day_change_pct)}
-          subColor={toneColor(s.day_change_pct)}
-        />
-        <StatCard
-          label="Total P&L"
-          value={fmtMoney(totalPnl)}
-          sub={`unrealized ${fmtMoney(s.unrealized_pnl)} · realized ${fmtMoney(
-            s.realized_pnl
-          )}`}
-          subColor={toneColor(totalPnl)}
-        />
-        <StatCard
-          label="Return (XIRR)"
-          value={s.xirr_pct != null ? fmtPct(s.xirr_pct) : "—"}
-          sub={
-            (s.xirr_annualized ? "money-weighted p.a." : "money-weighted") +
-            (s.xirr_since ? ` · since ${s.xirr_since}` : "")
-          }
-          subColor={toneColor(s.xirr_pct)}
-        />
-      </div>
+      {/* Two columns on a desktop, one list on a phone (look.css). On the left
+          what to do today: the standing calls, most urgent first (2026-09-06
+          review, U1), the run and the brief; the full table with its tickets
+          and buttons lives on the Advisor page. On the right how the book did:
+          one period control, in the first panel, drives all three. */}
+      <div className="dash-cols">
+        <div className="dash-side">
+          <TodayPanel compact hideWhenEmpty linkToAdvisor version={todayVersion} />
+          <OneButtonPanel onComplete={reloadAll} />
+          <DailyBriefCard data={brief.data} error={brief.error} onReload={brief.reload} />
+          {risk.data && <AllocationPanel risk={risk.data} />}
+        </div>
 
-      {/* The secondary tiles (2026-09-09 review F11): a second row on
-          desktop, a row of small chips on a phone — each a link where it
-          has a page of its own. */}
-      <div className="grid stat-cards secondary">
-        <StatCard
-          label="Unrealized P&L"
-          value={fmtMoney(s.unrealized_pnl)}
-          sub={
-            Math.abs(s.unrealized_fx_pnl) >= 0.005
-              ? `${fmtPct(s.unrealized_pnl_pct)} · price ${fmtMoney(
-                  s.unrealized_price_pnl
-                )} · FX ${fmtMoney(s.unrealized_fx_pnl)}`
-              : fmtPct(s.unrealized_pnl_pct)
-          }
-          subColor={toneColor(s.unrealized_pnl)}
-        />
-        <StatCard label="Dividends" value={fmtMoney(s.dividends)} />
-        {risk.data && risk.data.themes.length > 0 && <ThemeTile themes={risk.data.themes} />}
-        {mood.data && mood.data.bullish + mood.data.neutral + mood.data.bearish > 0 && (
-          <Link to="/news" style={{ textDecoration: "none", color: "inherit" }}>
-            <StatCard
-              label="News mood"
-              value={
-                mood.data.label
-                  ? mood.data.label[0].toUpperCase() + mood.data.label.slice(1)
-                  : "—"
+        <div className="dash-main">
+          <div className="panel perf-panel">
+            <div className="row-split">
+              <h3>
+                Performance vs {benchLabel} <span className="h-note">deposits excluded</span>
+              </h3>
+              <div className="perf-controls">
+                <PeriodPills value={periodDays} onChange={setPeriodDays} />
+                <select
+                  value={benchmark}
+                  aria-label="Benchmark"
+                  onChange={(e) => void changeBenchmark(e.target.value)}
+                  title="Benchmark"
+                >
+                  {Object.entries(BENCHMARKS).map(([v, label]) => (
+                    <option key={v} value={v}>
+                      {label}
+                    </option>
+                  ))}
+                  {!BENCHMARKS[benchmark] && (
+                    <option value={benchmark}>{benchmark}</option>
+                  )}
+                </select>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => setSharing(true)}
+                  title="Render a shareable PNG of your performance — % only by default"
+                >
+                  Share
+                </button>
+              </div>
+            </div>
+            <Hint label="how to read it">
+              Time-weighted return: adding or withdrawing cash doesn't move these lines, only
+              price action and dividends do. The dashed line is the book that followed every
+              advisor call at its stated size on the call day — "with advice vs without" on one
+              axis.
+            </Hint>
+            {benchError && <ErrorNote message={`Benchmark change failed: ${benchError}`} />}
+            <ChartOrState
+              fetch={performance}
+              empty="Performance appears once price history is available."
+              option={
+                perfWindow && perfWindow.length > 0
+                  ? performanceChartOption(perfWindow, benchLabel, shadowWindow, phone)
+                  : null
               }
-              sub={
-                `${mood.data.bullish}↑ ${mood.data.neutral}→ ${mood.data.bearish}↓` +
-                (mood.data.market?.label
-                  ? ` · market ${mood.data.market.flipped ? "now " : ""}${mood.data.market.label}`
-                  : "")
-              }
-              subColor={toneColor(mood.data.avg_score)}
+              height={234}
             />
-          </Link>
-        )}
-      </div>
+            {shadow.data && shadow.data.calls > 0 && (
+              <div
+                className="muted chart-foot"
+                title="The shadow book: your trade log plus one synthetic trade per call you did not act on, applied on the call day at the call's basis price and stated size — what following every call would have been worth, flows stripped like the other lines"
+              >
+                Dashed line · {shadow.data.summary}
+              </div>
+            )}
+            {sharing && <ShareModal onClose={() => setSharing(false)} />}
+          </div>
 
-      <div className="panel mt">
-        <div className="row-split">
-          <h3>Performance vs {benchLabel} — deposits excluded</h3>
-          <div className="perf-controls" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <PeriodPills value={periodDays} onChange={setPeriodDays} />
-            <button
-              type="button"
-              className="quiet-sm"
-              onClick={() => setSharing(true)}
-              title="Render a shareable PNG of your performance — % only by default"
-            >
-              Share
-            </button>
-            <select
-              value={benchmark}
-              aria-label="Benchmark"
-              onChange={(e) => void changeBenchmark(e.target.value)}
-              title="Benchmark"
-            >
-              {Object.entries(BENCHMARKS).map(([v, label]) => (
-                <option key={v} value={v}>
-                  {label}
-                </option>
-              ))}
-              {!BENCHMARKS[benchmark] && (
-                <option value={benchmark}>{benchmark}</option>
-              )}
-            </select>
+          <div className="dash-pair">
+            <div className="panel value-panel">
+              <div className="row-split">
+                <h3>Portfolio value & invested capital</h3>
+                <PeriodNote days={periodDays} />
+                <PeriodPills value={periodDays} onChange={setPeriodDays} />
+              </div>
+              <div className="chart-fill">
+                <ChartOrState
+                  fetch={history}
+                  empty="History appears once price data can be fetched for your holdings."
+                  option={
+                    histWindow && histWindow.length > 0 ? historyChartOption(histWindow) : null
+                  }
+                  height="100%"
+                />
+              </div>
+            </div>
+            <ContributionPanel
+              periodDays={periodDays}
+              onPeriod={setPeriodDays}
+              version={todayVersion}
+              benchmark={benchmark}
+            />
+          </div>
+
+          <div className="panel cash-panel">
+            {cash.error && <ErrorNote message={cash.error} />}
+            {cash.data ? <CashPanel report={cash.data} /> : !cash.error && <Spinner />}
           </div>
         </div>
-        {benchError && <ErrorNote message={`Benchmark change failed: ${benchError}`} />}
-        {shadow.data && shadow.data.calls > 0 && (
-          <div
-            className="muted"
-            style={{ fontSize: 12, marginBottom: 4 }}
-            title="The shadow book: your trade log plus one synthetic trade per call you did not act on, applied on the call day at the call's basis price and stated size — what following every call would have been worth, flows stripped like the other lines"
-          >
-            Dashed line · {shadow.data.summary}
-          </div>
-        )}
-        <Hint label="how to read it" className="mb">
-          Time-weighted return: adding or withdrawing cash doesn't move these lines, only
-          price action and dividends do. The dashed line is the book that followed every
-          advisor call at its stated size on the call day — "with advice vs without" on one
-          axis.
-        </Hint>
-        <ChartOrState
-          fetch={performance}
-          empty="Performance appears once price history is available."
-          option={
-            perfWindow && perfWindow.length > 0
-              ? performanceChartOption(perfWindow, benchLabel, shadowWindow)
-              : null
-          }
-          height={300}
-        />
-        {sharing && <ShareModal onClose={() => setSharing(false)} />}
-      </div>
-
-      <ContributionPanel periodDays={periodDays} onPeriod={setPeriodDays} version={todayVersion} benchmark={benchmark} />
-
-      <div className="panel mt">
-        <div className="row-split" style={{ marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>Portfolio value & invested capital</h3>
-          <PeriodPills value={periodDays} onChange={setPeriodDays} />
-        </div>
-        <ChartOrState
-          fetch={history}
-          empty="History appears once price data can be fetched for your holdings."
-          option={
-            histWindow && histWindow.length > 0 ? historyChartOption(histWindow) : null
-          }
-          height={300}
-        />
-      </div>
-
-      {risk.data && <AllocationPanel risk={risk.data} />}
-
-      <div className="panel mt">
-        {cash.error && <ErrorNote message={cash.error} />}
-        {cash.data ? <CashPanel report={cash.data} /> : !cash.error && <Spinner />}
       </div>
     </div>
   );
@@ -363,11 +383,11 @@ function AllocationPanel({ risk }: { risk: RiskReport }) {
   const { by, rows } = allocationRows(risk);
   if (rows.length === 0) return null;
   return (
-    <div className="panel mt allocation-panel">
+    <div className="panel allocation-panel">
       <div className="row-split">
         <h3>Allocation by {by}</h3>
-        <Link to="/risk" className="muted" style={{ fontSize: 12 }}>
-          Risk details ›
+        <Link to="/risk" className="h-link">
+          Risk details
         </Link>
       </div>
       <div
@@ -453,102 +473,63 @@ function CashPanel({ report }: { report: CashReport }) {
       <div className="row-split">
         <h3>Cash positions</h3>
         {report.total_base != null && (
-          <span className="muted">
-            Total ≈ <strong style={{ color: "var(--text)" }}>{fmtMoney(report.total_base)}</strong>
+          <span className="h-figures">
+            Total ≈ <b>{fmtMoney(report.total_base)}</b>
             {report.total_free_base != null &&
               report.total_free_base !== report.total_base && (
                 <>
                   {" · free "}
-                  <strong style={{ color: "var(--text)" }}>
-                    {fmtMoney(report.total_free_base)}
-                  </strong>
+                  <b>{fmtMoney(report.total_free_base)}</b>
                 </>
               )}
           </span>
         )}
       </div>
-      <Hint className="mb">
+      <Hint>
         Uninvested cash per currency, derived from deposits, withdrawals, trades and
         dividends. Resting buy orders earmark cash until they fill.
       </Hint>
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+      {/* One line per currency: the balance, what it is worth in the base
+          currency, where it came from, and how much of it orders hold. */}
+      <div className="cash-list">
         {report.positions.map((p) => (
-          <div
-            key={p.currency}
-            style={{
-              background: "var(--panel-2)",
-              border: "1px solid var(--border)",
-              borderRadius: 10,
-              padding: "12px 16px",
-              minWidth: 220,
-              flex: "1 1 220px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-              <span className="ccy-tag">{p.currency}</span>
-              <span
-                style={{
-                  fontSize: 22,
-                  fontWeight: 700,
-                  color: p.balance < 0 ? "var(--red)" : "var(--text)",
-                }}
-              >
-                {fmtMoney(p.balance, p.currency)}
-              </span>
-              {p.currency !== report.base_currency && p.balance_base != null && (
-                <span className="muted">≈ {fmtMoney(p.balance_base)}</span>
-              )}
-            </div>
-            <div className="muted" style={{ fontSize: 11, marginTop: 6 }}>
+          <div key={p.currency} className="cash-row">
+            <span className="cash-ccy">{p.currency}</span>
+            <span className={"cash-balance" + (p.balance < 0 ? " short" : "")}>
+              {fmtMoney(p.balance, p.currency)}
+            </span>
+            <span className="cash-base">
+              {p.currency !== report.base_currency && p.balance_base != null &&
+                `≈ ${fmtMoney(p.balance_base)}`}
+            </span>
+            <span className="cash-flows">
               {breakdown(p) || "No activity"}
-            </div>
+              {p.incoming > 0 &&
+                ` · incoming from resting sells ${fmtMoney(p.incoming, p.currency)}`}
+            </span>
             {p.reserved > 0 && (
-              <>
+              <span className="cash-split">
                 {/* free vs order-earmarked split of the balance */}
-                <div
-                  className="bar-track"
-                  style={{ display: "flex", marginTop: 8, overflow: "hidden" }}
-                >
-                  <div
+                <span className="cash-bar" aria-hidden="true">
+                  <span
+                    className="held"
                     style={{
                       width: `${Math.min((p.reserved / Math.max(p.balance, p.reserved)) * 100, 100)}%`,
-                      background: "var(--amber)",
-                      height: "100%",
-                      marginRight: p.free > 0 ? 2 : 0,
                     }}
                   />
                   {p.free > 0 && (
-                    <div
-                      style={{
-                        width: `${(p.free / p.balance) * 100}%`,
-                        background: "var(--accent, #6366f1)",
-                        height: "100%",
-                        opacity: 0.75,
-                      }}
-                    />
+                    <span className="free" style={{ width: `${(p.free / p.balance) * 100}%` }} />
                   )}
-                </div>
-                <div style={{ fontSize: 11, marginTop: 5 }}>
-                  <span style={{ color: "var(--amber)" }}>■</span>{" "}
-                  <span className="muted">
-                    reserved for orders {fmtMoney(p.reserved, p.currency)}
-                  </span>
+                </span>
+                <span>
+                  reserved for orders <b>{fmtMoney(p.reserved, p.currency)}</b>
                   {" · "}
-                  <span style={{ color: "var(--accent, #6366f1)" }}>■</span>{" "}
-                  <span
-                    className={p.free < 0 ? undefined : "muted"}
-                    style={p.free < 0 ? { color: "var(--red)" } : undefined}
-                  >
-                    free {fmtMoney(p.free, p.currency)}
+                  <span className={p.free < 0 ? "short" : undefined}>
+                    free <b>{fmtMoney(p.free, p.currency)}</b>
                     {p.free < 0 ? " — orders exceed this cash" : ""}
                   </span>
-                </div>
-              </>
-            )}
-            {p.incoming > 0 && (
-              <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
-                → incoming from resting sells {fmtMoney(p.incoming, p.currency)}
-              </div>
+                </span>
+              </span>
             )}
           </div>
         ))}
@@ -574,7 +555,7 @@ function ChartOrState({
   fetch: { loading: boolean; error: string | null; data: unknown[] | null };
   empty: string;
   option: object | null;
-  height: number;
+  height: number | string;
 }) {
   if (!fetch.data && fetch.loading) return <Spinner />;
   if (fetch.error) return <ErrorNote message={fetch.error} />;
@@ -583,11 +564,62 @@ function ChartOrState({
   return <Chart option={option} style={{ height }} notMerge />;
 }
 
+/** On a desktop the period pills sit in the first panel only; the panels that
+ * follow them say which period they show. A phone keeps the pills in each. */
+function PeriodNote({ days }: { days: number | null }) {
+  const label = PERIODS.find((p) => p.days === days)?.label;
+  return (
+    <span className="h-note period-note hide-sm">
+      {days == null || !label ? "since the start" : `last ${label}`}
+    </span>
+  );
+}
+
+/** A legend that also reads out each line's last value in the window, so the
+ * chart answers "how much" without a hover. `short` names keep the three on one
+ * line where it is narrow; the tooltip has the full ones. */
+function legendWithLast(last: Record<string, string | null>, short: Record<string, string> | null) {
+  return {
+    ...LEGEND,
+    left: 0,
+    padding: [2, 0],
+    textStyle: { color: INK_MUTED, fontSize: 12, rich: { v: { color: INK, fontSize: 12, fontWeight: 600 } } },
+    formatter: (name: string) => {
+      const label = short?.[name] ?? name;
+      return last[name] ? `${label}  {v|${last[name]}}` : label;
+    },
+  };
+}
+
+const lastOf = (values: (number | null | undefined)[]) => {
+  for (let i = values.length - 1; i >= 0; i--) if (values[i] != null) return values[i] as number;
+  return null;
+};
+
+/** The scale sits on the right, beside today's end of the lines. */
+const valueAxis = (formatter: (v: number) => string) => ({
+  type: "value",
+  scale: true,
+  position: "right",
+  splitNumber: 4,
+  splitLine: { lineStyle: { color: GRID } },
+  axisLabel: { color: INK_MUTED, fontSize: 11.5, formatter },
+});
+
+const dateAxis = (dates: string[]) => ({
+  type: "category",
+  boundaryGap: false,
+  data: dates,
+  ...AXIS,
+  axisTick: { show: false },
+  axisLabel: { ...X_LABEL, showMinLabel: true, alignMinLabel: "left", fontSize: 11.5, formatter: (iso: string) => fmtDay(iso) },
+});
 
 function performanceChartOption(
   points: PerformancePoint[],
   benchLabel: string,
-  shadow: Map<string, number> | null = null
+  shadow: Map<string, number> | null = null,
+  phone = false
 ) {
   const pct = (v: number | null) =>
     v == null ? "—" : `${v - 100 > 0 ? "+" : ""}${(v - 100).toFixed(2)}%`;
@@ -598,38 +630,30 @@ function performanceChartOption(
       ...TOOLTIP,
       valueFormatter: (v: number | null) => pct(v as number | null),
     },
-    legend: LEGEND,
-    grid: { left: 60, right: 20, top: 36, bottom: 28 },
-    xAxis: {
-      type: "category",
-      data: points.map((p) => p.date),
-      ...AXIS,
-      axisLabel: X_LABEL,
-    },
-    yAxis: {
-      type: "value",
-      scale: true,
-      splitLine: { lineStyle: { color: GRID } },
-      axisLabel: {
-        color: INK_MUTED,
-        formatter: (v: number) => `${v - 100 > 0 ? "+" : ""}${(v - 100).toFixed(0)}%`,
-      },
-    },
+    legend: legendWithLast({
+      "Portfolio (TWR)": pct(lastOf(points.map((p) => p.portfolio))),
+      [benchLabel]: pct(lastOf(points.map((p) => p.benchmark))),
+      "With advice (TWR)": shadow ? pct(lastOf(points.map((p) => shadow.get(p.date)))) : null,
+    }, phone ? { "Portfolio (TWR)": "Portfolio", "With advice (TWR)": "Advice" } : null),
+    grid: { left: 4, right: 48, top: 30, bottom: 22 },
+    xAxis: dateAxis(points.map((p) => p.date)),
+    yAxis: valueAxis((v) => `${v - 100 > 0 ? "+" : ""}${(v - 100).toFixed(0)}%`),
     series: [
       {
         name: "Portfolio (TWR)",
         type: "line",
         data: points.map((p) => p.portfolio),
         showSymbol: false,
-        lineStyle: { width: 2, color: ACCENT },
+        lineStyle: { width: 1.75, color: ACCENT },
         areaStyle: { color: ACCENT_AREA },
+        z: 4, // over the others (a line's own default is 3)
       },
       {
         name: benchLabel,
         type: "line",
         data: points.map((p) => p.benchmark),
         showSymbol: false,
-        lineStyle: { width: 1.5, color: WARM },
+        lineStyle: { width: 1.25, color: WARM },
       },
       // The shadow book (WP6): the book that followed every call, at the
       // stated size on the call day — "with advice" beside "without".
@@ -641,7 +665,7 @@ function performanceChartOption(
               data: points.map((p) => shadow.get(p.date) ?? null),
               showSymbol: false,
               connectNulls: true,
-              lineStyle: { width: 1.5, color: REF_GREEN, type: "dashed" },
+              lineStyle: { width: 1.25, color: REF_GREEN, type: "dashed" },
             },
           ]
         : []),
@@ -652,41 +676,28 @@ function performanceChartOption(
 function historyChartOption(points: HistoryPoint[]) {
   const sym = currencySymbol();
   const hasDeposits = points.some((p) => p.net_deposited != null);
+  const money = (v: number | null) =>
+    v == null ? "—" : sym + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
   return {
     backgroundColor: "transparent",
-    tooltip: {
-      trigger: "axis",
-      ...TOOLTIP,
-      valueFormatter: (v: number | null) =>
-        v == null ? "—" : sym + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }),
-    },
-    legend: LEGEND,
-    // Three legend items wrap to two rows on phones — give them headroom
-    // so the second row doesn't sit on the top axis label.
-    grid: { left: 70, right: 20, top: hasDeposits ? 62 : 36, bottom: 28 },
-    xAxis: {
-      type: "category",
-      data: points.map((p) => p.date),
-      ...AXIS,
-      axisLabel: X_LABEL,
-    },
-    yAxis: {
-      type: "value",
-      scale: true,
-      splitLine: { lineStyle: { color: GRID } },
-      axisLabel: {
-        color: INK_MUTED,
-        formatter: (v: number) => sym + v.toLocaleString("en-US"),
-      },
-    },
+    tooltip: { trigger: "axis", ...TOOLTIP, valueFormatter: money },
+    legend: legendWithLast({
+      "Portfolio value": money(lastOf(points.map((p) => p.value))),
+      "Invested capital": money(lastOf(points.map((p) => p.cost_basis))),
+      "Net deposited": money(lastOf(points.map((p) => p.net_deposited))),
+    }, { "Portfolio value": "Value", "Invested capital": "Invested", "Net deposited": "Deposited" }),
+    grid: { left: 4, right: 56, top: 30, bottom: 22 },
+    xAxis: dateAxis(points.map((p) => p.date)),
+    yAxis: valueAxis((v) => sym + v.toLocaleString("en-US")),
     series: [
       {
         name: "Portfolio value",
         type: "line",
         data: points.map((p) => p.value),
         showSymbol: false,
-        lineStyle: { width: 2, color: ACCENT },
+        lineStyle: { width: 1.75, color: ACCENT },
         areaStyle: { color: ACCENT_AREA },
+        z: 4, // over the others (a line's own default is 3)
       },
       {
         name: "Invested capital",

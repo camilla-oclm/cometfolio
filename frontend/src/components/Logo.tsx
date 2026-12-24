@@ -10,21 +10,21 @@ export default function Logo({ size = 28 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden>
       <defs>
         <linearGradient id={`${id}-tail`} x1="9" y1="50" x2="46" y2="19" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#7aa7ff" stopOpacity="0.25" />
-          <stop offset="0.5" stopColor="#c06bff" />
-          <stop offset="1" stopColor="#ff7eb3" />
+          <stop offset="0" stopColor="#2fb4de" stopOpacity="0.25" />
+          <stop offset="0.5" stopColor="#4cc0e6" />
+          <stop offset="1" stopColor="#c9eefa" />
         </linearGradient>
         <radialGradient id={`${id}-head`} cx="46" cy="19" r="8.5" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff6ea" />
-          <stop offset="0.55" stopColor="#ffd29a" />
-          <stop offset="1" stopColor="#ff7eb3" />
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.55" stopColor="#e3f7fd" />
+          <stop offset="1" stopColor="#c9eefa" />
         </radialGradient>
         <linearGradient id={`${id}-edge`} x1="0" y1="64" x2="64" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#7aa7ff" stopOpacity="0.5" />
-          <stop offset="1" stopColor="#ff7eb3" stopOpacity="0.6" />
+          <stop offset="0" stopColor="#2fb4de" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#c9eefa" stopOpacity="0.6" />
         </linearGradient>
       </defs>
-      <rect x="1" y="1" width="62" height="62" rx="15" fill="#0d0a16" stroke={`url(#${id}-edge)`} strokeWidth="1.5" />
+      <rect x="1" y="1" width="62" height="62" rx="7" fill="#0d0d0d" stroke={`url(#${id}-edge)`} strokeWidth="1.5" />
       <path
         d="M11 49 L23 36 L32 42 L46 19"
         stroke={`url(#${id}-tail)`}

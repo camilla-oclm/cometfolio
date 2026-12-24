@@ -66,29 +66,19 @@ function fmtWhen(iso: string | null): string {
 
 export function StepChips({ steps, run }: { steps: OrchestratorStep[]; run: OrchestratorStatus }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+    <div className="step-chips">
       {steps.map((step) => {
         const chip = stepChip(step, run);
         return (
           <span
             key={step.key}
+            className="step-chip"
             title={chip.title}
-            style={{
-              fontSize: 12,
-              padding: "2px 8px",
-              borderRadius: 12,
-              border: "1px solid var(--border, #ddd)",
-              color: chip.color,
-              // A long reason wraps inside its card; unbroken it stretched the
-              // whole page past the phone's edge.
-              maxWidth: "100%",
-              overflowWrap: "anywhere",
-            }}
+            // A long reason wraps inside its card; unbroken it stretched the
+            // whole page past the phone's edge.
+            style={{ color: chip.color, maxWidth: "100%", overflowWrap: "anywhere" }}
           >
-            <strong style={{ color: "var(--text, inherit)" }}>
-              {step.label}
-            </strong>{" "}
-            {chip.text}
+            <strong>{step.label}</strong> {chip.text}
           </span>
         );
       })}
@@ -252,14 +242,11 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       actions={controls}
       className="one-button"
       openWhen={running || metersWarning}
-      style={{ marginBottom: 16 }}
     >
       <PlanMetersNotice status={meters} pauseWhenUnreadable={pauseUnreadable} />
-      <div className="muted" style={{ fontSize: 12 }}>
-        News sweep → daily brief → discovery (weekly) → the three advisor lenses, in
-        order; a step with nothing new is skipped with its reason.
-      </div>
       <Hint>
+          News sweep → daily brief → discovery (weekly) → the three advisor lenses, in
+          order; a step with nothing new is skipped with its reason.
           Skips are savings, not failures: the brief while today's is under 4h old,
           discovery within a week of a scan (the Advisor page's Scan button runs it any
           time), and a lens re-pressed the same market day with nothing new since its

@@ -129,12 +129,13 @@ export default function ContributionPanel({
   const report = useFetch(() => api.contribution(periodKey(periodDays), since), deps);
   useReloadOn(refresh, report.reload);
   return (
-    <div className="panel mt contribution-panel">
-      <div className="row-split" style={{ marginBottom: 6 }}>
-        <h3 style={{ margin: 0 }}>What moved it</h3>
+    <div className="panel contribution-panel">
+      <div className="row-split">
+        <h3>What moved it</h3>
+        <span className="h-note period-note hide-sm">percentage points</span>
         <PeriodPills value={periodDays} onChange={onPeriod} />
       </div>
-      <Hint label="how to read it" className="mb">
+      <Hint label="how to read it">
         Each name's share of the period's return, in percentage points. They add up to the
         total, which is the same time-weighted return as the performance chart for this
         period: deposits and withdrawals don't count, dividends do (credited to the name that
