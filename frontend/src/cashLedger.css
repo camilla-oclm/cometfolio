@@ -1,0 +1,155 @@
+/* Cash ledger (stage 3): the exchange offers, the row actions, the base-currency question. */
+.pair-offers {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.pair-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
+  border-radius: var(--r-md);
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.pair-offer button.ghost {
+  min-height: 32px;
+}
+
+.pair-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+td.cash-actions {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.cash-actions-box {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.cash-edit .form-row button {
+  min-height: 40px;
+}
+
+td.cash-actions button {
+  min-width: 32px;
+  min-height: 32px;
+  margin-left: 4px;
+}
+
+.act-buttons.cash-kinds button.ghost {
+  min-height: 36px;
+  padding: 4px 12px;
+}
+
+/* An exchange's note wraps under its tag instead of being cut to one letter. */
+.cash-table td.name-cell.note-wrap {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+td.ex-cell {
+  white-space: normal;
+  max-width: 190px;
+}
+
+/* On a phone the whole row, pencil and delete included, fits without a sideways scroll. */
+@media (max-width: 800px) {
+  .cash-table th,
+  .cash-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .cash-table td.name-cell {
+    max-width: 104px;
+  }
+
+  .cash-table td.ex-cell {
+    max-width: 140px;
+    font-size: 13px;
+  }
+
+  td.cash-actions button {
+    min-width: 36px;
+    min-height: 36px;
+    margin-left: 2px;
+    padding: 0;
+  }
+}
+
+/* The assets list has three row buttons (new value, edit, delete): on a phone
+   they wrap to two lines rather than push the row off the screen. */
+@media (max-width: 800px) {
+  .asset-table td.cash-actions .cash-actions-box {
+    flex-wrap: wrap;
+    max-width: 92px;
+    margin-left: auto;
+  }
+}
+
+.cash-edit .form-row {
+  align-items: flex-end;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--scrim-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal {
+  background: var(--panel-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+  max-width: 460px;
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.modal p {
+  margin: 0 0 16px;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.modal-actions button {
+  min-height: 40px;
+}
+
+/* Touch screens: the row buttons and the kind buttons reach 40 px (review C3). */
+@media (pointer: coarse) {
+  td.cash-actions button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .act-buttons.cash-kinds button.ghost,
+  .pair-offer button.ghost {
+    min-height: 40px;
+  }
+}

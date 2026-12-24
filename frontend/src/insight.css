@@ -1,0 +1,117 @@
+/* Stage 10: What moved it (Dashboard) and the deposit calculator (Risk). */
+
+.contribution-panel .small,
+.deposit-calc .small {
+  font-size: 12px;
+}
+
+.mover-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+  margin-top: 6px;
+}
+
+.mover-col {
+  min-width: 0;
+}
+
+.mover-title {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.mover-row {
+  display: grid;
+  grid-template-columns: minmax(44px, 72px) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.mover-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mover-track {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border-soft);
+  overflow: hidden;
+}
+
+.mover-bar {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.mover-val {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  white-space: nowrap;
+  text-align: right;
+  min-width: 52px;
+}
+
+.mover-total {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .mover-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.deposit-calc {
+  margin-top: 12px;
+}
+
+.deposit-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.deposit-form .field {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.deposit-form button {
+  min-height: 36px;
+}
+
+@media (pointer: coarse) {
+  .deposit-form button {
+    min-height: 44px;
+  }
+}
+
+.deposit-theme {
+  border-top: 1px solid var(--border-soft);
+  padding: 8px 0;
+}
+
+.deposit-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.deposit-left {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+  font-size: 13px;
+}

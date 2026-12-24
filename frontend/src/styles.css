@@ -1,0 +1,3138 @@
+/* Visual system with two themes (2026-07-29 revamp; light theme added in
+   stage 13). Everything hangs off the tokens below: surfaces are a
+   four-step ladder (bg -> panel -> panel-2 -> raised) with a matching
+   two-step border hierarchy, the indigo accent family carries every
+   interactive state, and digits are tabular everywhere: this is a finance
+   app, columns of numbers must not wobble. Class names are stable; pages
+   style themselves with these primitives.
+
+   Dark is the base (:root). The light set is the :root[data-theme="light"]
+   block right after it: the same names, other values. theme.ts (and the
+   inline script in index.html, before React renders) writes data-theme on
+   <html> from the stored choice (system, light or dark). chartTheme.ts
+   reads the --chart-* and --cat-* tokens for the canvas charts; the pair
+   test in theme.test.ts keeps every text/background pair above WCAG AA. */
+
+:root {
+  /* surfaces — deep slate with an indigo bias, four deliberate steps */
+  --bg: #0b0e16;
+  --panel: #141927;
+  --panel-2: #1b2133;
+  --raised: #222a40;
+  /* borders — soft for structure, strong for interactive edges */
+  --border: #262e42;
+  --border-strong: #526591;
+  --border-soft: rgba(148, 163, 200, 0.09);
+  /* ink — three levels */
+  --text: #e9edf6;
+  --muted: #97a0b5;
+  --faint: #7e889f;
+  /* accent family (indigo, refined) */
+  --accent: #6366f1;
+  --accent-2: #828df8;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --accent-glow: rgba(99, 102, 241, 0.35);
+  /* semantics */
+  --green: #34c98b;
+  --green-soft: rgba(52, 201, 139, 0.14);
+  --red: #ef6a62;
+  --red-soft: rgba(239, 106, 98, 0.14);
+  --amber: #e0a63f;
+  --amber-soft: rgba(224, 166, 63, 0.14);
+  /* geometry & motion */
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset,
+    0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.5);
+  --ease: 0.16s ease;
+  color-scheme: dark;
+  /* page backdrop and the soft highlights on panels */
+  --bg-glow-a: rgba(99, 102, 241, 0.08);
+  --bg-glow-b: rgba(34, 211, 238, 0.05);
+  --hl-sidebar: rgba(255, 255, 255, 0.015);
+  --hl-panel: rgba(255, 255, 255, 0.018);
+  --row-hover: rgba(255, 255, 255, 0.018);
+  /* buttons, brand, focus */
+  --btn-a: #6265f1;
+  --btn-b: #7c5cf0;
+  --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --on-accent: #fff;
+  --badge-red: #e72418;
+  --brand-a: #c98bff;
+  --brand-b: #ff7eb3;
+  --focus-glow: rgba(99, 102, 241, 0.18);
+  /* notice borders, glass bars, scrims */
+  --amber-line: rgba(224, 166, 63, 0.4);
+  --red-line: rgba(239, 106, 98, 0.4);
+  --glass-top: rgba(20, 25, 39, 0.86);
+  --glass-bar: rgba(20, 25, 39, 0.92);
+  --scrim-drawer: rgba(4, 6, 12, 0.6);
+  --scrim-search: rgba(0, 0, 0, 0.5);
+  --scrim-modal: rgba(5, 8, 14, 0.7);
+  /* calendar kinds */
+  --cal-macro: #2bc0b8;
+  --cal-macro-ink: #2bc0b8;
+  --cal-macro-soft: rgba(43, 192, 184, 0.12);
+  --cal-advisor: #f36d6d;
+  --cal-advisor-ink: #f36d6d;
+  --cal-advisor-soft: rgba(243, 109, 109, 0.12);
+  --cal-advisor-wash: rgba(243, 109, 109, 0.1);
+  /* job status colours (One Button, News) */
+  --st-run: #4085f6;
+  --st-ok: #16a34a;
+  --st-warn: #f59e0b;
+  --st-err: #f04e4e;
+  --st-ai: #986ef7;
+  /* canvas charts (read by chartTheme.ts) */
+  --chart-accent: #6366f1;
+  --chart-accent-2: #818cf8;
+  --chart-accent-area: rgba(99, 102, 241, 0.12);
+  --chart-up-soft: rgba(52, 201, 139, 0.5);
+  --chart-down-soft: rgba(239, 106, 98, 0.5);
+  --chart-warm: #c98500;
+  --chart-line: #2f3852;
+  --chart-grid: #232b3f;
+  --chart-faint: #4a5470;
+  --chart-risk-area: rgba(229, 83, 75, 0.18);
+  --chart-ref-green: #16a34a;
+  --cat-1: #3987e5;
+  --cat-2: #d95926;
+  --cat-3: #199e70;
+  --cat-4: #c98500;
+  --cat-5: #d55181;
+  --cat-6: #008300;
+  --cat-7: #9085e9;
+  --cat-8: #e66767;
+  --cat-1-dim: #3987e599;
+  --cat-2-dim: #d9592699;
+  --cat-3-dim: #199e7099;
+  --cat-4-dim: #c9850099;
+  --cat-5-dim: #d5518199;
+  --cat-6-dim: #00830099;
+  --cat-7-dim: #9085e999;
+  --cat-8-dim: #e6676799;
+}
+
+/* Light theme: same names, other values. Text pairs are tuned to WCAG AA
+   (4.5:1 text, 3:1 for graphics and input borders). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5fa;
+  --panel: #ffffff;
+  --panel-2: #f7f9fc;
+  --raised: #eceff7;
+  --border: #dfe4ef;
+  --border-strong: #7e89a2;
+  --border-soft: rgba(40, 55, 90, 0.09);
+  --text: #151a2a;
+  --muted: #55607a;
+  --faint: #626c85;
+  --accent: #4f46e5;
+  --accent-2: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.1);
+  --accent-glow: rgba(79, 70, 229, 0.28);
+  --green: #0b7a4f;
+  --green-soft: rgba(11, 122, 79, 0.1);
+  --red: #c42b2b;
+  --badge-red: #c42b2b;
+  --red-soft: rgba(196, 43, 43, 0.09);
+  --amber: #8a5a00;
+  --amber-soft: rgba(180, 120, 0, 0.13);
+  --shadow-panel: 0 1px 2px rgba(20, 30, 60, 0.06), 0 4px 14px rgba(20, 30, 60, 0.06);
+  --shadow-pop: 0 12px 40px rgba(20, 30, 60, 0.22);
+  --bg-glow-a: rgba(79, 70, 229, 0.06);
+  --bg-glow-b: rgba(34, 211, 238, 0.06);
+  --hl-sidebar: transparent;
+  --hl-panel: transparent;
+  --row-hover: rgba(60, 80, 140, 0.05);
+  --btn-a: #4f46e5;
+  --btn-b: #5b3fd6;
+  --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 3px rgba(40, 40, 120, 0.3);
+  --brand-a: #7c3aed;
+  --brand-b: #be185d;
+  --focus-glow: rgba(79, 70, 229, 0.2);
+  --amber-line: rgba(138, 90, 0, 0.45);
+  --red-line: rgba(196, 43, 43, 0.4);
+  --glass-top: rgba(255, 255, 255, 0.86);
+  --glass-bar: rgba(255, 255, 255, 0.92);
+  --scrim-drawer: rgba(20, 28, 50, 0.35);
+  --scrim-search: rgba(20, 28, 50, 0.3);
+  --scrim-modal: rgba(20, 28, 50, 0.45);
+  --cal-macro: #0f9e96;
+  --cal-macro-ink: #0b756f;
+  --cal-macro-soft: rgba(15, 158, 150, 0.12);
+  --cal-advisor: #d03a3a;
+  --cal-advisor-ink: #b52a2a;
+  --cal-advisor-soft: rgba(208, 58, 58, 0.1);
+  --cal-advisor-wash: rgba(208, 58, 58, 0.07);
+  --st-run: #1d4ed8;
+  --st-ok: #15803d;
+  --st-warn: #92600a;
+  --st-err: #c42b2b;
+  --st-ai: #6d28d9;
+  --chart-accent: #4f46e5;
+  --chart-accent-2: #6d74e8;
+  --chart-accent-area: rgba(79, 70, 229, 0.1);
+  --chart-up-soft: rgba(11, 122, 79, 0.45);
+  --chart-down-soft: rgba(196, 43, 43, 0.45);
+  --chart-warm: #a86f00;
+  --chart-line: #c3cadb;
+  --chart-grid: #e6eaf3;
+  --chart-faint: #8f9ab2;
+  --chart-risk-area: rgba(196, 43, 43, 0.14);
+  --chart-ref-green: #15803d;
+  --cat-1: #2f78d6;
+  --cat-2: #cc4c1a;
+  --cat-3: #168a60;
+  --cat-4: #a86f00;
+  --cat-5: #c2406f;
+  --cat-6: #007a00;
+  --cat-7: #7a6ee0;
+  --cat-8: #d34f4f;
+  --cat-1-dim: #2f78d699;
+  --cat-2-dim: #cc4c1a99;
+  --cat-3-dim: #168a6099;
+  --cat-4-dim: #a86f0099;
+  --cat-5-dim: #c2406f99;
+  --cat-6-dim: #007a0099;
+  --cat-7-dim: #7a6ee099;
+  --cat-8-dim: #d34f4f99;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 600px at 85% -10%, var(--bg-glow-a), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, var(--bg-glow-b), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  display: flex;
+  min-height: 100vh;
+}
+
+a {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+::selection {
+  background: var(--accent-glow);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--faint);
+  background-clip: padding-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---------- layout ---------- */
+
+.sidebar {
+  width: 222px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, var(--hl-sidebar), transparent 140px),
+    var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.sidebar .brand {
+  padding: 0 10px 18px;
+}
+
+.brand em {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--brand-a), var(--brand-b));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.sidebar a.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  color: var(--muted);
+  font-weight: 500;
+  transition: background var(--ease), color var(--ease);
+}
+
+.nav-link .nav-ic {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--faint);
+  transition: color var(--ease);
+}
+
+.sidebar a.nav-link:hover {
+  color: var(--text);
+  background: var(--panel-2);
+  text-decoration: none;
+}
+
+.sidebar a.nav-link:hover .nav-ic {
+  color: var(--muted);
+}
+
+.sidebar a.nav-link.active {
+  color: var(--text);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.sidebar a.nav-link.active .nav-ic {
+  color: var(--accent-2);
+}
+
+.sidebar .nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sidebar .nav-group-label {
+  padding: 12px 12px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.sidebar .nav-group:first-of-type .nav-group-label {
+  padding-top: 0;
+}
+
+.sidebar .nav-badge {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--badge-red);
+}
+
+.sidebar .foot {
+  margin-top: auto;
+  padding: 10px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.main {
+  flex: 1;
+  padding: 26px 30px 64px;
+  min-width: 0;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+}
+
+.page-sub {
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+
+/* ---------- panels & cards ---------- */
+
+.panel {
+  background: linear-gradient(180deg, var(--hl-panel), transparent 90px),
+    var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-panel);
+}
+
+.panel h3 {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.row-split > h3 {
+  margin: 0;
+}
+
+/* Panel rhythm: every panel after the first carries .mt; the Today panel
+   pads below itself instead (the Dashboard's next block has no .mt), so a
+   .mt panel right after it must not add a second gap. */
+.today-panel + .mt {
+  margin-top: 0;
+}
+
+/* A panel's one-line subtitle under its h3 (2026-09-09 review F1/F3: one
+   heading system, one short line, the paragraph behind ⓘ). */
+.panel-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin: -6px 0 10px;
+}
+
+.row-split + .panel-sub {
+  margin-top: 4px;
+}
+
+/* A page section's heading between panels (Settings groups). */
+.section-title {
+  margin: 22px 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.section-title:first-of-type {
+  margin-top: 4px;
+}
+
+/* News article cards (review F19). */
+.article-card .article-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  min-width: 0;
+}
+
+.article-card .article-title:hover {
+  color: var(--accent-2);
+}
+
+/* The brief's bottom line leads; the rest folds (review F18). */
+.brief-bottom {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 6px;
+}
+
+.brief-bottom .brief-bottom-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+  margin-bottom: 4px;
+}
+
+.fold.small > summary {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* A summary line that opens on tap (review F8). */
+.fold > summary {
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  color: var(--text);
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary::before {
+  content: "▸ ";
+  color: var(--faint);
+}
+
+.fold[open] > summary::before {
+  content: "▾ ";
+}
+
+.fold > .fold-body {
+  margin-top: 6px;
+}
+
+/* A quiet status inside a collapse-panel's title (the One Button's last run). */
+.collapse-panel .collapse-sub {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+/* The ⓘ toggle that replaced the explanatory paragraphs (review F1). */
+.hint {
+  margin: 6px 0 8px;
+}
+
+.hint > summary {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.hint > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hint > summary:hover {
+  color: var(--text);
+}
+
+.hint > .hint-body {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+  margin-top: 6px;
+}
+
+.hint > .hint-body p {
+  margin: 0 0 6px;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+}
+
+/* Two-up panel grids; collapse to a single column on phones. */
+.grid.cols-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.grid.side-320 {
+  grid-template-columns: 320px 1fr;
+}
+
+.stat-cards {
+  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+}
+
+/* Six tiles (the Goal page, 2026-09-14): two rows of three on desktop and
+   three rows of two on a phone — auto-fit left the sixth tile alone. */
+.stat-cards.six {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stat-card {
+  padding: 16px 18px;
+}
+
+.stat-card .label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.stat-card .value {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin-top: 6px;
+}
+
+.stat-card .sub {
+  font-size: 12px;
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+/* ---------- tables ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th.sortable {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: color var(--ease);
+}
+
+th.sortable:hover {
+  color: var(--text);
+}
+
+th .sort-arrow {
+  margin-left: 4px;
+  font-size: 9px;
+  color: var(--accent-2);
+}
+
+th {
+  text-align: left;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  white-space: nowrap;
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+/* Quiet hover feedback on every data row; clickable rows say it louder. */
+tbody tr:hover td {
+  background: var(--row-hover);
+}
+
+tr.clickable:hover td {
+  background: var(--panel-2);
+  cursor: pointer;
+}
+
+tr.clickable:active td {
+  background: var(--raised);
+}
+
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticker-cell {
+  font-weight: 700;
+}
+
+.name-cell {
+  color: var(--muted);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* Pin the identifying first column (ticker / date) while the rest scrolls. */
+.table-wrap th:first-child,
+.table-wrap td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+
+/* ---------- forms & buttons ---------- */
+
+input,
+select,
+textarea {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--ease), box-shadow var(--ease);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-glow);
+}
+
+input::placeholder {
+  color: var(--faint);
+}
+
+button {
+  background: linear-gradient(135deg, var(--btn-a), var(--btn-b));
+  border: none;
+  color: var(--on-accent);
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 8px 16px;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: var(--btn-shadow);
+  transition: filter var(--ease), transform var(--ease), box-shadow var(--ease);
+}
+
+button:hover {
+  filter: brightness(1.1);
+}
+
+button:active {
+  filter: brightness(0.9);
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+button.linklike {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent-2);
+  cursor: pointer;
+  box-shadow: none;
+}
+
+button.linklike:hover {
+  text-decoration: underline;
+}
+
+button.ghost {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  padding: 6px 12px;
+  box-shadow: none;
+}
+
+button.ghost:hover {
+  color: var(--text);
+  border-color: var(--faint);
+  background: var(--panel-2);
+  filter: none;
+}
+
+button.ghost.active {
+  color: var(--accent-2);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+button.danger {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 4px 8px;
+  font-size: 15px;
+  box-shadow: none;
+}
+
+button.danger:hover {
+  color: var(--red);
+  filter: none;
+}
+
+.form-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* The column-flex field stretches inputs to its width; a stretched checkbox
+ * centers its ~13px glyph under the label — pin it to the left instead. */
+.field input[type="checkbox"] {
+  align-self: flex-start;
+}
+
+.warn-note {
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
+  color: var(--text);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+.ccy-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  padding: 1px 5px;
+  margin-left: 6px;
+  vertical-align: middle;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- themes (2026-11-01) ---------- */
+
+.theme-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.theme-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+.theme-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Under a ticker: as wide as the ticker column already is, never wider —
+ * a long theme name must not push Price/Day/To target off a phone screen
+ * (the 390px Watchlist has no slack); the full name is the tooltip and the
+ * row's ▸ Theme line. */
+.ticker-theme {
+  display: block;
+  margin: 2px 0 0 28px;
+  max-width: 160px;
+  line-height: 1.2;
+}
+
+@media (max-width: 800px) {
+  /* width 0 + min-width 100%: the chip takes the width the ticker column
+   * already has and adds none of its own — the column stays as narrow as
+   * its widest ticker, and a longer name ends in an ellipsis. */
+  .ticker-theme {
+    width: 0;
+    min-width: max(calc(100% - 28px), 56px);
+    max-width: none;
+  }
+
+  /* Holdings: short tickers make a narrow column, so the chip claims a
+   * small floor of its own (enough for "Nuclear"), never more. */
+  .ticker-theme.flush {
+    min-width: max(100%, 64px);
+  }
+
+  .ticker-theme .theme-chip {
+    font-size: 10.5px;
+  }
+}
+
+.ticker-theme .theme-chip {
+  display: flex;
+}
+
+.ticker-theme.flush {
+  margin-left: 0;
+}
+
+/* Settings → Themes: one block per theme. */
+.theme-block {
+  border-top: 1px solid var(--border-soft);
+  padding: 12px 0 4px;
+}
+
+.theme-block:first-of-type {
+  border-top: none;
+}
+
+.theme-members {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 6px;
+}
+
+/* The inline "+ ticker" field among the chips, and the ✎ edit row: plain
+ * flex rows, not .form-row, so a phone doesn't stretch every field to a
+ * full line of its own. */
+.theme-add {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.theme-add input {
+  width: 96px;
+  padding: 3px 9px;
+  font-size: 12px;
+  border-radius: 999px;
+}
+
+.theme-add button {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.theme-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0 2px;
+}
+
+.theme-edit input {
+  padding: 6px 9px;
+  min-width: 0;
+}
+
+.theme-edit button {
+  padding: 6px 12px;
+}
+
+.theme-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 2px 2px 2px 9px;
+}
+
+.theme-member button {
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  padding: 0 7px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.theme-member button:hover {
+  color: var(--text);
+}
+
+.theme-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 12px;
+}
+
+.theme-pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.theme-pills .count {
+  color: var(--faint);
+  font-weight: 500;
+}
+
+.theme-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.theme-picker select {
+  padding: 4px 8px;
+  font-size: 12.5px;
+  max-width: 220px;
+}
+
+/* In a table column (desktop Watchlist) the select stays narrow; the
+ * browser cuts the shown name, the open list has it whole. */
+td .theme-picker select {
+  max-width: 170px;
+}
+
+.theme-new {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.theme-new input {
+  padding: 5px 8px;
+  width: 170px;
+}
+
+.theme-new button {
+  padding: 5px 12px;
+}
+
+/* ---------- badges & misc ---------- */
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge.bullish {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.badge.bearish {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.badge.neutral {
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.signal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.signal-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.signal-row .badge {
+  min-width: 110px;
+  text-align: center;
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--muted);
+  padding: 48px 16px;
+}
+
+.empty-state .big {
+  font-size: 34px;
+  margin-bottom: 10px;
+  opacity: 0.9;
+}
+
+.error-note {
+  background: var(--red-soft);
+  border: 1px solid var(--red-line);
+  color: var(--text);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  margin: 10px 0;
+}
+
+.spinner {
+  color: var(--muted);
+  padding: 32px;
+  text-align: center;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.mt {
+  margin-top: 16px;
+}
+
+.row-split {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* The ▸ row-expander chip in table ticker cells (holdings, watchlist). */
+button.row-expander {
+  margin-right: 6px;
+  padding: 2px 8px;
+}
+
+/* Range-picker button group inside a chart panel's header. */
+.chart-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chart-ranges button {
+  font-size: 12px;
+  padding: 3px 9px;
+}
+
+/* Page-header right side: an action button with a status caption under it. */
+.page-actions {
+  text-align: right;
+}
+
+.page-actions .fetch-note {
+  font-size: 11px;
+  margin-top: 6px;
+}
+
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px 20px;
+}
+
+.kv-grid .kv .k {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.kv-grid .kv .v {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.news-item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.news-item:last-child {
+  border-bottom: none;
+}
+
+.news-item .meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.check-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 0;
+}
+
+.score-ring {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.bar-track {
+  background: var(--panel-2);
+  border-radius: 999px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+details > summary {
+  transition: color var(--ease);
+}
+
+details > summary:hover {
+  color: var(--text);
+}
+
+/* Collapsible panels (add forms, importers) — header mirrors .panel h3. */
+.collapse-panel > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  user-select: none;
+}
+
+.collapse-panel .collapse-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.collapse-panel .collapse-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.collapse-panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.collapse-panel > summary .collapse-title {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.collapse-panel > summary:hover .collapse-title {
+  color: var(--text);
+}
+
+.collapse-panel .collapse-chevron {
+  color: var(--faint);
+  font-size: 12px;
+  transition: transform var(--ease);
+  /* Fixed square box so the open-state rotation pivots on center instead
+   * of wobbling around the glyph's own 6x18 ink box. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.collapse-panel[open] .collapse-chevron {
+  transform: rotate(90deg);
+}
+
+.collapse-panel .collapse-body {
+  margin-top: 12px;
+}
+
+/* Lightweight markdown (advisor reports + news deep-dive briefs) */
+.md > *:first-child {
+  margin-top: 0;
+}
+.md h2 {
+  font-size: 19px;
+  line-height: 1.3;
+  margin: 22px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.md h3 {
+  font-size: 16px;
+  line-height: 1.3;
+  margin: 18px 0 6px;
+  color: var(--accent-2);
+}
+.md h4 {
+  font-size: 13px;
+  margin: 14px 0 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  opacity: 0.82;
+}
+.md h5 {
+  font-size: 13px;
+  margin: 12px 0 4px;
+  color: var(--muted);
+}
+.md p {
+  font-size: 14px;
+  line-height: 1.62;
+  margin: 8px 0;
+}
+.md ul,
+.md ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+.md li {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 4px 0;
+}
+.md blockquote {
+  margin: 10px 0;
+  padding: 6px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 4px;
+  color: var(--text);
+}
+.md code {
+  background: var(--accent-soft);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.md table {
+  margin: 12px 0;
+}
+
+/* Advisor: per-lens tabs, bottom-line callout, digest snapshot */
+.advisor-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+.advisor-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: none;
+  transition: color var(--ease), border-color var(--ease);
+}
+.advisor-tab:hover {
+  color: var(--text);
+  filter: none;
+}
+.advisor-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.advisor-tab-count {
+  font-size: 11px;
+  opacity: 0.65;
+  margin-left: 2px;
+}
+.advisor-bottomline {
+  margin: 12px 0 16px;
+  padding: 10px 14px;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+}
+/* One call per line: tight rhythm between the line-paragraphs. */
+.advisor-bottomline .md p {
+  margin: 0 0 6px;
+}
+.advisor-bottomline .md p:last-child {
+  margin-bottom: 0;
+}
+.advisor-bottomline .label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: var(--accent-2);
+  margin-bottom: 2px;
+}
+.advisor-bottomline .md p:first-child {
+  margin-top: 0;
+}
+.advisor-digest {
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 6px;
+  max-height: 360px;
+  overflow: auto;
+  color: var(--muted);
+  background: var(--panel-2);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+/* ---------- mobile shell (≤800px) ---------- */
+
+.topbar,
+.backdrop,
+.tabbar {
+  display: none;
+}
+
+/* The Dashboard's secondary tiles (2026-09-09 review F11): a second grid on
+   desktop, a row of chips on a phone (see the ≤800px block). */
+.stat-cards.secondary {
+  margin-top: 16px;
+}
+
+.stat-cards.secondary > a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* The daily brief clamps to a few lines until "Read more" (review F6). */
+.brief-body.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+body.no-scroll {
+  overflow: hidden;
+}
+
+/* Mobile-only blocks, the complement of hide-sm (e.g. the watchlist row
+ * detail grid that stands in for hidden columns). */
+.show-sm,
+.show-sm-inline {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  #root {
+    flex-direction: column;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--glass-top);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+  }
+
+  .topbar .brand {
+    font-size: 16px;
+  }
+
+  .topbar .topbar-page {
+    color: var(--text);
+  }
+
+  /* The bottom tab bar (review F5, decision D1): the four daily pages and
+     More, which opens the drawer. */
+  .tabbar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: var(--glass-bar);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .tabbar .tab {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 2px;
+    min-height: 44px;
+    position: relative;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-radius: var(--r-md);
+    box-shadow: none;
+    text-decoration: none;
+    filter: none;
+  }
+
+  .tabbar .tab .nav-ic {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+
+  .tabbar .tab.active {
+    color: var(--accent-2);
+  }
+
+  .tabbar .tab .tab-more {
+    font-size: 18px;
+    line-height: 20px;
+  }
+
+  .tabbar .tab .alert-dot {
+    position: absolute;
+    top: 4px;
+    right: 24%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+
+  .stat-cards.secondary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .stat-cards.secondary > * {
+    flex: 1 1 45%;
+    min-width: 0;
+  }
+
+  .stat-cards.secondary .stat-card {
+    height: 100%;
+    padding: 7px 11px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+  }
+
+  .stat-cards.secondary .stat-card .label {
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .stat-cards.secondary .stat-card .value {
+    font-size: 14px;
+    margin-top: 0;
+  }
+
+  .stat-cards.secondary .stat-card .sub {
+    display: none;
+  }
+
+  .menu-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-md);
+    color: var(--text);
+    font-size: 17px;
+    line-height: 1;
+    box-shadow: none;
+  }
+
+  .menu-btn .alert-dot {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--scrim-drawer);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  .backdrop.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    width: min(78vw, 300px);
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .main {
+    padding: 16px 12px calc(80px + env(safe-area-inset-bottom));
+  }
+
+  /* Low-priority table columns; the full set is one rotation (or desktop) away. */
+  .hide-sm {
+    display: none;
+  }
+
+  .show-sm {
+    display: block;
+  }
+
+  .show-sm-inline {
+    display: inline-block;
+  }
+
+  /* A price cell may wrap its badge onto a second line rather than widen
+     the column and push the last one off the panel (Watchlist). */
+  td.price-cell {
+    white-space: normal;
+  }
+
+  /* The One Button's status line sits under its title on a phone. */
+  .collapse-panel .collapse-sub {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 12px;
+  }
+
+  .grid.cols-2,
+  .grid.side-320 {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-cards {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .stat-cards.six {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Forms: one field per line, full width; overrides the inline pixel
+   * widths that size these inputs on desktop. Checkboxes stay natural —
+   * stretched full-width the glyph floats centered in dead space. */
+  .form-row .field {
+    flex: 1 1 100%;
+  }
+
+  .form-row .field input:not([type="checkbox"]),
+  .form-row .field select {
+    width: 100% !important;
+  }
+
+  /* Tables: tighter cells — 12px side padding per column is what pushed
+   * the last visible column off the panel edge at 390px. Edge cells drop
+   * most of their outer padding (the panel already provides it), header
+   * tracking relaxes, and the row-expander chip goes icon-sized. */
+  th {
+    padding: 6px 7px;
+    letter-spacing: 0.04em;
+  }
+
+  td {
+    padding: 9px 7px;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 2px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 2px;
+  }
+
+  button.row-expander {
+    margin-right: 4px;
+    padding: 2px 5px;
+  }
+
+  td {
+    font-size: 13px;
+  }
+
+  /* Row-action buttons (edit/delete/bell) and type badges: phone-sized. */
+  td button {
+    padding: 2px 7px;
+  }
+
+  td .badge {
+    padding: 1px 6px;
+    font-size: 11px;
+  }
+
+  /* The holdings P&L percentage drops to its own line so the column stays
+   * narrow enough to remain fully on screen. */
+  .pnl-pct {
+    display: block;
+  }
+
+  /* Page-header actions wrap under the title — lay the button and its
+   * caption on one compact left-aligned line instead of a floating stack.
+   * The wrapped row needs its own bottom gap: the 22px under .page-sub
+   * lands ABOVE it once it wraps, leaving it flush against the first
+   * panel (the Refresh-touches-One-Button report, 2026-08-13). */
+  .page-actions {
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    margin-bottom: 16px;
+  }
+
+  .page-actions .fetch-note {
+    margin-top: 0;
+  }
+
+  /* Collapsed-panel headers with live controls (One Button's 1×/3× + Run,
+   * Transactions' Export CSV): title + chevron keep the first row, the
+   * controls get their own full-width row instead of crowding the edge. */
+  .collapse-panel .collapse-right {
+    display: contents;
+  }
+
+  .collapse-panel > summary .collapse-title {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .collapse-panel .collapse-actions {
+    display: flex;
+    flex: 1 1 100%;
+    order: 1; /* below the title row, so the chevron stays up beside the title */
+  }
+
+  /* Buttons stay button-sized (2026-09-09 review F29): the One Button's Run
+     and the brief's Rewrite were the widest things on the page. */
+  .collapse-panel .collapse-actions > button {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+
+  /* ≥16px stops iOS Safari from zooming into focused inputs. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* background-attachment: fixed repaints badly on mobile Safari. */
+  body {
+    background-attachment: scroll;
+  }
+
+  /* Keep the shell clear of the notch / status bar when standalone. */
+  .topbar {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  }
+
+  .sidebar {
+    padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* ---------- Calendar tab (agenda) ---------- */
+.cal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.cal-chip {
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.cal-chip.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-2);
+  font-weight: 600;
+}
+.cal-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+.cal-dot.earnings { background: var(--accent-2); }
+.cal-dot.dividend { background: var(--amber); }
+.cal-dot.macro { background: var(--cal-macro); }
+.cal-dot.advisor { background: var(--cal-advisor); }
+
+.cal-panel { padding-top: 8px; }
+.cal-month {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0.75;
+}
+.cal-month::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.cal-day {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+}
+.cal-rail {
+  flex: 0 0 44px;
+  text-align: center;
+  padding-top: 6px;
+  border-radius: 10px;
+}
+.cal-rail .dow {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+  opacity: 0.7;
+}
+.cal-rail .num {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cal-day.today .cal-rail {
+  background: var(--accent-soft);
+  padding-bottom: 5px;
+}
+.cal-day.today .cal-rail .dow,
+.cal-day.today .cal-rail .num {
+  color: var(--accent-2);
+  opacity: 1;
+}
+.cal-events {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cal-ev {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 13px;
+  min-width: 0;
+}
+.cal-ev .t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-ev .t b { font-weight: 650; }
+.cal-tag {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 2px 7px;
+  border-radius: 100px;
+}
+.cal-ev.earnings { border-left-color: var(--accent-2); }
+.cal-ev.earnings .cal-tag { background: var(--accent-soft); color: var(--accent-2); }
+.cal-ev.dividend { border-left-color: var(--amber); }
+.cal-ev.dividend .cal-tag { background: var(--amber-soft); color: var(--amber); }
+.cal-ev.macro { border-left-color: var(--cal-macro); }
+.cal-ev.macro .cal-tag { background: var(--cal-macro-soft); color: var(--cal-macro-ink); }
+.cal-ev.advisor {
+  border-left-color: var(--cal-advisor);
+  background: linear-gradient(90deg, var(--cal-advisor-wash), var(--panel-2) 55%);
+}
+.cal-ev.advisor .cal-tag { background: var(--cal-advisor-soft); color: var(--cal-advisor-ink); }
+.cal-held {
+  font-size: 9.5px;
+  font-family: var(--mono, ui-monospace, monospace);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 4px;
+  vertical-align: 1px;
+}
+.cal-gap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  opacity: 0.6;
+  font-size: 11px;
+  margin: 4px 0 4px 56px;
+}
+.cal-gap::before,
+.cal-gap::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+/* History: the collapsed "Earlier" line and the dimmed past days. */
+.cal-past-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 0 2px;
+  cursor: pointer;
+}
+.cal-past-toggle:hover { filter: none; color: var(--text); }
+.cal-past-toggle:active { transform: none; }
+.cal-past-toggle::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.cal-day.past .cal-rail .dow,
+.cal-day.past .cal-rail .num { opacity: 0.55; }
+/* A past earnings print opens into the call-summary card. */
+.cal-ev.tap { cursor: pointer; }
+.cal-ev.tap:hover { border-color: var(--border-strong); }
+.cal-chev {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.cal-detail {
+  margin: 2px 0 4px;
+  padding: 9px 12px;
+  background: var(--panel-2);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+.cal-detail.muted { color: var(--muted); }
+.cal-detail .md ul { margin: 0; padding-left: 18px; }
+.cal-detail .md li { margin: 3px 0; }
+.cal-detail-foot {
+  margin-top: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* Research: the business summary collapses to a few lines behind a Read
+   more toggle (InsightsPanel.Description) instead of being cut server-side. */
+.description { margin: 12px 0 6px; }
+.description.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- the call registry: Today table, call diff, calendar states ---------- */
+
+.today-panel {
+  margin-bottom: 16px;
+  border-left: 3px solid var(--accent);
+}
+
+.today-table td {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.today-table .small {
+  font-size: 12px;
+}
+
+.today-table .name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-table td.act-by {
+  white-space: nowrap;
+}
+
+.today-table tr.detail td {
+  background: var(--panel-2);
+  padding-top: 0;
+}
+
+.today-status {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.today-status.urgent {
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.today-status.closed {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.today-status.order {
+  color: var(--accent-2);
+  background: var(--accent-soft);
+}
+
+/* A resolved row's chip (the Scorecard's Resolved list renders through the
+   same table as the Open list since 2026-09-14): green for a call you
+   followed, the muted default for the rest. */
+.today-status.done {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+/* The review desk's verdict badge on a call row (2026-09-06 review U11). */
+.today-status.review-badge {
+  font-weight: 500;
+  font-size: 11px;
+}
+
+.today-status.review-badge.open {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+/* The status cell: chip + verdict badge as a column on desktop; a phone
+   turns it into one wrapping row (see the ≤800px block). */
+.today-table .status-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+/* The Dashboard's compact face of the registry (2026-09-09): one chip per
+   standing call — ticker · action · status — most urgent first, each a link
+   to the Advisor page where the full table lives. */
+.today-recap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.today-recap-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.today-recap-chip:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.today-recap-chip .action {
+  font-weight: 600;
+}
+
+.today-recap-chip .action.bullish {
+  color: var(--green);
+}
+
+.today-recap-chip .action.bearish {
+  color: var(--red);
+}
+
+.today-recap-chip .action.neutral {
+  color: var(--amber);
+}
+
+.today-recap-chip .state {
+  color: var(--muted);
+}
+
+.today-recap-chip .state.urgent {
+  color: var(--amber);
+}
+
+.today-recap-chip .state.closed {
+  color: var(--red);
+}
+
+.today-recap-chip .state.order {
+  color: var(--accent-2);
+}
+
+/* Accountability (2026-09-06 review WP3): the unexecuted marker on a
+   sell-side call left standing, the since-call basis, the weekly recap. */
+.cost-marker {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--red);
+  background: var(--red-soft);
+  white-space: nowrap;
+}
+
+.cost-marker.up {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.today-table td.since {
+  white-space: nowrap;
+}
+
+/* The decide/act loop (2026-09-06 review WP5): the order ticket and the
+   Placed / Filled / Declined buttons on a call row, the inline form under
+   it, the trade-slot chip in panel headers. */
+.today-table td.act-cell {
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.today-table .ticket {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.act-buttons {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.today-table .act-fold {
+  margin-top: 6px;
+}
+
+.today-table .act-fold .ticket {
+  white-space: normal;
+}
+
+.act-buttons button.ghost {
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+
+.today-table tr.act-row td {
+  background: var(--panel-2);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.act-form .form-row {
+  align-items: flex-end;
+}
+
+.act-form .small {
+  font-size: 12px;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Dispute and advise (2026-09-06 review WP5b): the investor's dispute on a
+   call row (awaiting / answered, with the desk's paragraph) and the
+   Advise-the-adviser panel's note rows. */
+.dispute-line {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.dispute-line .state {
+  font-weight: 600;
+}
+
+.dispute-line.pending .state {
+  color: var(--amber);
+}
+
+.dispute-line button.ghost {
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+
+/* The answer folds under a one-line toggle; the verdict stays on the state line. */
+.dispute-fold {
+  margin-top: 3px;
+}
+
+.dispute-fold > summary {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.dispute-fold > summary::before {
+  content: "▸ ";
+}
+
+.dispute-fold[open] > summary::before {
+  content: "▾ ";
+}
+
+.dispute-fold > summary:hover {
+  color: var(--text);
+}
+
+.dispute-answer {
+  font-size: 12.5px;
+  margin-top: 5px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--accent-2);
+  background: var(--panel-2);
+  border-radius: 4px;
+  white-space: pre-wrap;
+}
+
+.today-table tr.dispute-row td {
+  padding-top: 2px;
+  padding-bottom: 8px;
+}
+
+.notes-panel .note-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 6px 0;
+  border-top: 1px solid var(--border, #333);
+  font-size: 13px;
+}
+
+.notes-panel .note-row .when {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  min-width: 46px;
+  padding-top: 2px;
+}
+
+.notes-panel .note-row .body {
+  flex: 1;
+  min-width: 0;
+}
+
+.notes-panel .note-row button.ghost {
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+
+.notes-panel .note-state {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.notes-panel .note-state.pending {
+  color: var(--amber);
+}
+
+.note-chip {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--muted);
+  margin-right: 6px;
+  text-decoration: none;
+}
+
+.note-chip.standing {
+  color: var(--accent-2);
+  background: var(--accent-soft);
+}
+
+/* A note on a theme (2026-11-02): the theme's dot and name, cut short. */
+.note-chip.theme-note-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 220px;
+  vertical-align: bottom;
+}
+
+.recap-summary {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+
+.recap-item {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.recap-item .day {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  min-width: 46px;
+}
+
+.recap-item .event {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.recap-item .note {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* What changed since the previous Moves — the head of every report. */
+.call-diff {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.call-diff .label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.call-diff ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.call-diff li {
+  margin: 2px 0;
+}
+
+.diff-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  margin-right: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.diff-tag.added { color: var(--green); }
+.diff-tag.changed { color: var(--accent-2); }
+.diff-tag.stood_down { color: var(--amber); }
+.diff-tag.dropped,
+.diff-tag.reversed { color: var(--red); }
+
+/* Calendar advisor rows carry the call's state. */
+.cal-ev.advisor.st-order { border-left-color: var(--accent-2); }
+.cal-ev.advisor.st-order .cal-tag { background: var(--accent-soft); color: var(--accent-2); }
+.cal-ev.advisor.st-followed { border-left-color: var(--green); }
+.cal-ev.advisor.st-followed .cal-tag { background: var(--green-soft); color: var(--green); }
+.cal-ev.advisor.st-superseded,
+.cal-ev.advisor.st-reversed { border-left-color: var(--amber); }
+.cal-ev.advisor.st-superseded .cal-tag,
+.cal-ev.advisor.st-reversed .cal-tag { background: var(--amber-soft); color: var(--amber); }
+.cal-ev.advisor.st-missed,
+.cal-ev.advisor.st-lapsed,
+.cal-ev.advisor.st-expired {
+  border-left-color: var(--border-strong);
+  background: var(--panel-2);
+}
+.cal-ev.advisor.st-missed .cal-tag,
+.cal-ev.advisor.st-lapsed .cal-tag,
+.cal-ev.advisor.st-expired .cal-tag { background: var(--panel); color: var(--muted); }
+
+@media (max-width: 800px) {
+  .today-status {
+    white-space: normal;
+  }
+
+  /* The report opens on its bottom line on a phone (review F24); the rest
+     unfolds on "Read the full report". */
+  .report-rest:not(.open) {
+    display: none;
+  }
+
+  .report-toggle {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+
+  /* Calendar rows wrap instead of truncating where it matters ("MRK exit
+     full position — last da…"), and the HELD chips go (review F20). */
+  .cal-ev .t {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .cal-held {
+    display: none;
+  }
+
+  /* The registry as cards (2026-09-09): each row becomes a block — ticker
+     and name on the left, the action badge top-right, then the status
+     chips, the ticket and the buttons in full-width rows beneath — instead
+     of a third column clipped at the screen's edge. The hidden desktop
+     columns already fold into the ticker cell and the status cell. */
+  .today-table,
+  .today-table tbody {
+    display: block;
+  }
+
+  .today-table thead {
+    display: none;
+  }
+
+  .today-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .today-table tbody > tr:last-child {
+    border-bottom: none;
+  }
+
+  .today-table td,
+  .today-table td:first-child {
+    display: block;
+    position: static;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .today-table td.hide-sm {
+    display: none;
+  }
+
+  .today-table td.action-cell {
+    justify-self: end;
+  }
+
+  .today-table td.status-cell {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+
+  .today-table .name {
+    max-width: none;
+    white-space: normal;
+  }
+
+  /* The folded size / level / funding and since-call lines read at normal
+     weight — only the ticker itself is bold. */
+  .today-table td.ticker-cell .show-sm {
+    font-weight: 400;
+  }
+
+  .today-table .status-stack {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  .today-table .status-stack .today-status {
+    white-space: nowrap;
+  }
+
+  .today-table .act-fold {
+    margin-top: 8px;
+  }
+
+  .today-table .act-buttons {
+    gap: 6px;
+  }
+
+  .today-table .act-buttons button.ghost {
+    padding: 6px 12px;
+    font-size: 12.5px;
+  }
+
+  /* The inline form, the dispute line and the expanded record keep a soft
+     card of their own under the row. */
+  .today-table tr.detail {
+    display: block;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .today-table tr.detail td {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--panel-2);
+  }
+
+  .today-table tr.clickable:hover td,
+  .today-table tbody tr:hover td {
+    background: transparent;
+  }
+
+  .today-table tr.clickable:hover {
+    background: var(--panel-2);
+  }
+}
+
+/* WP6: the playbook and conduct panels on the Portfolio page, the conduct
+   flag on an order form, the next-deposit line under the Today table. */
+.playbook-table td,
+.playbook-table th {
+  vertical-align: top;
+}
+
+.playbook-table .stance-line {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+/* Cells wrap (the base td is nowrap): the folded phone lines under the
+   ticker were what pushed the stance column off-screen (review F9). */
+.playbook-table td {
+  white-space: normal;
+}
+
+.playbook-table .stance-fold {
+  margin-top: 4px;
+}
+
+.conduct-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.conduct-check .dot {
+  color: var(--green);
+  font-size: 11px;
+  padding-top: 3px;
+}
+
+.conduct-check.notice .dot {
+  color: var(--amber);
+}
+
+.conduct-check.warn .dot {
+  color: var(--red);
+}
+
+.conduct-flag,
+.next-cash {
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.conduct-flag {
+  color: var(--amber);
+  background: var(--amber-soft);
+  padding: 4px 8px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 800px) {
+  .playbook-table .stance-line {
+    max-width: none;
+    white-space: normal;
+  }
+}
+
+/* A switch is one tappable row: the box and its words share one label
+ * (2026-11-14 review C4). */
+.field.switch-field {
+  justify-content: flex-end;
+}
+
+.field label.switch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.field.switch-field input[type="checkbox"] {
+  align-self: auto;
+  margin: 0;
+}
+
+/* Touch screens (2026-11-14 review C3): the things a finger taps are at
+ * least 40 px tall, the checkbox 20 px (its label row is 44). Mouse layouts
+ * are unchanged. */
+@media (pointer: coarse) {
+  button,
+  button.ghost,
+  button.row-expander,
+  .cal-chip,
+  .advisor-tab,
+  .theme-pills button,
+  .chart-ranges button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .cal-chip {
+    padding: 0 14px;
+  }
+
+  .hint > summary,
+  .fold > summary,
+  details.collapse-panel > summary {
+    min-height: 40px;
+  }
+
+  .hint > summary,
+  .fold > summary {
+    display: flex;
+    align-items: center;
+  }
+
+  /* Text inputs and dropdowns: 40 px, like the buttons beside them. */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+  select {
+    min-height: 40px;
+  }
+
+  input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+
+  .field label.switch-row {
+    min-height: 44px;
+  }
+
+  td button {
+    min-height: 40px;
+  }
+}
+
+.as-of {
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- wide tables (2026-11-14 review C1) ---------- */
+
+/* Small lines under a cell's main figure (the day's move under the price, the
+ * distance to the target under the target, the close under the price). */
+.price-sub {
+  font-size: 11.5px;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+/* The last column (row actions) stays in view while the table scrolls. */
+.table-wrap th.pin-last,
+.table-wrap td.pin-last {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--panel);
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.table-wrap tr.clickable:hover td.pin-last {
+  background: var(--panel-2);
+}
+
+/* A table that scrolls sideways fades its right edge (the `fade-r` class is
+ * kept by tableFade.ts). With a pinned last column the fade sits on that
+ * column's left side, so it never covers the buttons. */
+.table-wrap.fade-r:not(:has(.pin-last)) {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+
+.table-wrap.fade-r td.pin-last::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -28px;
+  width: 28px;
+  background: linear-gradient(to right, transparent, var(--panel));
+  pointer-events: none;
+}
+
+.table-wrap.fade-r tr.clickable:hover td.pin-last::before {
+  background: linear-gradient(to right, transparent, var(--panel-2));
+}
+
+/* The ▸ row of the Watchlist: the facts that left the table's columns. */
+.row-details-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+/* Tighter cells for the two widest tables (Holdings, Watchlist) so the money
+ * and the plan stay in view at laptop width. Phones have their own padding. */
+@media (min-width: 801px) {
+  table.tight th,
+  table.tight td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  table.tight .name-cell {
+    max-width: 100px;
+  }
+
+  table.tight td .theme-picker select {
+    max-width: 100px;
+  }
+}
+
+/* ---------- Transactions: filter, count, paging, phone actions (F1, C5, C9) ---------- */
+.tx-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+
+.tx-filter .tx-count {
+  font-size: 12.5px;
+  padding-bottom: 9px;
+  margin-left: auto;
+}
+
+.tx-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+/* The over-sold warning in the list reads as a warning: amber, not the
+ * default glyph colour (review C9). */
+.oversold-flag {
+  color: var(--amber);
+  cursor: help;
+}
+
+.tx-phone-actions {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .tx-phone-actions {
+    display: flex;
+    gap: 2px;
+    margin: 2px 0 0 -8px;
+  }
+
+  .tx-phone-actions button {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 8px;
+  }
+
+  .tx-filter .tx-count {
+    margin-left: 0;
+    flex: 1 1 100%;
+    padding-bottom: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .tx-phone-actions button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+/* Risk: "Best / worst day" is one line, at any card width (review C7). */
+.stat-card.one-line .value {
+  white-space: nowrap;
+  font-size: clamp(16px, 2.1vw, 26px);
+}
+
+@media (max-width: 800px) {
+  .stat-card.one-line .value {
+    font-size: 17px;
+  }
+}
+
+/* ---------- Dashboard: Allocation panel (review F10) ---------- */
+.alloc-strip {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--panel-2);
+  gap: 2px;
+  margin: 6px 0 12px;
+}
+
+.alloc-strip > span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+}
+
+.alloc-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 6px 22px;
+  font-size: 13px;
+}
+
+.alloc-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.alloc-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.alloc-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alloc-pct {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* Touch screens, the rest of the small targets (review C3): summaries that
+ * open a form, link-style buttons, the theme chips' remove buttons, the
+ * narrow table buttons, and text links standing alone or in a sentence
+ * (their box grows up and down without moving the text). */
+@media (pointer: coarse) {
+  details:not(.collapse-panel) > summary {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  button.linklike,
+  button.cal-past-toggle,
+  .theme-member button,
+  .theme-add button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .theme-add input {
+    min-height: 40px;
+  }
+
+  td button,
+  button.danger {
+    min-width: 32px;
+  }
+
+  p a,
+  .muted a,
+  .empty-state a,
+  .hint-body a,
+  .page-sub a,
+  .fold-body a,
+  .collapse-actions a,
+  td a,
+  .row-split > a {
+    padding: 13px 6px;
+    margin: -13px -6px;
+  }
+}
+
+/* Alerts: the status wraps on a phone, so the actions under it stay in view. */
+@media (max-width: 800px) {
+  td.status-cell {
+    white-space: normal;
+  }
+}
+
+/* Alerts: the options chips, the sub-lines and the two switches on a row
+ * (stage 7). The switches wrap rather than push the row sideways. */
+.alert-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.alert-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.alert-chip {
+  font-size: 11px;
+  line-height: 1.5;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.alert-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+button.alert-option {
+  font-size: 12px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+}
+
+button.alert-option.on {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tx-phone-actions .alert-actions {
+  margin-left: 8px;
+}
+
+/* Theme switch (Settings): three equal buttons in a row, thumb-sized. */
+.theme-switch {
+  display: flex;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.theme-switch button {
+  flex: 1;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+/* Alerts on a phone: the two switches live in an "Options" fold under the
+   status, so a row is as short as the other lists. */
+.tx-phone-actions:has(.alert-more) {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.alert-more {
+  margin-left: 8px;
+}
+
+.alert-more[open] {
+  flex-basis: 100%;
+}
+
+.alert-more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.alert-more .alert-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0 6px;
+}
+
+/* The notifications button sits on its own line under the form hint on a phone
+   (inline, its 40 px tap box covered the end of the hint). */
+@media (max-width: 800px) {
+  .notif-ask {
+    display: block;
+    margin-top: 8px;
+  }
+}
+
+@media (min-width: 801px) {
+  .hide-lg {
+    display: none;
+  }
+}

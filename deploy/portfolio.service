@@ -1,0 +1,24 @@
+[Unit]
+Description=Cometfolio (single-origin on :8000, served over Tailscale)
+
+[Service]
+Type=simple
+WorkingDirectory=%h/portfolio_app/backend
+ExecStart=%h/portfolio_app/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=3
+# Safety net (2026-09-03): a leak once took the process to 5.5 GB before it
+# was noticed. Past this cap systemd kills it and Restart=always brings it
+# back.
+MemoryMax=3G
+# The Host names the app answers (port ignored; any other gets a 400): the
+# tailnet name tailscale serve forwards, and 127.0.0.1 / localhost for the
+# Pi's own checks (the health check, the deploy script). A wrong
+# list locks the app out: see deploy/README.md for the way back.
+Environment=PORTFOLIO_ALLOWED_HOSTS=my-pi.example.ts.net,127.0.0.1,localhost
+# New files are private to this user. The app sets its own files to 600 /
+# 700 whatever the umask; this covers anything else it writes.
+UMask=0077
+
+[Install]
+WantedBy=default.target

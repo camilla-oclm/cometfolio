@@ -1,0 +1,229 @@
+/* Stage 12 (E2): the Tax page. */
+
+.tax-notice ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.tax-notice li + li {
+  margin-top: 3px;
+}
+
+.tax-picks-panel {
+  margin-top: 14px;
+}
+
+/* Year, method and currency on one line, the CSV and the save button after
+ * them; a phone keeps the three pickers on one line and the buttons under. */
+.tax-picks {
+  display: grid;
+  grid-template-columns: minmax(84px, 110px) minmax(160px, 230px) minmax(84px, 110px) 1fr;
+  gap: 10px 12px;
+  align-items: end;
+}
+
+.tax-picks .field select {
+  width: 100%;
+  min-height: 34px;
+}
+
+.tax-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+a.tax-csv {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.tax-csv:hover {
+  color: var(--text);
+  border-color: var(--faint);
+  background: var(--panel-2);
+}
+
+.tax-picks-panel .tax-actions button {
+  min-height: 32px;
+}
+
+.tax-cards {
+  margin-top: 16px;
+}
+
+.tax-body.loading {
+  opacity: 0.55;
+  transition: opacity var(--ease);
+}
+
+.tax-lines {
+  margin: 4px 0 0;
+}
+
+.tax-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border-soft);
+}
+
+.tax-line:first-child {
+  border-top: none;
+}
+
+.tax-line dt {
+  font-weight: 600;
+}
+
+.tax-line dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.tax-line dd.tax-line-note {
+  grid-column: 1 / -1;
+  text-align: left;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* The fees line is not part of the sum above it. */
+.tax-line.info dt,
+.tax-line.info dd {
+  color: var(--muted);
+}
+
+.tax-table td {
+  vertical-align: top;
+}
+
+.tax-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.tax-native {
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+.tax-flag {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--amber);
+  white-space: normal;
+  max-width: 320px;
+  margin-top: 3px;
+}
+
+tr.tax-part td {
+  font-size: 12.5px;
+  color: var(--muted);
+  border-bottom-color: transparent;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+tr.tax-part td:first-child {
+  padding-left: 14px;
+}
+
+.tax-part-label {
+  white-space: normal;
+}
+
+tr.tax-sale.left-out td:not(:first-child) > span {
+  color: var(--faint);
+}
+
+.tax-empty {
+  font-size: 13px;
+  padding: 6px 0;
+}
+
+.tax-splits {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.tax-fold {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+/* A sale's notes: a full-width row under it. */
+tr.tax-notes td {
+  padding-top: 0;
+  white-space: normal;
+}
+
+tr.tax-notes .tax-flag {
+  max-width: 640px;
+  margin-top: 0;
+}
+
+tr.tax-sale:has(+ tr.tax-notes) td,
+tr.tax-sale:has(+ tr.tax-part) td {
+  border-bottom-color: transparent;
+}
+
+@media (max-width: 800px) {
+  /* Year and currency side by side, the method under them at full width
+   * ("First in, first out" does not fit a third of a phone). */
+  .tax-picks {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "year currency"
+      "method method"
+      "actions actions";
+  }
+
+  .tax-pick-year {
+    grid-area: year;
+  }
+
+  .tax-pick-method {
+    grid-area: method;
+  }
+
+  .tax-pick-currency {
+    grid-area: currency;
+  }
+
+  .tax-actions {
+    grid-area: actions;
+    justify-content: flex-start;
+  }
+
+  .tax-table .tax-sub {
+    font-size: 11.5px;
+  }
+
+  tr.tax-part td:first-child {
+    padding-left: 8px;
+    white-space: normal;
+    max-width: 130px;
+  }
+}
+
+@media (pointer: coarse) {
+  .tax-picks .field select {
+    min-height: 40px;
+  }
+}

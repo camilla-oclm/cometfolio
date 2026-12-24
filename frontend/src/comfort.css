@@ -1,0 +1,349 @@
+/* Stage 8: ticker suggestions and the global search (E10, F5), the undo toast
+   (F6), holdings groups and the column chooser (F4). */
+
+/* ---------- ticker suggestions and the global search ---------- */
+
+.combo {
+  position: relative;
+  max-width: 100%;
+}
+
+.combo > input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.combo-list {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: min(340px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: 340px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+  box-sizing: border-box;
+}
+
+.combo-list[hidden] {
+  display: none;
+}
+
+.combo-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.combo-opt.active,
+.combo-opt:hover {
+  background: var(--accent-soft);
+}
+
+.combo-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.combo-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.combo-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+}
+
+.combo-tag.holding {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.combo-tag.watchlist {
+  color: var(--accent-2);
+  border-color: var(--accent-2);
+}
+
+@media (pointer: coarse) {
+  .combo-opt {
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 800px) {
+  .form-row .field .combo {
+    width: 100% !important;
+  }
+
+  .combo-list {
+    right: 0;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+/* The global search: a box under the sidebar's brand on a desktop, an icon in
+   the phone's top bar that opens a bar over it. */
+.gsearch-side {
+  padding: 0 4px 14px;
+}
+
+.gsearch-side input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gsearch-btn,
+.gsearch-overlay,
+.gsearch-scrim {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .gsearch-side {
+    display: none;
+  }
+
+  .gsearch-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: -6px -6px -6px 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    color: var(--muted);
+    filter: none;
+  }
+
+  .gsearch-btn .nav-ic {
+    margin: 0;
+    width: 20px;
+    height: 20px;
+  }
+
+  .gsearch-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 69;
+    background: var(--scrim-search);
+  }
+
+  .gsearch-overlay {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 70;
+    padding: 10px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .gsearch-overlay form {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* ---------- the undo toast (F6) ---------- */
+
+.undo-toasts {
+  position: fixed;
+  z-index: 55;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.undo-toasts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.undo-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+  font-size: 13px;
+}
+
+.undo-toast.failed {
+  border-color: var(--red);
+}
+
+.undo-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.undo-detail {
+  color: var(--muted);
+}
+
+.undo-btn {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 12px;
+  background: none;
+  border: 1px solid var(--accent-2);
+  color: var(--accent-2);
+  box-shadow: none;
+}
+
+@media (pointer: coarse) {
+  .undo-btn {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+
+/* Above the phone's bottom tab bar, not over it. */
+@media (max-width: 800px) {
+  .undo-toasts {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- holdings: grouping and the column chooser (F4) ---------- */
+
+.holdings-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.group-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.group-pick select {
+  padding: 4px 8px;
+}
+
+tr.group-row > td {
+  background: var(--panel-2);
+  border-top: 1px solid var(--border-strong);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.col-chooser {
+  position: relative;
+}
+
+.col-chooser > summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  user-select: none;
+}
+
+.col-chooser > summary::-webkit-details-marker {
+  display: none;
+}
+
+.col-chooser[open] > summary {
+  color: var(--text);
+  border-color: var(--accent-2);
+}
+
+.col-chooser-pop {
+  position: absolute;
+  z-index: 50;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+}
+
+.col-chooser-pop label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.col-chooser-pop label.locked {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* On a touch screen each row of the Columns list is a 40 px tap target (the
+   20 px checkbox sits inside it), like the rest of the app's controls. */
+@media (pointer: coarse) {
+  .col-chooser-pop label {
+    min-height: 40px;
+  }
+}
+
+.col-chooser-pop button {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+tr.group-row > td.ticker-cell {
+  background: var(--panel-2);
+}
+
+.col-chooser-note {
+  font-size: 12px;
+}

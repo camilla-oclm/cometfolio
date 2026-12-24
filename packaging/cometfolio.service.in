@@ -1,0 +1,22 @@
+# Written by the Cometfolio installer; an update writes it again. Put changes of
+# your own in a drop-in: systemctl --user edit cometfolio
+[Unit]
+Description=Cometfolio, your investments on your own machine
+# A version that cannot start is not tried for ever.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+EnvironmentFile=@ENV_FILE@
+WorkingDirectory=@LIB@/current
+ExecStart=@LIB@/current/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port ${PORTFOLIO_PORT}
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+MemoryMax=3G
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

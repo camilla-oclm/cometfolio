@@ -1,0 +1,593 @@
+/* The phone layout (2026-12-23 rework). Loaded last, and everything in it is
+ * inside a max-width query, so a desktop never reads a line of it. The app's
+ * older phone rules stay beside their components in the other files. */
+
+@media (max-width: 800px) {
+  /* ---------- the page ---------- */
+
+  .main {
+    padding: 12px 10px calc(76px + env(safe-area-inset-bottom));
+  }
+
+  /* The top bar already names the page; the title stays for screen readers. */
+  .page-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .page-sub {
+    margin: 0 4px 10px;
+    font-size: 12px;
+  }
+
+  /* With the description gone the time stands alone, without its dot. */
+  .page-sub > .hide-sm + .as-of .as-of-dot {
+    display: none;
+  }
+
+  .topbar {
+    padding-bottom: 8px;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  }
+
+  /* ---------- panels ---------- */
+
+  .panel {
+    padding: 14px;
+  }
+
+  .mt {
+    margin-top: 12px;
+  }
+
+  .grid {
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 11px 14px;
+  }
+
+  .stat-card .value {
+    margin-top: 3px;
+    font-size: 22px;
+  }
+
+  .stat-card .sub {
+    margin-top: 1px;
+  }
+
+  /* A closed panel is one row, not a box with san in it. */
+  .collapse-panel {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .collapse-panel[open] {
+    padding-bottom: 14px;
+  }
+
+  .collapse-panel .collapse-body {
+    margin-top: 4px;
+  }
+
+  /* ---------- the ⓘ explanations ---------- */
+
+  .hint {
+    margin: -4px 0;
+  }
+
+  .hint[open] {
+    margin-bottom: 10px;
+  }
+
+  .hint > summary {
+    gap: 5px;
+  }
+
+  /* Under a plain heading the ⓘ moves up into the heading's row: 40 px to
+     tap, no line of its own. (Beside a heading that has controls on its
+     right it keeps the short line.) */
+  .row-split > div:has(> h3 + .hint) {
+    flex: 1;
+  }
+
+  :is(.panel, .row-split > div) > h3:has(+ .hint) {
+    margin-bottom: 12px !important;
+    padding-right: 40px;
+  }
+
+  :is(.panel, .row-split > div) > h3 + .hint {
+    margin: -41px 0 2px;
+  }
+
+  :is(.panel, .row-split > div) > h3 + .hint > summary {
+    width: 40px;
+    margin-left: auto;
+    justify-content: flex-end;
+    font-size: 16px;
+  }
+
+  :is(.panel, .row-split > div) > h3 + .hint .hint-label {
+    display: none;
+  }
+
+  /* ---------- one arrow for everything that folds ---------- */
+
+  details:not(.hint, .collapse-panel, .col-chooser, .alert-more) > summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    list-style: none;
+  }
+
+  details:not(.hint, .collapse-panel, .col-chooser, .alert-more) > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details:not(.hint, .collapse-panel, .col-chooser, .alert-more) > summary::before,
+  .collapse-panel .collapse-chevron::before,
+  button.row-expander::before,
+  .phone-fold-btn::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 4px 0 2px;
+    border: solid currentColor;
+    border-width: 0 1.8px 1.8px 0;
+    transform: rotate(-45deg);
+    transition: transform var(--ease);
+  }
+
+  details[open]:not(.hint, .collapse-panel, .col-chooser, .alert-more) > summary::before,
+  button.row-expander[aria-expanded="true"]::before,
+  .phone-fold-btn[aria-expanded="true"]::after {
+    content: "";
+    transform: rotate(45deg);
+  }
+
+  /* The 40 px row is spacing enough; some folds bring a margin of their own. */
+  details:not(.hint, .collapse-panel, .col-chooser, .alert-more) {
+    margin-top: 0 !important;
+  }
+
+  .collapse-panel .collapse-chevron {
+    font-size: 0;
+    color: var(--muted);
+  }
+
+  button.row-expander {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    margin: 0 0 0 -9px;
+    padding: 0;
+    font-size: 0;
+    vertical-align: middle;
+    color: var(--muted);
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  /* ---------- a panel that folds on a phone only (PhoneFold) ---------- */
+
+  .phone-fold {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .phone-fold:has(> h3 > [aria-expanded="true"]) {
+    padding-bottom: 14px;
+  }
+
+  .phone-fold > h3 {
+    margin: 0;
+  }
+
+  .phone-fold-aside {
+    margin: 0 0 8px;
+  }
+
+  .phone-fold-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-align: left;
+    color: inherit;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    filter: none;
+  }
+
+  .phone-fold-title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .phone-fold-note {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--muted);
+  }
+
+  /* ---------- buttons ---------- */
+
+  /* A secondary action that is a filled button on a desktop: one filled
+     button per panel is enough on a phone. */
+  button.quiet-sm {
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    box-shadow: none;
+  }
+
+  /* The chart periods: one bar across the panel instead of five boxes. */
+  .period-pills,
+  .chart-ranges {
+    display: flex !important;
+    flex: 1 1 100%;
+    gap: 0 !important;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-md);
+    overflow: hidden;
+  }
+
+  .period-pills button,
+  .chart-ranges button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* ---------- the tab bar and the More sheet ---------- */
+
+  .tabbar {
+    z-index: 65; /* over the sheet and its scrim: it closes the sheet too */
+  }
+
+  .sidebar {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: auto;
+    height: auto;
+    max-height: 85dvh;
+    padding: 22px 12px calc(74px + env(safe-area-inset-bottom));
+    border-right: 0;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 18px 18px 0 0;
+    transform: translateY(105%);
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0s 0.22s;
+  }
+
+  .sidebar.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.22s ease;
+  }
+
+  .sidebar::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--border-strong);
+  }
+
+  .sidebar .brand,
+  .sidebar .nav-group-label,
+  .sidebar a.nav-link.in-tabs {
+    display: none;
+  }
+
+  .sidebar .nav-group {
+    display: contents;
+  }
+
+  .sidebar a.nav-link {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    min-height: 68px;
+    padding: 8px 4px;
+    font-size: 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+
+  .sidebar a.nav-link.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  .sidebar .nav-link .nav-ic {
+    width: 21px;
+    height: 21px;
+    color: var(--muted);
+  }
+
+  .sidebar .nav-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+  }
+
+  .sidebar .foot {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 6px 2px 0;
+  }
+
+  .sidebar .foot .field {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sidebar .foot select {
+    width: auto;
+  }
+
+  /* ---------- label and value lists ---------- */
+
+  .kv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+  }
+
+  /* Values that are a sentence keep the whole line. */
+  .kv-grid.kv-long {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  /* ---------- forms ---------- */
+
+  /* One field and its button on one line. */
+  .form-row.one-line-sm {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+  }
+
+  .form-row.one-line-sm .field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Settings → Models: the feature's name, then model and reasoning side by
+     side. */
+  .model-row .field {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+
+  .model-row .field:first-child {
+    flex-basis: 100%;
+    margin-bottom: -4px;
+  }
+
+  .model-row + .model-row {
+    margin-top: 14px;
+  }
+
+  /* ---------- Portfolio ---------- */
+
+  .group-pick > .muted {
+    display: none;
+  }
+
+  .group-pick select {
+    font-size: 14px;
+  }
+
+  .holdings-tools {
+    gap: 8px;
+  }
+
+  /* A dividend to confirm: what it is on the left, the amount over its two
+     buttons on the right. */
+  .div-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+
+  .div-what {
+    grid-row: 1 / span 2;
+  }
+
+  .div-amount {
+    text-align: right;
+  }
+
+  .div-actions button {
+    flex: none;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  /* The stance line is prose, not a ticker: only the ticker is bold. */
+  .playbook-table .ticker-cell .small {
+    font-weight: 400;
+  }
+
+  .playbook-table .ticker-cell .name {
+    display: inline;
+    margin-left: 6px;
+  }
+
+  /* ---------- Alerts: each one a card, the actions on its right ---------- */
+
+  .alerts-table,
+  .alerts-table tbody {
+    display: block;
+  }
+
+  .alerts-table thead tr {
+    display: flex;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .alerts-table th {
+    border: 0;
+  }
+
+  .alerts-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    padding: 9px 2px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .alerts-table tbody td:not(.hide-sm) {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .alerts-table .status-cell {
+    grid-area: 1 / 2 / span 2 / auto;
+    text-align: right;
+  }
+
+  .alerts-table .tx-phone-actions {
+    justify-content: flex-end;
+    margin: 0;
+  }
+
+  .alerts-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  /* ---------- News ---------- */
+
+  .mood-flips > :nth-child(n + 5) {
+    display: none;
+  }
+
+  .article-card .fold {
+    margin: 0 0 -10px;
+  }
+
+  /* ---------- Goal ---------- */
+
+  .eta-log td,
+  .eta-log th {
+    white-space: normal;
+  }
+
+  /* ---------- Calendar: the five filters on one line ---------- */
+
+  .cal-filters {
+    flex-wrap: nowrap;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  .cal-chip {
+    flex: 1 1 auto;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+
+  .cal-dot {
+    margin-right: 4px;
+  }
+
+  /* ---------- Dashboard ---------- */
+
+  /* What you own comes first, then what to do about it. */
+  .dash {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dash > * {
+    order: 2;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .dash > .dash-head {
+    order: 0;
+  }
+
+  .dash > .stat-cards,
+  .dash > .warn-note,
+  .dash > .error-note {
+    order: 1;
+  }
+
+  .dash > .stat-cards.secondary {
+    margin-top: -4px !important;
+  }
+
+  .dash-head .page-actions {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0 2px 0 4px;
+  }
+
+  .dash-head .page-sub {
+    display: none;
+  }
+
+  /* The run button sits beside the title, not under it. */
+  .one-button .collapse-actions {
+    flex: 0 0 auto;
+    order: 0;
+  }
+
+  .one-button .collapse-actions > button {
+    white-space: nowrap;
+  }
+
+  .perf-controls {
+    flex: 1 1 100%;
+  }
+
+  .perf-controls > select {
+    flex: 1;
+    order: 1;
+  }
+
+  .perf-controls > button {
+    order: 2;
+  }
+}

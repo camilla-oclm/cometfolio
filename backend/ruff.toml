@@ -1,0 +1,6 @@
+# Lint for CI: real bugs only (pyflakes, syntax errors, bugbear).
+# B008: FastAPI's Depends() in defaults. B904: raise-from inside except.
+# B905: zip() without strict=.
+[lint]
+select = ["F", "E9", "B"]
+ignore = ["B008", "B904", "B905"]

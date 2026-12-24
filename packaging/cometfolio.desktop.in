@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Cometfolio
+GenericName=Portfolio Tracker
+Comment=Your investments, on your own machine
+Exec=@BIN@ open
+Icon=cometfolio
+Terminal=false
+Categories=Office;Finance;
+Keywords=stocks;shares;investments;dividends;portfolio;
+StartupNotify=false
+StartupWMClass=chrome-127.0.0.1__-Default

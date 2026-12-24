@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  # Pushes to the default branch and every pull request; a PR branch push
+  # would otherwise run the whole suite twice (push + pull_request).
+  push:
+    branches: [main]
+  pull_request:
+
+# The jobs only read the code.
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - run: pip install -r backend/requirements.lock
+      - run: pip install ruff==0.17.5
+      - run: ruff check app
+        working-directory: backend
+      - run: python -m pytest
+        working-directory: backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      # The install scripts, and that a release can be built from them.
+      - run: shellcheck -e SC2015 packaging/*.sh packaging/cometfolio
+      - run: SKIP_NPM_CI=1 packaging/build-release.sh

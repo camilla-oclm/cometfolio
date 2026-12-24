@@ -1,0 +1,136 @@
+/* Stage 9: dividends to confirm, the Income panel and the split offers on
+ * the holding rows. */
+
+.dividends-panel .small,
+.income-panel .small,
+.split-offer .small {
+  font-size: 12px;
+}
+
+.div-list {
+  margin-top: 8px;
+}
+
+.div-item {
+  border-top: 1px solid var(--border-soft);
+  padding: 8px 0;
+}
+
+.div-row {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.div-what {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.div-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.div-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.div-confirm {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2, transparent);
+}
+
+.div-waiting {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+.div-waiting li + li {
+  margin-top: 4px;
+}
+
+.div-dismissed {
+  margin-top: 8px;
+}
+
+.div-dismissed-row {
+  padding: 4px 0;
+  border-top: 1px solid var(--border-soft);
+}
+
+.income-mode {
+  margin: 0;
+}
+
+.income-note {
+  font-size: 11px;
+  white-space: normal;
+}
+
+/* A split offer under its holding row: readable even when the table is
+ * scrolled sideways (sticky left, like the ▸ panel). */
+.split-offer-row > td {
+  padding-top: 0;
+  border-top: none;
+}
+
+.split-offer-sticky {
+  position: sticky;
+  left: 0;
+  max-width: min(900px, calc(100vw - 72px));
+  white-space: normal;
+}
+
+.split-offer {
+  padding: 8px 10px;
+  margin: 2px 0 6px;
+  border-left: 3px solid var(--amber);
+  border-radius: 4px;
+  background: var(--panel-2, transparent);
+}
+
+.split-offer.check {
+  border-left-color: var(--faint, var(--border));
+}
+
+.split-offer + .split-offer {
+  margin-top: 6px;
+}
+
+.split-offer-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.split-offer-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.split-offer-detail {
+  margin-top: 4px;
+}
+
+@media (max-width: 800px) {
+  .div-actions,
+  .split-offer-actions {
+    flex: 1 1 100%;
+  }
+
+  .div-actions button,
+  .split-offer-actions button {
+    flex: 1 1 0;
+  }
+}

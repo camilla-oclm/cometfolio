@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Cometfolio — Field Reference. Standalone: open this file in a browser.
+  When a feature changes, change its card here in the same pull request.
+-->
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body, h1, h2, h3, p, dl, dd, ol, ul, figure { margin: 0; }
+</style>
+<title>Cometfolio — Field Reference</title>
+<style>
+  :root {
+    /* light — cool near-white with an indigo bias */
+    --bg: #f5f6fb;
+    --surface: #ffffff;
+    --surface-2: #eef0f8;
+    --ink: #191b27;
+    --muted: #565b73;
+    --faint: #868bA4;
+    --border: #e3e5f0;
+    --border-strong: #d1d4e6;
+    --accent: #4f52d9;
+    --accent-2: #6d70ee;
+    --accent-soft: rgba(90, 94, 235, 0.10);
+    --good: #16824a;
+    --good-soft: rgba(22, 130, 74, 0.12);
+    --bad: #c62d37;
+    --warn: #a9670a;
+    --warn-soft: rgba(178, 116, 20, 0.13);
+    --dot-price: #0f9a94;
+    --dot-web: #c07515;
+    --dot-ai: #7c53e6;
+    --dot-bg: #6b7290;
+
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    --maxw: 1080px;
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(20, 22, 40, 0.04), 0 6px 24px rgba(20, 22, 40, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0e1017;
+      --surface: #171a24;
+      --surface-2: #1e2230;
+      --ink: #e8eaf5;
+      --muted: #a0a5bf;
+      --faint: #6e7396;
+      --border: #262a3a;
+      --border-strong: #333850;
+      --accent: #9195f9;
+      --accent-2: #a6a9fb;
+      --accent-soft: rgba(145, 149, 249, 0.14);
+      --good: #4dd488;
+      --good-soft: rgba(77, 212, 136, 0.14);
+      --bad: #f36d6d;
+      --warn: #f2b040;
+      --warn-soft: rgba(242, 176, 64, 0.14);
+      --dot-price: #2bc0b8;
+      --dot-web: #e6a03e;
+      --dot-ai: #a385f5;
+      --dot-bg: #838aa8;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f5f6fb; --surface: #ffffff; --surface-2: #eef0f8;
+    --ink: #191b27; --muted: #565b73; --faint: #868ba4;
+    --border: #e3e5f0; --border-strong: #d1d4e6;
+    --accent: #4f52d9; --accent-2: #6d70ee; --accent-soft: rgba(90, 94, 235, 0.10);
+    --good: #16824a; --good-soft: rgba(22,130,74,0.12); --bad: #c62d37;
+    --warn: #a9670a; --warn-soft: rgba(178,116,20,0.13);
+    --dot-price: #0f9a94; --dot-web: #c07515; --dot-ai: #7c53e6; --dot-bg: #6b7290;
+    --shadow: 0 1px 2px rgba(20,22,40,0.04), 0 6px 24px rgba(20,22,40,0.05);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0e1017; --surface: #171a24; --surface-2: #1e2230;
+    --ink: #e8eaf5; --muted: #a0a5bf; --faint: #6e7396;
+    --border: #262a3a; --border-strong: #333850;
+    --accent: #9195f9; --accent-2: #a6a9fb; --accent-soft: rgba(145,149,249,0.14);
+    --good: #4dd488; --good-soft: rgba(77,212,136,0.14); --bad: #f36d6d;
+    --warn: #f2b040; --warn-soft: rgba(242,176,64,0.14);
+    --dot-price: #2bc0b8; --dot-web: #e6a03e; --dot-ai: #a385f5; --dot-bg: #838aa8;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 30px rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 1.5rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 1.5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { padding: 3.4rem 0 2.2rem; border-bottom: 1px solid var(--border); }
+  .brand {
+    font-family: var(--mono);
+    font-size: clamp(2rem, 5vw, 2.7rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+    line-height: 1.05;
+  }
+  .brand .accent { color: var(--accent); }
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0.5rem 0 0;
+  }
+  .tagline {
+    max-width: 60ch;
+    color: var(--muted);
+    font-size: 1.06rem;
+    margin: 1.1rem 0 0;
+    text-wrap: pretty;
+  }
+  .plate {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 0;
+    margin-top: 1.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .plate div {
+    padding: 0.8rem 1rem;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .plate dt {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 0.25rem;
+  }
+  .plate dd {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  /* ---------- Layout ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 3.2rem;
+    padding: 2.6rem 0 4rem;
+    align-items: start;
+  }
+  .toc { position: sticky; top: 1.5rem; }
+  .toc-label {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 0.7rem 0.7rem;
+  }
+  .toc ol { list-style: none; margin: 0; padding: 0; }
+  .toc a {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--muted);
+    padding: 0.34rem 0.7rem;
+    border-left: 2px solid var(--border);
+    border-radius: 0 4px 4px 0;
+  }
+  .toc a:hover { color: var(--ink); background: var(--accent-soft); text-decoration: none; }
+  .toc a[aria-current="true"] {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  main { min-width: 0; }
+  section { scroll-margin-top: 1.5rem; }
+  section + section { margin-top: 3.2rem; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 0.5rem;
+  }
+  h2 {
+    font-size: 1.55rem;
+    letter-spacing: -0.015em;
+    margin: 0 0 0.6rem;
+    text-wrap: balance;
+  }
+  .section-lead { color: var(--muted); max-width: 65ch; margin: 0 0 1.6rem; }
+
+  /* ---------- Rules block (the two golden rules) ---------- */
+  .rules { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+  .rule {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.2rem;
+    box-shadow: var(--shadow);
+  }
+  .rule h3 { margin: 0.4rem 0 0.4rem; font-size: 1rem; }
+  .rule .num {
+    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.15em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .rule p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+  /* ---------- Cards ---------- */
+  .cards { display: grid; gap: 1rem; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.15rem 1.3rem 1.2rem;
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.5rem;
+  }
+  .card-head h3 { margin: 0; font-size: 1.12rem; letter-spacing: -0.01em; }
+  .lead { margin: 0 0 0.6rem; color: var(--ink); }
+  .kv { margin: 0.45rem 0 0; font-size: 0.95rem; color: var(--muted); }
+  .kv .k {
+    font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--faint);
+    margin-right: 0.55rem; vertical-align: 0.06em;
+  }
+  .note {
+    margin: 0.7rem 0 0; padding: 0.55rem 0.75rem;
+    background: var(--warn-soft); border-radius: 6px;
+    font-size: 0.9rem; color: var(--ink);
+  }
+  .note .k {
+    font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--warn); margin-right: 0.5rem; font-weight: 600;
+  }
+
+  /* ---------- Dependency chips + legend ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.03em;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 0.18rem 0.5rem 0.18rem 0.42rem; border-radius: 100px;
+    white-space: nowrap;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 100px; flex: none; }
+  .dot-price { background: var(--dot-price); }
+  .dot-web { background: var(--dot-web); }
+  .dot-ai { background: var(--dot-ai); }
+  .dot-bg { background: var(--dot-bg); }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem;
+    margin: 0 0 1.5rem; padding: 0.8rem 1rem;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 0.45rem;
+    font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+
+  /* ---------- Concept grid ---------- */
+  .concepts { grid-template-columns: 1fr 1fr; }
+  .concept h3 { font-size: 1.02rem; margin: 0 0 0.35rem; }
+  .concept p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+  .term { font-family: var(--mono); font-size: 0.88em; color: var(--ink);
+    background: var(--surface-2); padding: 0.05em 0.35em; border-radius: 4px; }
+
+  /* ---------- Troubleshooting table ---------- */
+  .table-scroll { overflow-x: auto; border: 1px solid var(--border);
+    border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.92rem; }
+  thead th {
+    text-align: left; font-family: var(--mono); font-size: 0.62rem;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint);
+    padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-strong);
+    white-space: nowrap; background: var(--surface-2);
+  }
+  tbody td { padding: 0.8rem 1rem; border-bottom: 1px solid var(--border);
+    vertical-align: top; color: var(--muted); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody td:first-child { color: var(--ink); font-weight: 550; }
+  tbody td .where { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); }
+
+  /* ---------- Ops list ---------- */
+  .ops { display: grid; gap: 0; border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+  .ops div { padding: 0.85rem 1.1rem; border-bottom: 1px solid var(--border);
+    display: grid; grid-template-columns: 130px 1fr; gap: 1rem; }
+  .ops div:last-child { border-bottom: none; }
+  .ops dt { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent); margin: 0.1rem 0 0; }
+  .ops dd { margin: 0; color: var(--muted); font-size: 0.92rem; }
+  .ops code { font-family: var(--mono); font-size: 0.85em; color: var(--ink);
+    background: var(--surface-2); padding: 0.05em 0.35em; border-radius: 4px; word-break: break-word; }
+
+  footer { border-top: 1px solid var(--border); padding: 1.6rem 0 3rem;
+    color: var(--faint); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.04em; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; gap: 1.6rem; }
+    .toc { position: static; }
+    .toc ol { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .toc a { border-left: none; border: 1px solid var(--border); border-radius: 100px;
+      padding: 0.3rem 0.7rem; }
+    .toc a[aria-current="true"] { border-color: var(--accent); }
+    .rules, .concepts { grid-template-columns: 1fr; }
+    .ops div { grid-template-columns: 1fr; gap: 0.2rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <h1 class="brand">Port<span class="accent">folio</span></h1>
+    <p class="brand-sub">Field Reference</p>
+    <p class="tagline">A plain-language map of what each part of the app does, what it needs to work,
+      and where it tends to trip up — so troubleshooting starts from "which piece is this?" rather than a blank page.</p>
+    <dl class="plate">
+      <div><dt>Runs on</dt><dd>Your own machine: a laptop, or a Raspberry Pi that is always on</dd></div>
+      <div><dt>Built with</dt><dd>FastAPI · SQLite · React · Tailscale</dd></div>
+      <div><dt>Feeds on</dt><dd>Yahoo Finance · Claude Code · free news feeds · Alpha Vantage</dd></div>
+    </dl>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Sections">
+      <p class="toc-label">Contents</p>
+      <ol>
+        <li><a href="#overview">How it fits together</a></li>
+        <li><a href="#pages">The pages</a></li>
+        <li><a href="#concepts">Key concepts</a></li>
+        <li><a href="#data">Data &amp; integrations</a></li>
+        <li><a href="#trouble">Troubleshooting</a></li>
+        <li><a href="#ops">Environment</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <!-- OVERVIEW -->
+      <section id="overview">
+        <p class="eyebrow">Orientation</p>
+        <h2>How it all fits together</h2>
+        <p class="section-lead">The app tracks a real brokerage portfolio: you record trades, it values
+          them live, and it layers analytics on top — performance, risk, a savings goal, news sentiment, and
+          an AI advisor. Two rules explain most surprises.</p>
+        <div class="rules">
+          <div class="rule">
+            <span class="num">Rule 1</span>
+            <h3>The AI interprets, it never recomputes</h3>
+            <p>Every number the advisor discusses is calculated by the app first; the model only reads and
+              reasons over a text digest. If a figure looks wrong, the cause is in the data or a quote — not the model.</p>
+          </div>
+          <div class="rule">
+            <span class="num">Rule 2</span>
+            <h3>Anything that spends the Claude plan is on-demand</h3>
+            <p>News ratings, the brief, advisor reports and discovery scans run only when you press a button
+              (or the One Button). The one background AI job is a one-time summary of each new earnings
+              transcript. Every call shares your plan's 5-hour and weekly limits with your own Claude use.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGES -->
+      <section id="pages">
+        <p class="eyebrow">Feature by feature</p>
+        <h2>The pages</h2>
+        <p class="section-lead">Each page below lists what it's for, the key things it shows, and its
+          gotchas. The chips mark what a page depends on — the fastest way to guess why something's blank.</p>
+        <p class="section-lead">On a phone a bottom <span class="term">tab bar</span> holds Dashboard ·
+          Portfolio · Advisor · Research, and <span class="term">More</span> opens a sheet from the bottom with the other pages
+          and the base currency (tap More again, the page behind it or Escape to close it). Panel explanations sit behind an
+          <span class="term">ⓘ</span>, long lists fold, and long panels are closed rows that show their state: every
+          Settings card, and Income, Playbook, Conduct and an empty Open orders on Portfolio. A swipe that starts on a
+          chart scrolls the page; on Research a pinch or the slider zooms the chart. The phone layout lives in
+          <code>frontend/src/phone.css</code>; tables that would scroll sideways become cards, and every stamp reads the same way
+          ("Tue 8 Sep, 15:47"). Alerts live on the Watchlist page; Research opens from any ticker. A page that comes back to the front after five minutes reloads quietly (nothing flickers, typed text stays) and shows an "as of" time. A table that scrolls sideways fades its edge and keeps its actions column pinned. On a touch screen every button, text input and dropdown is at least 40 px tall. Both themes meet WCAG AA contrast (4.5:1 for text, 3:1 for borders, focus rings and the gain/loss colours).</p>
+
+        <div class="legend" aria-label="What the dependency chips mean">
+          <span><i class="dot dot-price"></i> Prices — Yahoo Finance quotes &amp; history</span>
+          <span><i class="dot dot-web"></i> Web — news search on free feeds (Bing News, Yahoo Finance)</span>
+          <span><i class="dot dot-ai"></i> AI — the reasoning model (Claude Code on your plan)</span>
+          <span><i class="dot dot-bg"></i> Job — a background loop</span>
+        </div>
+
+        <div class="cards">
+          <article class="card" id="p-dashboard">
+            <div class="card-head">
+              <h3>Dashboard</h3>
+              <div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span>
+                <span class="chip"><i class="dot dot-web"></i>Web</span>
+                <span class="chip"><i class="dot dot-ai"></i>AI</span>
+                <span class="chip"><i class="dot dot-bg"></i>Job</span></div>
+            </div>
+            <p class="lead">The at-a-glance view of the whole portfolio.</p>
+            <p class="kv"><span class="k">Shows</span>Total value (holdings + cash), today's move, total and
+              unrealized P&amp;L (split into price vs currency effect), money-weighted return (XIRR), dividends,
+              news mood and the <span class="term">Risk theme</span> tile (the theme nearest its cap, or furthest
+              over it, red above the cap). A small <span class="term">Allocation</span> panel shows the split by theme (the part in no theme as its own row), or by sector when there are no themes; it reads the same report as the Risk page. Two charts: performance vs a benchmark (time-weighted, so deposits
+              don't move the line) and value vs invested capital. The performance chart also draws a dashed
+              <span class="term">shadow book</span> line: your trades plus one synthetic trade per advisor call
+              you did not act on, applied on the call day at the call's basis price and stated size (an unsized
+              or foreign-currency size is listed as not applied), its shares paid the stored dividends, so "with advice vs
+              without" reads on one axis
+              (<span class="term">GET /api/advisor/shadow</span>). On a phone four tiles come first — value, today,
+              total P&amp;L, XIRR — with the rest in a row of chips, then Today, the One Button and the brief.</p>
+            <p class="kv"><span class="k">Today</span>A recap at the top: one chip per standing advisor call,
+              most urgent first — ticker · action · status, where the status counts the trading sessions left to
+              <span class="term">act by</span> ("3 sessions left", "act today", amber inside two sessions), says
+              <span class="term">order resting</span> when a broker order already answers the call, or
+              <span class="term">window closed · unacted</span>. The header carries the trade-slot counter once a
+              budget is set. Every chip opens the Advisor page's full Today table. Hidden until the first call is
+              ever recorded (<span class="term">GET /api/advisor/today</span>).</p>
+            <p class="kv"><span class="k">Share card</span>The 📤 button renders a PNG card (1M / YTD / 1Y / all)
+              for the Android share sheet. Two tiers: <span class="term">% only</span> (the default — TWR vs the
+              benchmark, the indexed curve, sector weights and per-period return bars, built from an allowlist of
+              ratios so no amount, share count or currency axis can appear) and <span class="term">amounts visible</span>
+              (in the base currency: adds value, P&amp;L, dividends, fees, best/worst day and top positions; amber-marked, never the
+              default). Both show XIRR beside TWR over the card's own window.</p>
+            <p class="kv"><span class="k">What moved it</span>Under the performance chart: each name's share of
+              the period's return in percentage points, as the five biggest gains and the five biggest losses (fewer
+              when fewer moved) with <span class="term">other names</span> for the rest and a
+              <span class="term">Total</span> line. It uses the chart's own period pills (one shared state) and the
+              chart's own cutoff date, so the total is the performance chart's return for the same period. The
+              first point of the window is the starting close, so its own day is not counted. Time-weighted:
+              deposits and withdrawals don't count; dividends do, credited to the name that paid them; a position
+              closed in the period still shows. A figure includes the currency effect and fees. A name with no price
+              history is outside the return and so outside this, and is named under the list
+              (<span class="term">GET /api/portfolio/contribution?period=&amp;since=</span>).</p>
+            <p class="kv"><span class="k">Daily brief</span>A short AI digest, one per day, its heading following
+              the clock (Morning digest / Midday update / Evening wrap, and <span class="term">Weekend wrap</span> on
+              Saturday and Sunday, which reads Friday's tape, sums up the week and closes with "Watch next week:").
+              Before the open and on a holiday it names the last session's date instead of "today".
+              Written from stored material — the MARKET sweep, your holdings' last-48h headlines by sector, the
+              advisor's latest bottom line — in sector-level prose, never ticker by ticker, ending with one "watch
+              today" line. The One Button writes it after the sweep unless today's is under 4h old (an older one
+              is replaced); the card's button always rewrites. On a weekend the day-change tile reads
+              <span class="term">Last session</span>.</p>
+            <p class="kv"><span class="k">One Button</span>Runs everything in order as one background job — news
+              sweep (with the MARKET read) → daily brief → discovery scan → the three advisor lenses — with live
+              progress and a Stop that lands after the current step. Steps with nothing new are skipped with a
+              visible note and no spend: the brief while today's is under 4h old, discovery within a week of its
+              last successful scan (the Advisor page's Scan button runs it any time), and a lens with nothing
+              material since its report. A new trading day always counts as material; a weekend press after
+              Friday's report skips; a trade, a dispute or note, a sentiment flip on a held name or a big move
+              wakes a lens on any day; dividends never do. Each skip says why ("Nothing material since &lt;day&gt;
+              · open: MRK exit (2 sessions left), …", "Weekend — markets are closed…", "Sentiment flips already
+              re-ran this lens today", "Quarterly letter - next due YYYY-MM-DD"). The counter reads
+              <span class="term">N ran · M skipped</span> (plus "· K failed"; a failed step counts as ran and the
+              run ends "done — with warnings"). Up to <strong>8</strong> calls run at once (sweep tickers and
+              lenses fan out; discovery stays single) — width only changes how fast the plan's allowance is spent.
+              Progress survives page changes, not a backend restart; the collapsed header shows the last run's
+              outcome.</p>
+            <p class="note"><span class="k">Gotcha</span>The benchmark picker (SPY / URTH / QQQ / ACWI) is a saved
+              setting shared with the Risk page. While a One Button run is going, every other AI button answers
+              "another LLM task is running" (409) — the one-pipeline-at-a-time rule, not a bug.</p>
+          </article>
+
+          <article class="card" id="p-portfolio">
+            <div class="card-head">
+              <h3>Portfolio</h3>
+              <div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span></div>
+            </div>
+            <p class="lead">Where you record buys, sells, dividends and RSU grants — holdings recompute automatically.</p>
+            <p class="kv"><span class="k">Shows</span>A per-position table: ticker, name, quantity, average cost,
+              price, <span class="term">Day</span>, value, unrealized P&amp;L (price vs FX), XIRR and weight.
+              <span class="term">Day</span> is the move vs the last completed regular-session close; outside a session (evenings, weekends) it is
+              the last completed session's move, never a stale after-hours print. When Yahoo's daily bars lack a
+              completed session (often a European bar without its close in the evening), that close is read from
+              intraday bars, so the day change never skips a session; <span class="term">/api/status</span> lists
+              such tickers under <span class="term">daily_frame_gaps</span>. The last close and, while the price is an
+              extended-hours print, its pre/after-hours move sit under the price (US quotes from 10:00 CET; Friday's
+              after-hours print keeps its badge through the weekend). Each row's ▸ opens cost basis, sector and the
+              <span class="term">Theme</span> picker — on a phone also the columns the narrow table hides. A held
+              name in a theme carries it as a small coloured chip under the ticker.</p>
+            <p class="kv"><span class="k">Group &amp; columns</span><span class="term">Group by</span> theme, sector or
+              currency adds a subtotal row per group (value in the base currency, weight, unrealized P&amp;L and its
+              percentage of the group's cost); groups run by value, the "No theme" / "No sector" one last, and the
+              column sort applies inside a group. The choice is kept in this browser. <span class="term">Columns</span>
+              hides or shows columns (ticker stays; <span class="term">Reset</span> restores the defaults); it is kept
+              in this browser and ignores keys it no longer knows. On a phone the same button holds its own short choice: up to three data columns beside the ticker (price, day,
+              1W, 1M, YTD, value, P&amp;L, weight), kept in this browser apart from the desktop choice; until you pick,
+              a phone shows price, day and P&amp;L.</p>
+            <p class="kv"><span class="k">1W · 1M · YTD</span>The <em>share's price change</em> over 1 week, 1 month
+              and the year to date, read only from the stored daily closes (table <span class="term">price_history</span>;
+              no network, so the endpoint stays quick). Both ends come from the store, so units and the adjustment
+              basis match (a London close stored in pence is compared with pence). End = the latest stored close; base =
+              the last stored close on or before 7 days earlier / the same day a month earlier / 31 December. A dash
+              (<span class="term">null</span>) when the latest close is more than 5 days old, no close lies within 5 days
+              before the base date, or the base is zero. The 15-minute refresh keeps stored closes back to 20 December of
+              the year before, even when the first trade is later, so the year-to-date base is there; a rewrite of a
+              ticker's history after a split or an adjustment never comes back shallower than what was stored. It is <em>not</em> your return: the stored closes are Yahoo's adjusted closes (splits and dividends, so a dividend inside the window is part of the figure), there is no currency effect,
+              and a name bought last week still shows its year-to-date move. Off by default (they do not fit at
+              1280 px with the other columns); switch them on in <span class="term">Columns</span>. API:
+              <span class="term">return_1w</span>, <span class="term">return_1m</span>, <span class="term">return_ytd</span>
+              on <span class="term">GET /api/portfolio/holdings</span> (additive, percent).</p>
+            <p class="kv"><span class="k">Undo</span>Deleting a transaction or an order hides the row at once and shows
+              "Deleted … · Undo" for 6 seconds; the delete is sent when they run out, or straight away when the page is
+              left (another page of the app, <span class="term">pagehide</span>, the tab turning hidden — those two use a
+              keepalive request). Undo sends nothing. Totals follow when it is sent. If the delete fails, the row comes
+              back and the error shows. Deleting alerts, cash flows, watchlist names, notes and themes works the same;
+              reports, the advisor's Decline and Dispute and "cancelled at the broker" keep their question.</p>
+            <p class="kv"><span class="k">Transactions</span>The log shows each row's amount in the ticker's own
+              currency with a P&amp;L chip: a sell carries its realized P&amp;L against the average cost it removed,
+              a buy the price move since purchase (an entry-quality read, not accounting), a dividend nothing.
+              Import a Revolut or generic CSV; re-importing the same file won't double-count, also after Apply split, and cash rows (top-ups,
+              withdrawals, rewards, interest) come in as cash flows, each with its kind. Slash dates are read in one
+              order per file (day first when nothing in it settles that, with a warning), future rows are skipped, and a
+              file written newest first is stored oldest first. The preview warns about a row nearly equal to a recorded
+              one, about rows from before a split already applied, and about a negative fee (read as a cost). Trades of
+              one day count in the order they were entered. A sell larger than the position held that day
+              is refused unless you tick <span class="term">Record it anyway</span>; a stored one shows an amber ⚠. The list filters by ticker, type and year (kept in the address, so a reload or a shared link keeps it), shows how many rows match and 50 at a time (<span class="term">Show 50 more</span>); on a phone edit and delete sit under the ticker. The CSV
+              export keeps every digit, carries the cash rows (<span class="term">DEPOSIT</span>, <span class="term">WITHDRAWAL</span>, <span class="term">INTEREST</span>, <span class="term">REWARD</span>, <span class="term">EXCHANGE</span>; the signed amount in <span class="term">price</span>, a <span class="term">currency</span> column, a <span class="term">pair</span> label shared by an exchange's two rows) and re-imports as duplicates; into an empty database it rebuilds both ledgers. A transaction's currency there is informational: the ticker's stored quote currency, else its suffix. A hand-made CSV may use decimal commas: one comma and no dot is a decimal when the part before it is 0 or the part after it is not exactly three digits (<code>0,125</code>, <code>1,2345</code>, <code>12,5</code>), and a thousands separator before exactly three digits or when there are several (<code>1,234</code> is 1234); the preview warns about a quantity of 1000 or more written that way and shows how to write a decimal (<code>1.234</code>). An
+              <span class="term">RSU</span> grant brings shares at a vest price that sets the cost basis; it counts
+              as invested capital in kind, but no cash leaves the ledger, and it can't fill an order, follow an
+              advisor call or count in the conduct audit.</p>
+            <p class="kv"><span class="k">Apply split</span>In a row's ▸ panel: a ratio (2 = 2-for-1, 0.5 = 1-for-2
+              reverse) and an effective date (today at the latest). One step rescales every stored per-share figure
+              on the ticker — trades dated before the date, resting orders, price-level alerts, the watchlist's
+              target, zone and invalidation, a discovery candidate's reference prices, and the scorecard's price
+              anchors, each only when made before that date — then wipes the ticker's stored price
+              history so the next refresh refetches on the adjusted basis. It confirms with counts. Dividends are
+              never touched. The apply is recorded, so the same split (ticker, day, ratio) can't be applied twice
+              (a second try answers 409 and changes nothing). The way back from a wrong apply is the inverse ratio on
+              the same date (0.5 after a 2; 0.333 is enough after a 3), which also clears the record, so the split is
+              offered again; otherwise the pre-deploy DB snapshot.</p>
+            <p class="kv"><span class="k">Split offers</span>Once a day the app reads each holding's split history
+              from Yahoo (stored; no page asks Yahoo for it). A split dated after your first trade shows under the
+              holding row — "✂ AAA 2-for-1 on 2026-09-15" — with <span class="term">Apply</span> (the same rescale as
+              Apply split, after a confirm) and <span class="term">Dismiss</span> (hides it, changes no trade;
+              <span class="term">Restore</span> in the ▸ panel). It is <em>not</em> offered when your trades already
+              include it: a split applied here (with the form or an offer), the note an earlier Apply split left on
+              each trade (<code>split 2-for-1 applied …</code>), the extra shares typed by hand as a buy at a token
+              price (0, a cent, or under 2% of that day's close: the form refuses 0) from 3 days before to 45 days
+              after the split, within a share or 2% of (ratio − 1) × the shares held (a sell for a reverse split), a
+              closed position that Apply would reopen, or the prices: each
+              trade before the split is compared
+              with that day's stored close, taken back off Yahoo's dividend adjustment. A trade still on the old count
+              sits near ratio × the close, an adjusted one near the close; with several splits after a trade every
+              combination is tried. When the prices can't tell (no stored close within a week of the trades, only
+              zero-price grants, a ratio between about 0.93 and 1.08, a price that fits neither) the offer is worded as
+              a question and still has Apply; when some trades look adjusted and others don't it has only Dismiss. A
+              split on a name you no longer hold is listed under the table (<span class="term">Splits to check on names
+              you no longer hold</span>). Nothing is applied by itself.</p>
+            <p class="kv"><span class="k">Dividends to confirm</span>The dividends your holdings were owed and you
+              haven't recorded, from Yahoo's stored dividend history: for every ex-date since you bought, the shares
+              held from trades dated <em>before</em> the ex-date × the amount per share (a buy on the ex-date doesn't
+              earn it, a sale on it still does, a position closed and reopened earns nothing in between). The panel is
+              only on the page when there is something to confirm or a ticker waiting. <span class="term">Confirm</span>
+              opens a small form: the amount starts at the gross figure (before tax; type what you received) and the
+              date at the ex-date (type the payment day); it records a DIVIDEND through the same checks as Add
+              transaction. A double tap or a second tab records it once. <span class="term">Dismiss</span> hides one
+              for good (<span class="term">Dismiss all</span> for the whole list); <span class="term">Dismissed</span>
+              lists them with Restore. A suggestion is left out when a recorded dividend matches it: dated from 7 days
+              before the ex-date to 95 days after it and between 45% and 115% of the suggested amount; each recorded
+              dividend matches one suggestion only, the nearest ex-date before it. A confirmed one stays answered
+              however its row is edited (another amount, another date); deleting the row (once its 6-second undo has
+              run out) brings the suggestion back, and changing the row to another ticker or type does too. A
+              statement import skips a dividend already confirmed from a suggestion and says so in its preview.</p>
+            <p class="kv"><span class="k">Income</span>Your recorded dividends (DIVIDEND transactions only) in the base
+              currency, each at the stored exchange rate of its own date: <span class="term">Last 12 months</span> with
+              the change on the 12 before, a stacked bar chart by holding for the last 24 months or by year (seven
+              holdings named, the rest in Other), and per holding the dividends per share over the last 12 months,
+              <span class="term">Next 12 mo</span> (an estimate: today's shares × that per-share amount, not a
+              forecast) and <span class="term">Yield on cost</span> (that per-share amount ÷ your average cost). A
+              holding waiting for a split, with an unknown pence/pounds unit or paying in another currency has no
+              estimate and says why. A currency with no stored rate yet is left out and named.</p>
+            <p class="kv"><span class="k">Open orders</span>Resting limit / stop / market orders at the broker,
+              recorded by hand (the app has no link to a broker) or from a call's <span class="term">Placed</span> button, which
+              tags the order with the call ("🎯 answers call #12"). Limit and stop rows show the live distance to
+              the trigger and flag ⚡ once the market trades through it; a market order flags ⚡ once the market has
+              opened. Recording the matching transaction marks the single order that was already resting on the
+              trade's date, on that ticker and side, as filled and links it; ✓ opens the transaction form prefilled so you type just the fill price, and
+              links exactly that order. Deleting a fill reopens its order unless it was cancelled; correcting a trade's
+              ticker or type reopens it and matches the trade again. A filled order with no transaction shows
+              an amber warning. The advisor sees every resting order (an OPEN ORDERS digest section with earmarked
+              cash), and the scorecard counts an order-backed call as acted on, held out of the followed / ignored
+              math until it fills or is cancelled. The header carries the trade-slot counter.</p>
+            <p class="kv"><span class="k">Playbook</span>One line per holding: the adviser's current
+              <span class="term">stance</span> (the action word of the latest Moves bottom line on the name — add /
+              trim / exit / hold / watch — with the line as the hover; "—" when it wasn't named), the
+              <span class="term">level</span> that would change it (the open call's ⚓ anchor, else the watchlist's
+              invalidation or zone), the next dated event, when it was last reviewed and the open call's act-by.
+              Names with a stance or an open call lead (<span class="term">GET /api/advisor/playbook</span>).</p>
+            <p class="kv"><span class="k">Conduct</span>The journal's audit, checked live on the last 90 days of
+              trades: <span class="term">round trips</span> (a buy within 30 days of selling the name),
+              <span class="term">small adds</span> (buys under the Settings → Conduct minimum; off when unset),
+              <span class="term">chasing</span> (a buy after a ≥10% rise over five sessions), the
+              <span class="term">disposition effect</span> (winners sold while losers sit below cost),
+              <span class="term">churn</span> (three or more adds to one name) and <span class="term">fee drag</span>
+              — each ok / notice / warn with its evidence, plus what the next trade on a name would trigger. The
+              Placed / Filled form shows the flag before you write, and the Moves and Journal digests carry the same
+              CONDUCT CHECKS (<span class="term">GET /api/portfolio/conduct</span>).</p>
+            <p class="note"><span class="k">Gotcha</span>Fractional shares are supported, so quantities aren't
+              whole numbers — a high per-share price is never a barrier to a small position.</p>
+            <p class="note"><span class="k">Gotcha</span>Yahoo lists every dividend on today's share count. While a
+              split waits on a holding row, that ticker's suggestions and income estimate wait too ("waiting for a
+              split"): your shares may still be on the old count, and shares × amount would be off by the ratio.
+              Apply or dismiss the split and they come back right. A London listing's dividends come in pence and are
+              suggested in pounds, the unit you type for that ticker; until the app knows which unit the listing
+              uses, its suggestions wait.</p>
+          </article>
+
+          <article class="card" id="p-watchlist">
+            <div class="card-head">
+              <h3>Watchlist</h3>
+              <div class="chips">
+                <span class="chip"><i class="dot dot-price"></i>Prices</span>
+                <span class="chip"><i class="dot dot-ai"></i>AI</span>
+              </div>
+            </div>
+            <p class="lead">Names you're tracking but don't own yet.</p>
+            <p class="kv"><span class="k">Shows</span>Live quote with the day's move and the last close under the
+              price (and the pre/after-hours move while there is one), a quick technical read (trend, RSI, distance
+              from the 200-day average), your target with the distance to it and a "notify at target" bell, and a
+              sentiment dot. Merged columns sort by their second figure: Price / Day by the day's move, Target / To
+              target by the distance to it, Zone / Invalidation by the distance to the zone. The entry plan sits in
+              <span class="term">Zone</span> (the buy range, "520–545" — a green dot while the price is inside it,
+              else the % move to its nearest edge) over <span class="term">Invalidation</span> (the level that voids
+              the thesis — red ⚠ once breached). The ▸ row holds the <span class="term">Notes</span>, the news
+              freshness, the sentiment in words (⚡ on a flip), the <span class="term">Next event</span> (your dated
+              catalyst, else the calendar's next report) and a peek at the latest brief. The plan fields and the notes
+              are click-to-edit and ride into every
+              advisor digest, so the Moves lens anchors entries inside the zone and treats a breached invalidation as
+              a pass. A name that becomes held moves to a collapsed <span class="term">Now held</span> line; its row
+              stays, because the Playbook still reads its zone and invalidation, until you remove it. Removing it, like
+              deleting an alert, shows "Deleted … · Undo" for 6 seconds before the delete is sent. A
+              <span class="term">Columns</span> button chooses which columns the table shows (kept in this browser; the
+              ticker stays; <span class="term">Reset</span>). On a phone the button holds its own choice of up to two
+              columns beside the ticker (price and day, trend, RSI, vs 200-day, target, sentiment); until you pick, a
+              phone shows price and target.</p>
+            <p class="kv"><span class="k">Themes</span>A name in one of your themes (see Risk) carries it as a
+              coloured chip under the ticker; on a phone the chip never widens the column, so a long name ends in
+              "…". Pills over the table filter by theme (All · each theme · No theme), remembered in this browser.
+              Set the theme from the row itself — the phone's ▸ details, the desktop Theme column or the add form;
+              "＋ New theme…" creates one. The theme belongs to the ticker: it stays when the name is bought or
+              removed.</p>
+            <p class="note"><span class="k">Gotcha</span>The bell is a one-shot alert armed at your target; it is
+              listed in the Alerts panel below and re-tunes itself when you edit the target.</p>
+          </article>
+
+          <article class="card" id="p-alerts">
+            <div class="card-head">
+              <h3>Alerts</h3>
+              <div class="chips">
+                <span class="chip"><i class="dot dot-price"></i>Prices</span>
+                <span class="chip"><i class="dot dot-bg"></i>Job</span>
+              </div>
+            </div>
+            <p class="lead">Price, daily-move and from-my-cost alerts — a panel at the bottom of the Watchlist page (the /alerts
+              URL redirects there).</p>
+            <p class="kv"><span class="k">Shows</span>Each alert's rule (price above / below, day gain / loss, percent
+              above / below your average cost) and state, with chips for the options that are on. An alert is
+              one-shot: armed until the condition first hits, then it fires (sidebar badge, optional browser
+              notification, optional Discord push) and stays quiet until you re-arm it.</p>
+            <p class="kv"><span class="k">Repeat</span>A day-move alert can repeat: it stays shown as fired (time and
+              price, unseen badge until you look) and fires again at most once per session, when the quote's session
+              is later than the one it fired in, so a weekend that still shows Friday's move does not fire it again.
+              Each new firing is pushed and retried like a new alert. Re-arming makes it eligible at once.</p>
+            <p class="kv"><span class="k">Regular session only</span>Any alert can ignore pre-market and after-hours
+              prints. In the regular session it behaves as usual; in pre-market and after-hours it is not checked; on
+              a closed session it is judged on the official close, never a stale extended print. Without session
+              information it is judged like any other alert.</p>
+            <p class="kv"><span class="k">From my cost</span>Fires when the price is the given percent above or below
+              the position's average cost, taken at the time of each check (a later buy moves the trigger). Only for a
+              name you hold; once it is no longer held the alert stays armed and cannot fire, and its row says so. The
+              row shows the average cost and the trigger price. Repeat and regular session can be switched on a
+              user-made alert from its row (on a phone, in an <span class="term">Options</span> fold under its status, so the list stays short); the watchlist bell and the advisor's anchors keep both off.</p>
+            <p class="kv"><span class="k">Discord</span>A push that fails is sent again by each 15-minute check,
+              marked "(delayed)" with the time the alert fired, until it gets through, 5 tries have been made or
+              24 hours have passed (only the background check retries; opening the page never does). An alert
+              that fired while the push was off or had no webhook is not sent later. Re-arming starts the push
+              afresh. Many alerts at once go out as several messages.</p>
+            <p class="kv"><span class="k">Advisor anchors</span>Every open advisor call anchored to a ⚓ level
+              carries one armed alert on that level while its follow window runs — a buy waits for the price to fall
+              to its support, a trim or exit for the rally into its resistance. They sync after each report and once
+              a day: a call that moves its level re-tunes its alert, and a call that closes, lapses or loses its
+              anchor loses its still-armed alert (a fired one stays as the record). Deleting one by hand while the
+              call stands only silences it until the next sync.</p>
+            <p class="note"><span class="k">Gotcha</span>Checked every ~15 minutes in the background (and while
+              the app is open), so a fire can lag the real move by up to the poll interval.</p>
+          </article>
+
+          <article class="card" id="p-news">
+            <div class="card-head">
+              <h3>News</h3>
+              <div class="chips">
+                <span class="chip"><i class="dot dot-web"></i>Web</span>
+                <span class="chip"><i class="dot dot-ai"></i>AI</span>
+              </div>
+            </div>
+            <p class="lead">Fetches recent articles per ticker and rates their sentiment. A nightly retention pass
+              keeps the newest 30 deep-dive briefs per ticker and drops non-transcript articles older than a year.</p>
+            <p class="kv"><span class="k">Shows</span>A mood gauge across your holdings and watchlist, a
+              market-wide read (the <span class="term">MARKET</span> macro feed) and recent sentiment flips. Each
+              article gets a bullish / bearish / neutral rating with a one-line reason; a
+              <span class="term">Deep dive</span> writes one brief across all of a ticker's articles, opening on its
+              <span class="term">bottom line</span>. The <em>sweep</em> runs fetch → rate → deep dive for every
+              tracked ticker as one background job, up to 8 at a time; it skips the deep dive when a ticker has no
+              new articles and pauses at the plan-usage guard (see Claude Code below). The list loads the newest 40
+              articles with a short excerpt (more on "Show more"); the counts and the mood cover every stored
+              article. A rating that comes back unusable is retried once at a low reasoning level; an article that
+              still never rates is left unanalyzed after two runs instead of being asked again every sweep.</p>
+            <p class="kv"><span class="k">Failed fetches</span>An article whose page fetch fails (paywall, dead
+              link, anti-bot wall) is stored from its search snippet, and the URL is remembered as failed for
+              <strong>seven days</strong>: the next refresh or sweep skips it (counted as
+              <span class="term">fetch_skipped</span>, not as a failure). A network blip or a 429 is never held
+              against the URL. The nightly pass drops failure records older than 30 days.</p>
+            <p class="kv"><span class="k">Reading a page</span>Only a web page (HTML or XML, judged from the
+              headers before any of it is read) of at most 3 MB, through at most 5 redirects, and only from public
+              internet addresses: each redirect is checked, a host that resolves to the machine itself, the home
+              network or the tailnet is refused, and the connection goes to the addresses that were checked. A
+              refused page is a failed fetch like any other and falls back to the snippet.</p>
+            <p class="note"><span class="k">Gotcha</span>Rating and deep dives spend the plan, so they're
+              button-driven; the mood-history chart needs a few days of sweeps before it can draw a trend.</p>
+          </article>
+
+          <article class="card" id="p-calendar">
+            <div class="card-head">
+              <h3>Calendar</h3>
+              <div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span><span class="chip"><i class="dot dot-ai"></i>AI</span></div>
+            </div>
+            <p class="lead">60 days back and 60 ahead as an agenda — market events on your names, and the advisor's
+              calls on their act-by days.</p>
+            <p class="kv"><span class="k">Shows</span>Four kinds, colour-striped: <span class="term">earnings</span>
+              (the Alpha Vantage calendar cache — held names tagged with their weight),
+              <span class="term">dividends</span> (Yahoo's ex-div and payment dates, est.-tagged since that source is
+              best effort), <span class="term">macro</span> (CPI, jobs report and FOMC days from a static table of the
+              official schedules) and <span class="term">advisor</span> — one row per scorecard call: an open call on
+              its <span class="term">act by</span> day ("MRK exit full position ⚓ 14.75 — last day to act"), a
+              resolved one on the day it resolved, with the outcome. A date on a weekend shows on the Friday before,
+              labelled "(stated Sat 12 Sep)". Filter chips cut by kind, today is highlighted, quiet stretches
+              collapse. Everything renders from caches and the database — the page never waits on the network.</p>
+            <p class="kv"><span class="k">History</span>Past events sit under a collapsed
+              <span class="term">Earlier</span> line. A past earnings print opens a small card with the stored call
+              transcript's one-time AI summary and a link to the full transcript in News. Report dates are kept
+              after a print, so history builds up on its own.</p>
+            <p class="note"><span class="k">Gotcha</span>Earnings dates cover US listings only (European names show
+              no date rather than a guess), and a company that just reported may lack its next date until it's
+              announced. The macro table is updated by hand once a year (2027 is in); the page shows a notice when it has
+              fewer than 60 days left. Prints from before mid-Aug 2026 have no
+              stored transcript — the card says so.</p>
+          </article>
+
+          <article class="card" id="p-research">
+            <div class="card-head">
+              <h3>Research</h3>
+              <div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span><span class="chip"><i class="dot dot-ai"></i>AI</span></div>
+            </div>
+            <p class="lead">One ticker in depth — opens from any ticker in the app.</p>
+            <p class="kv"><span class="k">Shows</span>A candlestick chart with SMA 20/50/200, Bollinger Bands,
+              volume, RSI and MACD (from 34 closes) panes, and dashed support / resistance levels (swing-point clusters with touch
+              counts, the nearest three per side); a plain-English signal summary; fundamentals, analyst consensus
+              and price targets, recent news and a transparent 0–100 quality screen; and the sentiment panel — the
+              rollup, its day-by-day trail and the latest deep-dive brief.</p>
+            <p class="kv"><span class="k">Finding a ticker</span>The ticker field here and in Add transaction, Add to
+              watchlist and New alert is a combobox: your holdings and watchlist first (labelled), then Yahoo's matches
+              by symbol <em>or company name</em> — "Adidas" offers <span class="term">ADS.DE</span>, each row with
+              name, exchange and type. Arrow keys, Enter and Escape work; a symbol typed in full and submitted without
+              picking works as before; when Yahoo is down your own tickers are still offered. The search box on every
+              page (top of the sidebar; a magnifier in the phone's top bar; the <span class="term">/</span> key, unless
+              you are typing in a field) uses the same list and opens <span class="term">/research?ticker=…</span>.
+              <span class="term">GET /api/search?q=</span> returns up to 8 rows of
+              <span class="term">{symbol, name, exchange, type}</span> (shares, ETFs, funds, indices, crypto, currencies
+              and futures; not options) from Yahoo's symbol search: an empty or one-character query returns
+              <span class="term">[]</span> without a call, the query is cut at 50 characters, answers are cached in
+              memory for 10 minutes (a Yahoo failure for 30 seconds, and it returns <span class="term">[]</span>, HTTP 200).</p>
+          </article>
+
+          <article class="card" id="p-advisor">
+            <div class="card-head">
+              <h3>Advisor <span style="font-weight:400;color:var(--faint);font-size:0.8em">+ Discovery</span></h3>
+              <div class="chips">
+                <span class="chip"><i class="dot dot-ai"></i>AI</span>
+                <span class="chip"><i class="dot dot-web"></i>Web</span>
+              </div>
+            </div>
+            <p class="lead">One deep AI reasoning pass over a digest of everything the app computes. The page runs
+              Today → the latest report → the lens buttons → your notes → the Scorecard → Discovery.</p>
+            <p class="kv"><span class="k">Lenses</span>Three angles. The <strong>CIO review</strong> is the risk
+              desk, with a built-in pre-mortem: its bottom line gives agree / dispute / watch verdicts on the
+              standing calls and never issues sized orders, so it is not extracted into calls.
+              <strong>Moves</strong> is one capital-allocation report — reductions and entries as a single ranked
+              list, sales funding buys — on names you hold or watch only (the discovery pool never reaches it). It
+              must answer every review dispute, acknowledge the trades of the last 7 days (RECENT DECISIONS) before
+              advising on those names, date its event-tied calls, and anchor a call to at most ONE level taken from
+              the name's computed support / resistance or from a level you stated (a number between half and twice the
+              price). The <strong>Journal</strong> is
+              the quarterly letter to yourself, with a conduct section that audits your actual trades.</p>
+            <p class="kv"><span class="k">Memory</span>Every lens digest embeds the previous report's bottom line
+              and a computed WHAT CHANGED section, so depth goes to the deltas. Its holdings-value line runs from
+              the value that previous report itself saw (read back from its digest, labelled with its local date
+              and time) to now; when that value can't be read back (another base currency, or a holding without a
+              price then) the daily snapshot on or before that report's day stands in. The Moves memory splits that bottom
+              line into the calls the tracker scores (restated while they stand) and that day's hold / watch remarks
+              (context only); a hold or watch line is written only for a reason today and never carried forward.
+              Every digest also carries STANDING CALLS — the whole open record across lenses — and any change to a
+              standing call must be acknowledged with the reason. Any date attached to a call must be a trading
+              day. Each report is stored with the exact digest it read ("Data the model saw").</p>
+            <p class="kv"><span class="k">Cadence</span>In the One Button a lens wakes on a new trading day, a
+              recorded trade, a dispute or note, a watchlist add or target crossing, or a 10% move. A sentiment flip
+              wakes it only on a name you <em>hold</em>, at most once a day (two same-kind reports today ⇒ further
+              flips are ignored). A weekend report opens with a WEEKEND line, and every report labels the session
+              its closes belong to ("after Fri 4 Sep close" — the price store never holds today's bar). The Journal
+              stays quarterly. The per-lens buttons here always generate, asking "nothing changed — run anyway?"
+              first when <span class="term">GET /api/advisor/material</span> says the report would be a repeat.</p>
+            <p class="kv"><span class="k">Ask</span>API-only, no panel: <span class="term">POST /api/advisor/ask</span>
+              (for scripts and chat bots) answers one free-form question in the advisor's voice over the review
+              digest, the lenses' latest bottom lines and the recent exchanges. Answers never enter the scorecard.
+              It has its own model pick (Settings → Ask).</p>
+            <p class="kv"><span class="k">Investor policy</span>A free-text mandate in Settings — risk tolerance,
+              max position weight, sector caps, cash floor, themes to avoid. It leads every digest as
+              <span class="term">INVESTOR POLICY</span>, and every lens must size within it, flag any breach and never
+              recommend what it excludes. Empty means no stated mandate (and the adviser must not invent one).</p>
+            <p class="kv"><span class="k">Advise the adviser</span>Your own dated notes, from
+              <span class="term">+ Add a note</span>, addressed to the whole portfolio, one ticker or one theme
+              ("hold MRK through the print — the 10-Q is the tell"). Open notes ride an INVESTOR NOTES section in
+              every digest, and the report must <em>acknowledge</em> each one — adopt it as a call or say why not. A
+              note is acknowledged by the first report whose digest carried it, then listed to each other lens once
+              (deleting that report gives the note back);
+              a <span class="term">standing</span> note binds like the policy until you archive it. The row reads
+              "awaiting the next report", then "acknowledged by Moves #104 · a MRK call opened / … / no call" — read
+              from the call record, never from the report's words. A theme note names the theme's members in the
+              digest, and a call on any member counts; a level written in a theme note is not an anchor source.
+              An unacknowledged note wakes the review and Moves (<span class="term">GET/POST /api/advisor/notes</span>,
+              <span class="term">PATCH/DELETE …/notes/{id}</span>).</p>
+            <p class="kv"><span class="k">Trade slots</span>The broker's commission-free allowance as a counter
+              (Settings → Trade slots: free trades per period and the renewal day). It counts the period's recorded
+              trades, adds each resting order as one more, and shows "Trade slots: 5 of 12 used · 7 free · renews
+              Sep 20" on the Today and Open orders panels; every digest carries the same TRADE SLOTS line, and the
+              lenses size and batch within it. An empty budget turns it off.</p>
+            <p class="kv"><span class="k">Core holdings</span>Tickers listed under Core holdings in Settings stay in
+              every figure the adviser sees but are flagged <span class="term">CORE HOLD</span>: no buy / trim / exit
+              calls on them, and they stay out of bottom lines and the scorecard. Empty by default.</p>
+            <p class="kv"><span class="k">Discovery</span>Finds a FEW deeply researched tickers you don't own or
+              watch, from two angles — gaps in the portfolio's shape, and the consequences of what the market is
+              excited about. A scan shortlists ~3 finalists; each must resolve to a live quote, gets hard facts
+              (market cap, P/E, yield, 52-week position), then follow-up searches, page reads and a written
+              rationale — the chain, the gap it fills, the numbers, the bear case, what to check first — stored as
+              "Why" on its row (the text loads when you first open it, and stays while the page is open). Promote a keeper to the watchlist, or dismiss it with an optional one-tap reason:
+              dismissals are never re-pitched, hard reasons steer future scans as taste to avoid, and "not now"
+              holds the name and its theme off for six weeks. The One Button scans weekly; the Scan button any
+              time. The pool never reaches a lens — the promote step is yours.</p>
+            <p class="kv"><span class="k">Today table</span>The call registry's live face: every open call, most
+              urgent first — ticker · action · size · ⚓ level (with where the price is now) ·
+              <span class="term">act by</span> · status · funding. Act by is the last day a trade still counts as
+              following (14 days from the latest affirmation, never past a stated event); a date the call waits for
+              ("after the print") is not a deadline, and a fill or an order recorded for the call counts after that day
+              too. An exit or a sale with a partial size sells that part. The status chip counts the
+              sessions left, says <span class="term">order resting</span> or <span class="term">window closed ·
+              unacted</span>, and wears the latest CIO review's verdict (<span class="term">✓ reviewed 5 Sep</span>
+              or <span class="term">⚠ desk disputes</span>, its line as the hover). <span class="term">Since
+              call</span> shows the move from the close before the call day to the newest close, and an open trim or
+              exit nobody acted on wears a red <span class="term">unexecuted · cost so far −4.2%</span> marker while
+              the price keeps falling. Each row is an <span class="term">order ticket</span> ("SELL 5 MRK @ market",
+              "BUY 0.0746 CSCO limit 1,318.40") with four buttons: <span class="term">Placed</span> records the
+              resting order, <span class="term">Filled</span> records the trade (it names the call, so a fill dated
+              before the report that caught up with it still counts — 🎯 in the log),
+              <span class="term">Declined</span> stores your reason (the call leaves the table and is scored on its
+              own; <span class="term">Reconsider</span> on the Resolved list undoes it), and
+              <span class="term">Dispute</span> disagrees without closing it (the next Moves report must answer under
+              "## Investor disputes"; the row reads awaiting → answered: kept / re-sized / stood down / withdrawn,
+              the desk's paragraph folded). A dispute that names a level or zone ("85", "83–87", "mid 80s") gives the
+              desk a number it may anchor to. Under the table, once the Goal page has a plan, a
+              <span class="term">next-deposit</span> line ties it to the buy-side calls ("Next deposit: €300 still
+              due this month of the €500 plan → earmarked: CSCO ~$100 staged (by 18 Sep)"); the Moves digest carries
+              the same NEW CASH line. On a phone each row is a card.</p>
+            <p class="kv"><span class="k">What changed</span>Every Moves report opens with a machine-made changelog
+              against the previous Moves: calls added, changed (size, ⚓ level or window moved, trim escalated to
+              exit), stood down, dropped or reversed, plus how many were restated as they were — computed from the two
+              parsed bottom lines, never from the model's account of itself. The History picker carries the same
+              one-liner per report. Review and Journal reports carry no diff.</p>
+            <p class="kv"><span class="k">Reading a report</span>Tabs CIO review · Moves · Journal, each with its
+              full dated history. A report opens on its call diff and <span class="term">Bottom line</span>; on a
+              phone the rest and "Data the model saw" unfold on <span class="term">Read the full report</span>.
+              <span class="term">Copy</span> copies the markdown; <span class="term">Delete</span> asks first.</p>
+            <p class="kv"><span class="k">Scorecard · calls</span>Only bottom-line COMMITMENTS become calls —
+              <span class="term">buy</span> / <span class="term">trim</span> / <span class="term">exit</span>. A watch
+              line never creates one; an explicit <span class="term">hold</span> (or a watch on a name with a standing
+              buy) <em>stands down</em> the name's call. A call is a standing opinion: a repeat folds into the same row
+              (affirmed ×N on distinct days; size, rationale, horizon and anchor are kept unless restated), an
+              opposite-side call reverses it, and 90 quiet days expire it. A matching trade within the follow window
+              marks it followed; once its lens has dropped an executed call for three trading days, the next
+              same-side line opens a new row. A buy proposal its lens stops repeating for three trading days, with no
+              position entered, <span class="term">lapses</span> (the adviser walked away; it's not counted as
+              ignored). A resting order on the call's side counts as acting and is held out of the math until it
+              fills or is cancelled. Extraction reads each new bottom line deterministically; only prose lines go to
+              the News model, and a failure leaves the report unstamped for the panel's Extract back-fill.</p>
+            <p class="kv"><span class="k">Scorecard · scoring</span>Verdicts are computed on read, never stored:
+              from the last stored close before the call day to the latest close, inside the ticker's own series,
+              direction-aware (a fall after a sell-side call is the move avoided), with a benchmark-relative twin. A
+              call tied to a stated event date (its <span class="term">horizon</span>) is judged to that event; a
+              call anchored to a ⚓ level keeps the anchor only if it matches a computed support / resistance zone or
+              a level you stated, and resolves <span class="term">never offered</span> if the window closed with the
+              market never trading at it. The headline pair: <span class="term">Acting was worth</span> (the average
+              aligned move of the calls you followed) and <span class="term">Not acting has cost</span> (or
+              <em>has saved</em>) over the unacted calls whose setup triggered. A third tile,
+              <span class="term">Declining has cost / saved</span>, scores the declined calls on their own. Below
+              them: the dispute line ("You disputed 3 calls · 3 answered · the adviser changed 1") and the shadow-book
+              line ("With advice +2.1% vs without +0.4% since 3 Aug — 9 of 14 calls applied"). Every row says whose
+              account it sits on (acted / order / unacted / untriggered / withdrawn) and carries one dated sentence
+              ("Followed 17 Aug · worth +1.5% since the call (from 131.70, close 13 Aug, to 4 Sep)"). A declined
+              call isn't re-pitched until the tracker sees new evidence (a ≥10% move, a sentiment flip, an earnings
+              print, the anchor offered for the first time), and a hold in between doesn't reopen it.</p>
+            <p class="kv"><span class="k">Last week</span>A collapsed fold under the Scorecard's tiles: one
+              paragraph on the week that just closed — calls opened, followed, declined, lapsed, stood down,
+              reversed, windows closed — then one dated line per event, and where the record stands
+              (<span class="term">GET /api/advisor/recap</span>, any week via <span class="term">?week=</span>).</p>
+            <p class="note"><span class="k">Gotcha</span>Reports take minutes (longer at higher reasoning). The
+              discovery pool starts empty — press "Scan for candidates"; the consequence angle needs market news
+              swept first. If a figure looks off, open "Data the model saw."</p>
+          </article>
+
+          <article class="card" id="p-risk">
+            <div class="card-head">
+              <h3>Risk</h3>
+              <div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span></div>
+            </div>
+            <p class="lead">Risk &amp; concentration over your return history.</p>
+            <p class="kv"><span class="k">Shows</span>Period return (annualized as the sub-line), volatility,
+              Sharpe, max drawdown, beta / correlation vs the benchmark, best / worst day. Plus concentration
+              (HHI → effective number of positions), a drawdown chart (a coin's weekend moves count in the next trading
+              day; a book of coins alone uses 365 days a year), currency exposure, and one sectors-and-positions
+              view — a bar per sector that unfolds into its positions on tap.</p>
+            <p class="kv"><span class="k">Themes</span>Your own named cross-sector groupings — sector labels can't
+              see a theme that spans Technology and Industrials. A ticker is in at most one theme, so themes add up
+              like sectors, and each may carry a cap on its share. The panel draws one bar per theme (red above its
+              cap, with a cap marker), lists the held members and ends with the holdings in no theme. Every digest
+              carries a <span class="term">Theme exposure</span> line per theme ("— ABOVE CAP" when it is), a
+              <span class="term">Holdings in no theme</span> line and a "theme: …" tag on each holding and watchlist
+              line. A <em>dead entry</em> matches nothing held or watched (fix it in Settings → Themes); a <em>held
+              but unpriced</em> member is a real position the vendor can't quote right now.</p>
+            <p class="kv"><span class="k">Split a deposit</span>A small calculator inside the Themes card. Type an
+              amount in the base currency and it shows where the money would go if it filled the themes furthest
+              below their caps first, then the next as the gaps even out, until it runs out or every capped theme is
+              at its cap. Caps are measured on the book after the deposit. Each theme shows its amount, its weight
+              before and after, and its held names with their weights; a capped theme with no held names still gets
+              its share and says so. Holdings in no theme and themes without a cap get nothing but stay in the
+              total. The weights before are the Risk page's own (priced holdings, cash left out). When every capped
+              theme is full the rest shows as <span class="term">left over</span>; with no caps at all it says it
+              needs one. Arithmetic from your caps, not advice
+              (<span class="term">GET /api/portfolio/deposit-split?amount=</span>). A comma in the amount is a decimal comma unless it splits
+              groups of exactly three digits.</p>
+            <p class="note"><span class="k">Gotcha</span>With under a year of history the annualized figures are
+              rough — the page flags this itself.</p>
+          </article>
+
+          <article class="card" id="p-goal">
+            <div class="card-head">
+              <h3>Goal</h3>
+              <div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span></div>
+            </div>
+            <p class="lead">Your financial-independence target on total wealth (holdings + cash).</p>
+            <p class="kv"><span class="k">Shows</span>Progress, net deposited (at today's FX rates), P&amp;L vs net
+              deposits (captioned "holdings + cash − net deposits", noting the RSU vest value it includes —
+              <span class="term">rsu_vest_value</span>), the average net deposit per <em>completed</em> month, the
+              book's realized return beside the assumed rate, and a projected ETA with optimistic / expected /
+              conservative curves that reads <span class="term">Reached</span> at the target. Deposits and
+              withdrawals come from imports or the form (a kind switch: Deposit, Withdrawal, Interest, Promotion
+              reward, Exchange; amounts typed positive). The
+              target form folds under its one-line summary ("Target · $1M · $1K/mo · 10%"); the deposit list shows
+              the latest five with <span class="term">Show all</span>, a pencil on each row edits it.</p>
+            <p class="kv"><span class="k">Cash flow kinds</span>Each cash flow has a
+              <span class="term">kind</span>: deposit, withdrawal, interest, reward or exchange. Only deposits and
+              withdrawals are money put in or out: net deposited, the
+              deposit pace, the plan checks, the history's net-deposited line and the digest's cash lines count
+              those alone; interest and rewards are income (they show in the P&amp;L), and an exchange never counts
+              as either. Cash balances count every kind. An exchange is two rows sharing a
+              <span class="term">pair_id</span> (minus in one currency, plus in the other, one date) and shows as
+              one line ("€500 → $540, rate 1.08"); deleting or editing one side changes both. A withdrawal and a
+              deposit in two currencies on one date are offered as "these were an exchange", or
+              <strong>Dismiss</strong>, which is remembered. A day with one of each is offered whatever the
+              amounts; on a busier day each withdrawal pairs with the deposit in another currency worth the same
+              within 3% at that day's stored rate (the closest pairs first; no stored rate, no pairing), and the
+              rest stay as they are. The offer shows how far apart the two are.</p>
+            <p class="kv"><span class="k">Cash flow API</span>
+              <span class="term">GET /api/cashflows</span> (each row with kind and pair_id),
+              <span class="term">POST /api/cashflows</span> (optional kind: deposit, withdrawal, interest, reward;
+              left out it follows the sign), <span class="term">PUT /api/cashflows/{id}</span> (the whole row; on an
+              exchange the date and notes go to both sides and <span class="term">partner_amount</span> sets the
+              other amount), <span class="term">DELETE /api/cashflows/{id}</span> (an exchange deletes both),
+              <span class="term">POST /api/cashflows/exchange</span> (date, from_currency, from_amount,
+              to_currency, to_amount, notes), <span class="term">GET /api/cashflows/pair-candidates</span> (each
+              with <span class="term">differs_pct</span>, how far apart at the day's stored rate, or null),
+              <span class="term">POST /api/cashflows/pair</span> (first_id, second_id: join an old withdrawal and
+              deposit into an exchange) and <span class="term">POST /api/cashflows/pair-candidates/dismiss</span>
+              (withdrawal_id, deposit_id: never offer that pair again; kept in the
+              <span class="term">exchange_offers_dismissed</span> setting).</p>
+            <p class="kv"><span class="k">Assets and debts outside the broker</span>A panel on the Goal page lists
+              savings, a pension, property, other assets and debts, each with a name, a currency and dated values (what
+              it was worth on a day). The latest value on or before a day counts on that day; the track chart steps on
+              each new value, and a value for an earlier day changes the past steps and, on or before the plan's start, the
+              plan's start wealth. A debt is typed as the amount owed
+              and subtracted. Today's figure converts at today's rate, a past day on the chart at that day's rate (like
+              the cash); a currency with no stored rate is left out and named, never counted at 1:1. Total wealth shows
+              as holdings + cash + outside. They count in the Goal only: the Dashboard, returns, risk, the share card and
+              the advisor's report stay broker-only, though the report's deposit plan is this page's own
+              (<span class="term">broker_wealth</span> in the payload is that
+              figure), and P&amp;L vs net deposits stays the broker's. A new value is neither a deposit nor a return: the
+              pace and the plan checks ignore it and Plan vs actual shows it on its own line
+              (<span class="term">track.outside_change</span>). Delete goes through the undo toast. The monthly forecast
+              log includes them (rows written before an asset existed do not). The plan grows the whole total at the expected
+              return.</p>
+            <p class="kv"><span class="k">Outside assets API</span>
+              <span class="term">GET /api/goal/assets</span> (the list, the signed total, the names left out for want of
+              a rate), <span class="term">POST /api/goal/assets</span> (name, kind, currency, value, date),
+              <span class="term">PUT /api/goal/assets/{id}</span> (name, kind, currency),
+              <span class="term">DELETE /api/goal/assets/{id}</span>,
+              <span class="term">POST /api/goal/assets/{id}/values</span> (value, date; the same day replaces),
+              <span class="term">DELETE /api/goal/assets/{id}/values/{date}</span> (the last value cannot go). Tables
+              <span class="term">other_assets</span> and <span class="term">other_asset_values</span>.
+              <span class="term">GET /api/goal</span> adds <span class="term">broker_wealth</span> and
+              <span class="term">outside</span>.</p>
+            <p class="kv"><span class="k">Inflation</span>The <span class="term">inflation_pct</span> setting
+              (<span class="term">PUT /api/goal</span>, -5 to 50, empty = off, 0 is a rate). With it empty, every field
+              of <span class="term">/api/goal</span> and <span class="term">/api/goal/track</span> is as before. Set, the
+              target is in today's money and rises by (1 + rate)^(months/12), the same monthly compounding the
+              projection uses for its return. The ETA is the first month wealth reaches the rising target; the required
+              contribution is solved against the target inflated to the date
+              (<span class="term">required.target_at_date</span>); the payload adds
+              <span class="term">config.inflation_pct</span>, <span class="term">inflation</span> (rate, today's target,
+              months and years to the ETA, the amount needed then, the 40-year horizon) and, on each projection row, the
+              rising <span class="term">target</span> and a <span class="term">deflator</span> (real = nominal × it).
+              The projection has a Real / Nominal switch.</p>
+            <p class="kv"><span class="k">Goal currency</span>The goal remembers the currency it was set in (the
+              <span class="term">goal_currency</span> setting; the payload's <span class="term">currency</span>
+              holds <span class="term">goal</span> and <span class="term">mismatch</span>), and the page shows a
+              banner while the base currency differs. Changing the base asks first:
+              <span class="term">GET /api/settings/base-currency-impact</span> lists what is not converted (the
+              goal's target, the monthly plan, the conduct minimum).</p>
+            <p class="kv"><span class="k">Schedule</span>The contribution is a <em>schedule</em>: rows of an amount
+              from a day until the next row. The earliest row is the day the plan runs from, the row in force today is
+              tagged <em>now</em>, later rows are planned increases (stored as <span class="term">goal_schedule</span>).
+              The projection, its ETA and the plan's path step through the rows; the checks and the digest keep
+              today's amount until a row's day comes.</p>
+            <p class="kv"><span class="k">Target date</span>The inverse question: set the month you want to reach the
+              target and the page computes the monthly amount it needs from today's wealth
+              (<span class="term">required</span>; a "Required / month" tile replaces the ETA). That amount becomes
+              today's step, and the amount field yields to the date. It reads "nothing needed" when the later rows get
+              there alone. When they don't and no month is left before the next row, it says the target is not reachable
+              and how much is missing (<span class="term">required.shortfall</span>, with
+              <span class="term">required.monthly</span> null); the typed amount then stays the plan.</p>
+            <p class="kv"><span class="k">Milestone</span>The next round mark (10K · 25K · 50K · 100K · 250K …) gets
+              its own bar and two dates: when the plan's pace gets there and when <em>your pace</em> does. Your pace is
+              relative to the plan — the net deposits over the completed months since the plan's start divided by what
+              the schedule planned for them ("$780/month, 104% of plan") — and draws as a dotted line on the
+              projection.</p>
+            <p class="kv"><span class="k">Plan vs actual</span>The plan is anchored at its start date (the first
+              deposit unless the schedule says otherwise) at the wealth on that day — one
+              <span class="term">goal_plans</span> row; a changed plan replaces it. The panel compares what the plan
+              expected by now with the wealth there is, splits the gap into deposits made or missed and the rest (the
+              market, FX, grants), and draws the plan's path over the daily wealth history, ahead as far as the plan has
+              run (<span class="term">GET /api/goal/track</span>). The plan line's date is where the plan's path reaches
+              the target; the ETA tile runs from today's wealth, so the two differ by how far ahead or behind you are.
+              The figures count deposits by calendar month, like the Contribution plan: a month once it is over, the
+              running one as deposits come in. The drawn line spreads them over the days. After a base currency switch,
+              or a change to an outside asset's value on or before the start, the start wealth is worked out again in
+              the same row. Only the page's own reads and saves record the anchor.</p>
+            <p class="kv"><span class="k">Forecast log</span>Once a month the nightly pass writes the forecast — the
+              wealth, the plan and your pace, and the ETA at each — to <span class="term">goal_eta_log</span>; the fold
+              under Plan vs actual lists the rows, each in the currency it was logged in, and, after three months, charts the ETA's drift. After a year of
+              history the projection also draws the book's realized return.</p>
+            <p class="kv"><span class="k">Contribution plan</span>Compares the plan to your actual deposits over the
+              last 3 completed months, each month judged at the amount in force then (a mid-month change pro-rated by
+              days): the monthly gap, the one-off catch-up that erases it, and this month's progress. The timeline
+              slip runs at your long-run pace relative to the plan. It starts after the first full month of deposits,
+              and the same plan feeds the Today table's next-deposit line and the Moves digest's NEW CASH line.</p>
+          </article>
+
+          <article class="card" id="p-tax">
+            <div class="card-head">
+              <h3>Tax</h3>
+              <div class="chips"><span class="chip"><i class="dot dot-price"></i>Stored FX rates</span></div>
+            </div>
+            <p class="lead">One calendar year in a tax currency, to check against your broker's statement and fill
+              in a tax return from. A working aid, not a tax return.</p>
+            <p class="kv"><span class="k">Shows</span>Every sale of the year (date, ticker, shares, proceeds, cost,
+              gain, days held), the dividends per ticker (and each payment), interest and rewards, the trade fees
+              and the totals, with four tiles on top: net gain on sales, dividends, interest &amp; rewards, fees.
+              Under each converted amount sits the same figure in the ticker's own currency, and
+              <span class="term">In each currency</span> gives the year unconverted, one line per currency. The
+              pickers choose the year (the years with a sale, a dividend, interest or a reward), the method and
+              the currency; <span class="term">Save as default</span> keeps the method and currency;
+              <span class="term">Download CSV</span> gives every table in one file
+              (<span class="term">tax-2026-fifo-EUR.csv</span>).</p>
+            <p class="kv"><span class="k">Two methods</span><span class="term">Average cost</span> keeps one cost
+              for all the shares you hold, the way Holdings, the Dashboard and the Transactions list count it
+              (they stay on it whatever you pick here). It has no lots, so days held count from the shares'
+              average purchase date, weighted by how many you bought each time (the tooltip gives the first
+              purchase too). <span class="term">First in, first out</span> uses up your oldest purchases first: a
+              sale that takes shares from several purchases has one line per purchase (a lot), each with its own
+              cost and days held, and the CSV has one line per lot. A buy fee is part of its lot's cost; a sell fee
+              comes off the sale's proceeds, shared by quantity. An RSU lot costs its vest price.</p>
+            <p class="kv"><span class="k">Rates</span>Every amount converts at the rate of its own date: a purchase
+              at its date, a sale at its date, a dividend at its payment date, interest at its date. Rates come
+              from the stored daily FX closes only (no network when the page loads): that day's close or the last
+              one before it, at most a week away (else the first one after, as close). With no pair stored between
+              the two currencies the rate is crossed through the base currency (the app stores every currency's
+              pair into the base). A row with no rate is marked and left out of the converted totals, never counted
+              at 1:1; an amount already in the tax currency needs none. London listings quoted in pence are
+              entered in pounds, so their trades and dividends are pounds here too.</p>
+            <p class="kv"><span class="k">Totals</span>Each total adds up the rounded figures of its table (a
+              spreadsheet sum of the CSV column gives it). In the tax currency a gain is exactly proceeds − cost
+              as shown. The gains already have every fee in them once: the fee table is for information.</p>
+            <p class="kv"><span class="k">Settings and API</span><span class="term">tax_currency</span> (empty:
+              follows the base currency) and <span class="term">tax_method</span> (<span class="term">average</span>
+              or <span class="term">fifo</span>) through <span class="term">PUT /api/settings</span>;
+              <span class="term">GET /api/settings</span> also says
+              <span class="term">tax_currency_follows_base</span>.
+              <span class="term">GET /api/portfolio/tax?year=&amp;method=&amp;currency=&amp;format=csv</span>: the
+              parameters override the settings, the year defaults to the latest one with activity, and a year with
+              nothing in it gives empty tables.</p>
+            <p class="note"><span class="k">Gotcha</span>Not modelled: repurchase and wash-sale rules (in some countries a loss
+              on shares bought back shortly before or after the sale does not count yet). The tax
+              withheld on dividends is not known to the app: dividends are shown as recorded (a statement import
+              usually brings the amount after tax, a confirmed suggestion the amount before it).</p>
+            <p class="note"><span class="k">Gotcha</span>Selling more than the book holds (a statement that starts
+              mid-way) shows the shares with no purchase as their own line: proceeds known, cost
+              <span class="term">unknown</span>, outside the totals, never a cost of zero. A split typed by hand as
+              extra shares at a token price is read as the split (the earlier shares multiplied, same total cost,
+              same purchase dates), not as a cheap purchase; so on average cost, a sale after such a split can
+              differ from the Transactions list by the token price, and a reverse split typed as a token sale is
+              not a sale here.</p>
+          </article>
+
+          <article class="card" id="p-settings">
+            <div class="card-head">
+              <h3>Settings</h3>
+              <div class="chips"><span class="chip" style="color:var(--faint)">no live data</span></div>
+            </div>
+            <p class="lead">The knobs everything else reads from, in three groups, and the server's own state in a
+              fourth.</p>
+            <p class="kv"><span class="k">Appearance</span>The <span class="term">Colour theme</span> card at the
+              top has three buttons: <span class="term">System</span> (the default) follows your device, light by day
+              and dark by night if that is how your device is set, and changes with it while the app is open;
+              <span class="term">Light</span> and <span class="term">Dark</span> stay as you set them. The choice is
+              kept in the browser you made it in, so a phone and a laptop can differ; if the browser blocks storage
+              the page falls back to System. The charts redraw at once, with no reload. The
+              <span class="term">share card</span> is an image people pass on, so it keeps its own dark look in
+              both themes.</p>
+            <p class="kv"><span class="k">Integrations</span>The <span class="term">AI (Claude Code)</span> card — the
+              on/off switch, the sign-in status, the plan's 5-hour and weekly meters, today's calls with their
+              API-equivalent cost, the two percentages at which the news sweep pauses, and
+              <span class="term">Pause the sweep when the meters can't be read</span> (off by default). When the
+              meters can't be read the card says so in amber: <em>Plan meters can't be read: the guard is off</em>,
+              or <em>the sweep is paused</em> with that switch on; the
+              <span class="term">News web search</span> switch; <span class="term">Models &amp; reasoning</span> —
+              Haiku / Sonnet / Opus and a reasoning level per feature (News, Advisor, Ask); and the Alpha Vantage
+              key.</p>
+            <p class="kv"><span class="k">The adviser's rules</span>The investor policy, trade slots (free trades
+              per period and the renewal day), the conduct card's soft minimum per trade, the
+              <span class="term">Themes</span> card (one block per theme: its share against its cap, its tickers as
+              chips — × takes one out, "+ ticker" adds or moves one — and ✎ for rename, cap and delete) and core
+              holdings.</p>
+            <p class="kv"><span class="k">Notifications</span>The Discord webhook for alert pushes, with a toggle
+              and a test button. The same toggle covers the One Button message: one when a run finishes or fails,
+              with the time it took and the names of the steps that failed (why they failed stays on the One Button
+              panel); a run you stop, or one a server restart cuts off, sends none. Then the earnings reminder switch (off by default): one Discord message around
+              09:00 local time on the day before a holding reports, from the stored earnings calendar, naming every
+              holding that reports the next day. Keys and webhook URLs live only in the local database and are never returned by
+              the API.</p>
+            <p class="kv"><span class="k">System</span>A read-only card: the deployed version, when the server
+              started, the last price refresh and alert check, the last backup and its size, the last snapshot,
+              the last dividend check (amber, naming the holdings it couldn't read, when a read failed),
+              where the macro calendar ends, whether the plan meters can be read (the AI card's words), the last
+              Discord push or its error, and the price store's rows. Times are in your local time; what has not
+              happened reads <em>never</em> or <em>none</em>. <span class="term">Download backup</span> saves a fresh
+              copy of the whole database as <code>portfolio-backup-&lt;stamp&gt;.db.gz</code>: taken with SQLite's
+              backup API, integrity-checked, gzipped and streamed, one at a time. It holds everything, the stored key
+              and webhook included, so keep it private. To put one back, copy it
+              into the data folder's <code>backups/</code> and run <code>cometfolio restore NAME</code> (on a copy deployed
+              by hand: <code>deploy/restore-on-pi.sh</code>).</p>
+            <p class="note"><span class="k">Gotcha</span>News, Advisor and Discovery go dark until the AI switch
+              is on <em>and</em> Claude Code is installed and signed in on the server (the AI card's status line
+              says which); news search also needs its own switch. The base currency is picked in the sidebar, the
+              benchmark on the Dashboard or Risk page.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- CONCEPTS -->
+      <section id="concepts">
+        <p class="eyebrow">The vocabulary</p>
+        <h2>Key concepts</h2>
+        <p class="section-lead">A handful of ideas explain most of what the numbers mean and why two figures
+          that "should match" sometimes don't.</p>
+        <div class="cards concepts">
+          <article class="card concept">
+            <h3>XIRR vs TWR</h3>
+            <p>Two returns answering different questions. <strong>XIRR</strong> (money-weighted) is your actual
+              return given how much cash you put in and when — the summary figure spans your whole history including
+              closed positions and dividends; a position's XIRR covers only its current holding episode.
+              <strong>TWR</strong> (time-weighted) strips out deposit timing to measure the portfolio's own
+              performance — that's the Dashboard performance chart and the Risk page. A day's return is measured on what was
+              held plus the new money of that day (buys less sells). The book is valued on the closes the shares
+              really had plus the dividends you recorded, so an unrecorded dividend shows as a drop; the benchmark
+              includes its dividends. A split typed as extra shares counts as the split, and one that came after a
+              name was sold doesn't change the time it was held. Under a year, XIRR is shown
+              cumulative, not annualized, so a hot month doesn't extrapolate to a silly number.</p>
+          </article>
+          <article class="card concept">
+            <h3>Benchmark</h3>
+            <p>A saved setting (default <span class="term">SPY</span>; also URTH, QQQ, ACWI), switched from the
+              Dashboard or Risk page. Used everywhere returns are compared — the performance chart, beta and
+              correlation, the scorecard's benchmark-relative twin and the advisor's journal.</p>
+          </article>
+          <article class="card concept">
+            <h3>The sentiment pipeline</h3>
+            <p>Per ticker: search the feeds → store articles → rate each one → optionally write a deep-dive brief.
+              The rollup label averages only the <strong>last 30 days</strong> of rated articles (bullish above +0.15,
+              bearish below −0.15), so a ticker with only stale articles reads as unrated. Rollups become a daily
+              snapshot, and a label change counts as a <em>flip</em> (⚡) only when the average also moved
+              decisively (≥0.10) from where the old label was set — boundary-hugging chatter doesn't ⚡.
+              <span class="term">MARKET</span> is a reserved pseudo-ticker that runs the same pipeline on macro news.</p>
+          </article>
+          <article class="card concept">
+            <h3>The advisor digest</h3>
+            <p>A deterministic text snapshot of holdings, P&amp;L, risk, goal, trades, watchlist and news. The
+              model reads it and reasons; it never recomputes. Every digest also carries the previous same-kind
+              report's bottom line and a computed WHAT CHANGED block — the model is told to spend its depth on the
+              deltas. Reports store the digest they saw, so two reports differ because the portfolio changed, not
+              because the model drifted.</p>
+          </article>
+          <article class="card concept">
+            <h3>The discovery funnel</h3>
+            <p>Scan (gap + consequence sourcing) → quote-validated, deep-researched candidates → you promote → it
+              lands on the watchlist, where the Moves lens starts ranking it. The promote step is yours alone: the
+              pool never enters a lens digest, and the scorecard drops any buy call on a name that is neither held
+              nor watchlisted.</p>
+          </article>
+          <article class="card concept">
+            <h3>Base currency &amp; FX</h3>
+            <p>Everything is valued in one base currency, picked in the sidebar. Positions in other currencies
+              convert at current rates, while cost converts at each purchase date's rate, so unrealized P&amp;L
+              splits into a price effect and an FX effect — you can see whether the stock moved you or the
+              exchange rate did. Changing the base currency asks first and names what is not converted (the
+              goal's target, the monthly plan, the conduct minimum): those are plain numbers, read in the new
+              currency as typed.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- DATA -->
+      <section id="data">
+        <p class="eyebrow">Where the numbers come from</p>
+        <h2>Data &amp; integrations</h2>
+        <p class="section-lead">Three outside services and a couple of background loops. Knowing which is which
+          turns most "why is this blank?" moments into a one-step answer.</p>
+        <div class="cards">
+          <article class="card">
+            <div class="card-head"><h3>Yahoo Finance</h3><div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span></div></div>
+            <p class="lead">Quotes and price history for every holding, watchlist name and benchmark.</p>
+            <p class="kv"><span class="k">Notes</span>Quotes are delayed (~15 min) and cached briefly. A delisted
+              or mistyped symbol returns no price and is <em>excluded</em> from totals — shown as "no live price,"
+              never counted as a loss. UK pence (GBp) is normalized to GBP automatically. Its symbol search
+              (<span class="term">/api/search</span>) finds a ticker by company name.</p>
+            <p class="kv"><span class="k">Quote currency</span>The one Yahoo reports for each ticker, stored so the
+              pages that never ask Yahoo (the Transactions list, the export) and moments without Yahoo's details still
+              know it; the 15-minute refresh fills it in for every tracked or traded ticker that lacks one, and a
+              changed answer replaces it. A ticker Yahoo names no currency for (a sold name it no longer lists) is
+              asked on three refreshes in a row, then once a day until it answers; the count is kept in the
+              database, so a restart doesn't start it over. Without either, the exchange suffix decides, except in London: a
+              <code>.L</code> listing quotes in pence, pounds or dollars, so until Yahoo has said which it has no
+              price rather than a number converted on a guess.</p>
+            <p class="kv"><span class="k">Dividends &amp; splits</span>Each holding's whole dividend and split
+              history, one request per ticker once a day, stored in <span class="term">dividend_events</span> and
+              <span class="term">split_events</span> (amounts per share, in the ticker's quote unit, on today's
+              share count). A failed or empty answer never removes what is stored; a later answer can revise an
+              amount or move a date. A sold name is read until one read has landed at least 10 days after its last
+              trade (so the dividend it was still owed is listed), then no more.</p>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Claude Code</h3><div class="chips"><span class="chip"><i class="dot dot-web"></i>Web</span><span class="chip"><i class="dot dot-ai"></i>AI</span></div></div>
+            <p class="lead">Your own Claude plan runs every AI feature (News, the brief, Discovery, the Advisor,
+              Ask); free news feeds do the searching.</p>
+            <p class="kv"><span class="k">Notes</span>Each call runs the official <code>claude</code> program on the
+              server, signed in with your plan — no key in the app, no tools, no saved transcript. Defaults: News on
+              Haiku, the Advisor on Sonnet, Ask on Opus. Calls share your plan's 5-hour and weekly limits with your
+              own Claude use, so the news sweep reads the meters (at most a minute old) and pauses at the Settings
+              thresholds (default 80% / 85%; 0 means never pause); a re-run resumes. The meters are read from the wording of
+              <code>claude /usage</code>; when they can't be read (an update changed it) the AI card, the One Button
+              panel and the System card say so and the sweep runs without that guard, unless
+              <span class="term">Pause the sweep when the meters can't be read</span> is on: then it pauses at once,
+              saying why. A login without plan meters (an API key) never pauses. News search uses Bing News and Yahoo Finance (by
+              company name) and reads each article straight from its site — no AI, no account, and every article
+              dated. Only one AI <em>pipeline</em> runs at a time, app-wide; inside it up to 8 calls are in flight,
+              and any overlapping trigger is refused with "another LLM task is running". The journal logs one
+              <code>claude_cli</code> line per call.</p>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Alpha Vantage</h3><div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span></div></div>
+            <p class="lead">The earnings calendar: known report dates for US-listed holdings and watchlist names.</p>
+            <p class="kv"><span class="k">Notes</span>Needs a free API key in Settings (free tier: 25 requests a
+              day). Every call goes through one budgeted gate on the UTC day: the daily calendar fetch owns a reserved
+              call, the leftover funds enrichment, and everything rides the background loop — the One Button and page
+              reads never spend from it. A refusal or rate-limit just means staler data, never an error. A calendar call that
+              brings nothing is tried again after 3 hours. The dates
+              ride the digests as "earnings YYYY-MM-DD" per name, so the Moves lens ties event calls to them and never
+              guesses.</p>
+            <p class="kv"><span class="k">Transcripts</span>The day after a tracked name reports, the earnings-call
+              transcript is fetched and stored <em>as a news article</em>, so the next deep dive reasons from the
+              primary source. An unpublished transcript is retried daily for a few days. Each stored transcript gets
+              a one-time AI summary on the maintenance tick (under the same one-pipeline gate) — the card behind a
+              past earnings row on the Calendar. A summary that keeps coming back empty or timing out is left after 3
+              tries, until the app restarts.</p>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Background jobs</h3><div class="chips"><span class="chip"><i class="dot dot-bg"></i>Job</span></div></div>
+            <p class="lead">The quiet loops that keep prices fresh and alerts watching.</p>
+            <p class="kv"><span class="k">Notes</span>Quote refresh (which also stores each ticker's quote
+              currency when it is new or changed), the alert check (which also re-sends failed Discord pushes and sends the earnings reminder when one is due) and
+              the transcript pass run on a ~15-minute loop; once a day come the snapshot and the retention passes, and, as
+              a step of its own, the rolling backup. The dividend and split read runs in the same loop as a step of its own, once a day per
+              holding: when each ticker was last asked and last answered is stored (table
+              <span class="term">action_checks</span>), so a restart doesn't ask again; a ticker that failed waits
+              6 hours (a day when Yahoo never answered for it), at most 30 tickers are read per tick, and four
+              failures in a row end the run and leave the rest for later. <span class="term">/api/status</span> has
+              <span class="term">last_dividend_check</span> (the last answer, UTC) and
+              <span class="term">dividend_check_failed</span> (the tickers whose last read failed).
+              <span class="term">/api/status</span> shows last-fetch times and recent errors (its last backup and snapshot
+              dates come from the backup folder and the snapshot table, so they survive a restart, with the backup's size
+              in <span class="term">last_backup_bytes</span> and the process start in <span class="term">started_at</span>)
+              — the first place to look when data feels stale; Settings → System shows the same on a phone. The price store checks itself too, and lists what it did there:
+              <span class="term">price_store_rewrites</span> (histories thrown away and refetched after the vendor
+              adjusted them — a split, a dividend, a stale answer — as <code>[ticker, date, reason]</code>),
+              <span class="term">price_store_fills</span> (sessions Yahoo served late, filled in place by a daily
+              45-day check, as <code>[ticker, date, [sessions]]</code>), <span class="term">daily_frame_gaps</span>
+              (<code>{ticker: [sessions]}</code> missing from Yahoo's daily bars right now, read from intraday bars
+              meanwhile) and <span class="term">price_store_prune</span> (histories no reader asks for any more,
+              dropped nightly; the keep-set spans open positions, every ticker ever traded, the watchlist, alerts,
+              resting orders, standing calls, the benchmark and the FX pairs those need — a pruned name simply
+              refetches if read again).</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- TROUBLESHOOTING -->
+      <section id="trouble">
+        <p class="eyebrow">When something looks off</p>
+        <h2>Troubleshooting</h2>
+        <p class="section-lead">Common symptoms, what usually causes them, and where to look. Most "broken"
+          states are really "waiting on data" or "integration off."</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">Symptom</th><th scope="col">Likely cause</th><th scope="col">Where to look</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>A holding shows no price or value</td>
+                <td>Yahoo has no quote for that symbol (delisted, or wrong ticker format). It's excluded from totals, not read as a loss.</td>
+                <td><span class="where">Portfolio</span> — check the symbol</td>
+              </tr>
+              <tr>
+                <td>A European row's day change looks off, or a chart is flat across a day</td>
+                <td>Yahoo's daily bars lack that session (it serves some European sessions late). The day change
+                  reads the session's close from intraday bars meanwhile; the price store fills the day in once
+                  Yahoo has it (checked daily, 45 days back).</td>
+                <td><span class="where">/api/status</span> — <span class="term">daily_frame_gaps</span>,
+                  <span class="term">price_store_fills</span></td>
+              </tr>
+              <tr>
+                <td>News / Advisor / Discovery buttons greyed out</td>
+                <td>The AI switch is off, or Claude Code isn't installed / signed in on the server (or, for
+                  News and Discovery, news web search is off).</td>
+                <td><span class="where">Settings</span> — the AI (Claude Code) card's switch and status line;
+                  the News web search switch</td>
+              </tr>
+              <tr>
+                <td>The news sweep stopped with "paused"</td>
+                <td>The plan's 5-hour or weekly meter reached the pause threshold (your own Claude use counts too).</td>
+                <td><span class="where">Settings</span> — the AI card's meters; re-run once the window resets and it
+                  resumes where it left off</td>
+              </tr>
+              <tr>
+                <td>Amber "Plan meters can't be read" on the AI card or the One Button panel</td>
+                <td>Signed in on a plan, but <code>claude /usage</code> answered in words the app doesn't read
+                  (usually a Claude Code update). The usage guard is blind meanwhile: the sweep runs without it, or
+                  pauses at once if "Pause the sweep when the meters can't be read" is on.</td>
+                <td><span class="where">Settings</span> — the AI card (Refresh); the parser in
+                  <code>services/claude_cli.py</code> needs the new wording</td>
+              </tr>
+              <tr>
+                <td>An import says "Too large", or the file is over 2 MB</td>
+                <td>A request may be 3 MB at most; the form takes a file of 2 MB (about 20,000 rows).</td>
+                <td>Split the file: a row that is already stored is never imported twice</td>
+              </tr>
+              <tr>
+                <td>Every page and <code>/api/health</code> answer 400 "Invalid host header"</td>
+                <td>The Host the request carries is not in <code>PORTFOLIO_ALLOWED_HOSTS</code> (a renamed tailnet
+                  name, or a typo in the unit).</td>
+                <td><span class="where">Pi</span> — the unit's <code>Environment=</code> line; empty the list (nothing after the second <code>=</code>), then
+                  <code>daemon-reload</code> and restart (<code>deploy/README.md</code>)</td>
+              </tr>
+              <tr>
+                <td>Download backup answers 403</td>
+                <td>It was not asked from the app's own page (a link opened from elsewhere, a typed address, curl):
+                  the file holds the stored key and webhook, so only a same-origin request gets it.</td>
+                <td><span class="where">Settings</span> — System → Download backup</td>
+              </tr>
+              <tr>
+                <td>Every AI call fails with a sign-in error</td>
+                <td>The Claude Code login on the Pi has expired or was signed out.</td>
+                <td><span class="where">Pi</span> — <span class="term">claude setup-token</span> as the service's
+                  user, then check the AI card</td>
+              </tr>
+              <tr>
+                <td>The One Button skipped every lens</td>
+                <td>Nothing material since the last reports (or a weekend after Friday's). Each skip note says why.</td>
+                <td><span class="where">Dashboard</span> — the run's step notes; the per-lens buttons always generate</td>
+              </tr>
+              <tr>
+                <td>Mood gauge or sentiment is empty</td>
+                <td>No news sweep has run yet — there's nothing stored to summarize.</td>
+                <td><span class="where">News</span> — Run news sweep</td>
+              </tr>
+              <tr>
+                <td>No market read on the mood gauge</td>
+                <td>The <span class="term">MARKET</span> macro feed hasn't been swept yet.</td>
+                <td><span class="where">News</span> — appears after the next sweep</td>
+              </tr>
+              <tr>
+                <td>XIRR looks impossibly high on a new position</td>
+                <td>Under a year it's cumulative, not annualized — this is expected and corrects itself past a year.</td>
+                <td><span class="where">Portfolio</span> / Dashboard</td>
+              </tr>
+              <tr>
+                <td>A position's XIRR ignores an old round-trip</td>
+                <td>By design it covers only the current holding episode; the whole-history figure is the summary XIRR.</td>
+                <td><span class="where">Dashboard</span> summary</td>
+              </tr>
+              <tr>
+                <td>Discovery pool is empty</td>
+                <td>No scan has been run. Consequence ideas also need market news to have been swept.</td>
+                <td><span class="where">Advisor</span> — Scan for candidates</td>
+              </tr>
+              <tr>
+                <td>An alert didn't fire the instant price crossed</td>
+                <td>Alerts are polled every ~15 min, so a fire can lag the move. A regular-session-only alert ignores pre-market and after-hours prints.</td>
+                <td><span class="where">Watchlist → Alerts</span> — re-arm after it fires, or set it to repeat</td>
+              </tr>
+              <tr>
+                <td>A London holding shows no price</td>
+                <td>Yahoo hasn't said yet whether it quotes in pence, pounds or dollars, and the app never guesses. The next 15-minute refresh asks.</td>
+                <td><span class="where">Portfolio</span> — wait one refresh, or ↻ on the Dashboard</td>
+              </tr>
+              <tr>
+                <td>A dividend you already recorded is still suggested</td>
+                <td>The recorded one is outside the match: dated more than 95 days after the ex-date or before it by
+                  more than a week, below 45% of the suggested gross (heavy withholding) or above 115%, or on another
+                  ticker symbol. Each recorded dividend matches one suggestion only.</td>
+                <td><span class="where">Portfolio</span> — fix the recorded row's date or amount, or Dismiss the
+                  suggestion</td>
+              </tr>
+              <tr>
+                <td>No dividends to confirm for a holding that pays</td>
+                <td>A split waits on its holding row (Apply or Dismiss it), the London unit isn't known yet, Yahoo
+                  pays it in another currency (all three are named in the panel), or the history hasn't been read
+                  yet (once a day; a new holding is read at the next 15-minute tick).</td>
+                <td><span class="where">Portfolio</span> — the panel's waiting lines; <span class="where">Settings</span>
+                  — System → Last dividend check</td>
+              </tr>
+              <tr>
+                <td>A split is offered that your trades already include</td>
+                <td>The trades were edited without the split note, not as a buy of the extra shares at a token price, and the
+                  stored closes can't confirm it (often no stored close for those days). The app never applies it by
+                  itself. An unusual ratio (1.37-for-1) is often a spin-off or a stock dividend Yahoo lists as a
+                  split: Apply only if the broker shows the share count multiplied by it.</td>
+                <td><span class="where">Portfolio</span> — Dismiss on the holding row (Restore in the ▸ panel)</td>
+              </tr>
+              <tr>
+                <td>"Last dividend check" is amber</td>
+                <td>Yahoo didn't answer for the tickers named (a renamed or delisted symbol, or an outage). What is
+                  stored stays; the read is tried again after 6 hours.</td>
+                <td><span class="where">Settings</span> — System; <span class="where">/api/status</span> —
+                  <span class="term">dividend_check_failed</span></td>
+              </tr>
+              <tr>
+                <td>Numbers don't match what the broker shows</td>
+                <td>The app's base currency may differ from your broker's; and a stock's broker symbol can differ from its Yahoo one.</td>
+                <td><span class="where">Sidebar</span> — base currency; verify the symbol</td>
+              </tr>
+              <tr>
+                <td>A Tax row says "no stored rate" and is left out of the totals</td>
+                <td>No stored close of that currency pair within a week of its date: the price store keeps each
+                  currency's pair into the base currency from your first trade. A newly picked tax currency gets its
+                  rates at the next 15-minute refresh.</td>
+                <td><span class="where">Tax</span> — the row's note; pick the base currency, or wait for the next
+                  price refresh after adding a holding or cash in that currency</td>
+              </tr>
+              <tr>
+                <td>The Tax page's gain for a sale differs from the Transactions list</td>
+                <td>On first in, first out it is meant to (another cost). On average cost compare the figure in the
+                  ticker's own currency (the small line under it), not the converted one: the converted gain uses
+                  each purchase's own rate. A ticker with a split typed as extra shares at a token price differs by
+                  that token price.</td>
+                <td><span class="where">Tax</span> — In each currency, and the sale's own row</td>
+              </tr>
+              <tr>
+                <td>The whole site is down or errors briefly</td>
+                <td>The service may be restarting after a deploy; it auto-recovers and re-applies any migration.</td>
+                <td><span class="where">/api/status</span> — wait a moment, then reload</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- OPS -->
+      <section id="ops">
+        <p class="eyebrow">Under the hood</p>
+        <h2>Environment</h2>
+        <p class="section-lead">The infrastructure facts worth having on hand — for when the fix is on the Pi,
+          not in the app.</p>
+        <dl class="ops">
+          <div><dt>Production</dt><dd><code>~/portfolio_app</code> on the Pi, run by the user service
+            <code>portfolio.service</code> (uvicorn on <code>127.0.0.1:8000</code>), exposed over Tailscale at the
+            live URL. Real data lives in <code>~/portfolio_app/backend/data/</code>. Claude Code is at
+            <code>~/.local/bin/claude</code>. The unit sets <code>PORTFOLIO_ALLOWED_HOSTS</code> (the tailnet name,
+            <code>127.0.0.1</code>, <code>localhost</code>): any other Host gets a 400 before anything runs, and a
+            wrong list locks the app out (the way back is in <code>deploy/README.md</code>). The unit file is
+            installed by hand; a deploy says when the installed one differs.</dd></div>
+          <div><dt>Development</dt><dd>On the laptop: <code>./run.sh</code> on
+            ports <code>8000</code> / <code>5173</code>, with its own copy of the database (pulled with
+            <code>deploy/pull-db-from-pi.sh</code>) — so testing never touches the live data. <code>run.sh</code>
+            starts the backend with <code>PORTFOLIO_ALLOWED_HOSTS=127.0.0.1,localhost</code> unless it is already set,
+            so a web page whose name points at 127.0.0.1 cannot read that copy.</dd></div>
+          <div><dt>Deploy</dt><dd><code>PI=pi@my-pi ./deploy/deploy-to-pi.sh</code> from the laptop
+            checkout: first checks that the tree is clean, that it equals the merged default branch and that no
+            One Button run or AI task is going. It then builds the app, snapshots the live database, installs the
+            pinned packages (<code>backend/requirements.lock</code>, previous versions saved first), copies the code
+            to the Pi (never <code>backend/data</code>, <code>.git</code> or <code>.claude</code>), restarts the
+            service and health-checks it (<code>/api/health</code>, the <code>version</code> in
+            <code>/api/status</code>, no new restarts). A new migration is applied on startup. On a failure it prints
+            the ways back; after a new migration that is the old code first, then the snapshot this deploy took.</dd></div>
+          <div><dt>Database</dt><dd>One SQLite file, schema managed by Alembic migrations (applied when the
+            service starts, after a copy named <code>preupgrade-…</code> was saved in <code>backups/</code>; if that copy
+            fails, the app does not start and nothing is changed). It is <code>~/.local/share/cometfolio/portfolio.db</code> on an
+            installed copy, or wherever <code>PORTFOLIO_DATA_DIR</code> points. Pre-deploy snapshots are kept in <code>backups/</code> as a rollback point;
+            <code>deploy/restore-on-pi.sh</code> puts one back, and takes a file from Settings → Download backup the
+            same way once it is copied into <code>backups/</code>. The database, its <code>-wal</code> /
+            <code>-shm</code> files and the backups are readable by the service's user only (files 600,
+            <code>backups/</code> 700): the app creates them so and tightens older ones at startup.</dd></div>
+          <div><dt>Serving</dt><dd>Every answer forbids showing the app in a frame, and a page runs only the app's own
+            scripts (a content policy). A write from another website, or from another app on the same network name or machine,
+            is refused with a 403. Responses over 1 KB are gzip-compressed. Fingerprinted <code>/assets/*</code>
+            files are cached for a year (a new build gets new names), the app shell revalidates on every load (so a
+            deploy shows up on the next reload), and <code>/api/*</code> is <code>no-store</code>.</dd></div>
+          <div><dt>API notes</dt><dd><code>POST /api/portfolio/splits</code> with
+            <code>{"ticker","ratio","effective_date"}</code> applies a split and answers with the counts it adjusted
+            (404 when the ticker has no transactions, 422 on a bad ratio or a future date, 409 when that exact split
+            is already applied). Dividends and splits, all reads offline: <code>GET /api/portfolio/splits/offers</code>
+            (<code>offers</code> with <code>state</code> offer / check / mixed, <code>reason</code>,
+            <code>trades</code>, <code>held</code>; <code>dismissed</code>), <code>POST
+            /api/portfolio/splits/offers/dismiss</code> and <code>…/restore</code> with
+            <code>{ticker, date, ratio}</code>; <code>GET /api/portfolio/dividends/suggestions</code>
+            (<code>suggestions</code>, <code>dismissed</code>, <code>waiting</code>, <code>checked_at</code>),
+            <code>POST /api/portfolio/dividends/confirm</code> with <code>{ticker, ex_date, amount?, paid_on?,
+            notes?}</code> (201 with the new transaction; 200 with the same one when it was confirmed already),
+            <code>POST /api/portfolio/dividends/dismiss</code> and <code>…/restore</code> with
+            <code>{items: [{ticker, ex_date}]}</code>; <code>GET /api/portfolio/income</code>; <code>GET /api/portfolio/contribution?period=1mo|3mo|6mo|1y|all&amp;since=YYYY-MM-DD</code> (<code>anchor</code>, <code>as_of</code>, <code>twr_pct</code>, <code>sum_pp</code>, <code>contributions</code> as <code>{ticker, contribution_pp}</code>, <code>unpriced</code>; <code>since</code> wins over the period); <code>GET /api/portfolio/deposit-split?amount=</code> (<code>themes</code> with <code>amount</code>, <code>before_pct</code>, <code>after_pct</code>, <code>names</code>; <code>leftover</code>, <code>has_caps</code>; 422 for zero, negative or absurd amounts). Holdings and watchlist
+            quotes carry <code>extended</code>: <code>"pre"</code> / <code>"post"</code> when the last print is an
+            extended-hours one that differs from the close, else <code>null</code>. Themes:
+            <code>GET/POST /api/themes</code> (<code>{name, cap_pct?, tickers?}</code>),
+            <code>PATCH/DELETE /api/themes/{id}</code> (an explicit <code>null</code> cap clears it),
+            <code>PUT /api/themes/assign</code> with <code>{ticker, theme_id}</code> (<code>null</code> = no theme);
+            <code>/api/portfolio/risk</code> returns <code>themes</code>, <code>unthemed</code> and
+            <code>unthemed_pct</code>. <code>GET /api/goal</code> is the one GET that writes (it anchors the plan
+            and logs the month when due). <code>GET /api/discovery</code> lists the pool without each candidate's
+            research text (<code>has_rationale</code> says whether there is one); <code>?full=true</code> includes it,
+            and <code>GET /api/discovery/{id}</code> answers one candidate in full. <code>GET /api/backup/download</code>
+            answers only a same-origin browser request (<code>Sec-Fetch-Site: same-origin</code>), 403 otherwise,
+            409 while another download runs. The Advisor page's four reads (<code>/scorecard</code>,
+            <code>/today</code>, <code>/recap</code>, <code>/shadow</code>) share one build of the scored record for at
+            most 15 seconds; any write, or a new day, makes the next read build afresh.</dd></div>
+        </dl>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    Cometfolio — field reference · behaviour reflects the app as of the current build ·
+    research tool, not financial advice
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+    if (!links.length || !('IntersectionObserver' in window)) return;
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+    var setCurrent = function (id) {
+      links.forEach(function (l) { l.removeAttribute('aria-current'); });
+      if (map[id]) map[id].setAttribute('aria-current', 'true');
+    };
+    var visible = {};
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+      // pick the first section (in document order) currently in view
+      var order = ['overview', 'pages', 'concepts', 'data', 'trouble', 'ops'];
+      for (var i = 0; i < order.length; i++) {
+        if (visible[order[i]]) { setCurrent(order[i]); break; }
+      }
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
+  })();
+</script>
+</body>
+</html>
