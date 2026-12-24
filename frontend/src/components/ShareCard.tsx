@@ -14,6 +14,7 @@
 import { Ref, useEffect, useRef, useState } from "react";
 import { api, ShareCardData, SharePercent, SharePeriod } from "../api/client";
 import Icon from "./Icons";
+import { SHARD, SHARD_LIT } from "./Logo";
 import { currencySymbol } from "../format";
 import { ErrorNote, Spinner } from "./ui";
 
@@ -280,20 +281,13 @@ function EuroStat({ x, y, label, value, up }: { x: number; y: number; label: str
   );
 }
 
-/** The comet of components/Logo.tsx, drawn flat: gradient ids inside an
+/** The shard of components/Logo.tsx, drawn flat: gradient ids inside an
  * exported picture would clash with the page's. */
 function Mark({ x, y, s }: { x: number; y: number; s: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s / 64})`}>
-      <path
-        d="M11 49 L23 36 L32 42 L46 19"
-        stroke={YOU}
-        strokeWidth={6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <circle cx={46} cy={19} r={8.5} fill="#e3f7fd" />
+      <path d={SHARD} fill={YOU} />
+      <path d={SHARD_LIT} fill="#e3f7fd" />
     </g>
   );
 }
