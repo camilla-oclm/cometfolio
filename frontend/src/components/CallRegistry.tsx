@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import { AdviceCall, NextCash, ScorecardOverall, TodayQuote, api } from "../api/client";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
+import Icon from "./Icons";
 import { ErrorNote, Hint, Pct, Spinner } from "./ui";
 import { currencySymbol, fmtNum, fmtPct, parseServerDate, todayLocalISO, toneColor } from "../format";
 import { ActForm, ActMode, TradeSlotsChip, orderTicket } from "./CallActions";
@@ -30,19 +31,19 @@ export const STATUS_META: Record<string, { label: string; hint: string }> = {
     hint: "The adviser later called the other way — judged only while the call stood",
   },
   lapsed: {
-    label: "🚶 lapsed",
+    label: "lapsed",
     hint: "An entry proposal its own lens stopped repeating — three trading days passed without a re-pitch and no position was entered; judged only to the first silent report",
   },
   superseded: {
-    label: "✋ stood down",
+    label: "stood down",
     hint: "A later report explicitly said hold on this name — the adviser withdrew the call in words; judged only while it stood",
   },
   expired: {
-    label: "⏱ expired",
+    label: "expired",
     hint: "The judging window (90 days, or the call's own stated event) closed with no trade — the verdict froze there",
   },
   declined: {
-    label: "🚫 declined",
+    label: "declined",
     hint: "You declined this call with a reason — decided, not forgotten. It is scored on its own account to the window's end, and the adviser is told not to re-pitch it without new evidence",
   },
 };
@@ -88,7 +89,7 @@ export function openStatus(
 ): { text: string; tone: "open" | "urgent" | "closed" | "order"; hint: string } {
   if (call.followed === "order")
     return {
-      text: "📋 order resting",
+      text: "order resting",
       tone: "order",
       hint: "A resting broker order stands behind this call — counted as acting, judged once it fills or is cancelled",
     };
@@ -203,7 +204,7 @@ export function nextCashText(cash: NextCash): string {
 /* ---------- the review desk's verdict (WP4, review U11) ---------- */
 
 /** The latest CIO review's verdict on an open call as a badge — "✓ reviewed"
- * (agree) or "⚠ desk disputes" (dispute) — with the review's own line as
+ * (agree) or "desk disputes" (dispute) — with the review's own line as
  * the hover, so the resolution reads on the row and the desk-to-desk
  * dialogue stays inside the reports. Null when the latest review predates
  * the call or did not name it. */
@@ -215,7 +216,7 @@ export function reviewBadge(
   const line = call.review_verdict_text ? ` — ${call.review_verdict_text}` : "";
   if (call.review_verdict === "dispute")
     return {
-      text: "⚠ desk disputes",
+      text: "desk disputes",
       tone: "urgent",
       hint: `The CIO review${when} disputes this call and the Moves desk must answer it in its next report${line}`,
     };
@@ -252,7 +253,7 @@ export function disputeState(
       DISPUTE_OUTCOME_LABELS[call.dispute_outcome ?? ""] ?? call.dispute_outcome ?? "answered";
     return {
       answered: true,
-      text: `⚖ answered ${fmtStampDay(call.dispute_answered_at)} by Moves #${call.dispute_answered_report_id}: ${outcome}`,
+      text: `answered ${fmtStampDay(call.dispute_answered_at)} by Moves #${call.dispute_answered_report_id}: ${outcome}`,
       hint: "The Moves report answered your dispute under its '## Investor disputes' heading; what it did with the call (kept / re-sized / stood down / withdrawn) is read from the record, not from its words",
     };
   }
@@ -260,7 +261,7 @@ export function disputeState(
     const awaiting = call.status === "open" ? " · awaiting the next Moves" : "";
     return {
       answered: false,
-      text: `⚖ disputed ${fmtStampDay(call.disputed_at)} — “${call.dispute}”${awaiting}`,
+      text: `disputed ${fmtStampDay(call.disputed_at)} — “${call.dispute}”${awaiting}`,
       hint: call.status === "open"
         ? "Your dispute rides the digest as INVESTOR DISPUTES; the next Moves report must answer it — the One Button runs that lens the same day"
         : "You disputed this call before it resolved — kept for the record",
@@ -355,20 +356,19 @@ function levelHint(call: AdviceCall): string {
 function LevelCell({ call, quote }: { call: AdviceCall; quote?: TodayQuote }) {
   if (call.level == null) return <span className="muted">—</span>;
   return (
-    <span title={levelHint(call)}>
-      ⚓ {call.level.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+    <div title={levelHint(call)}>
+      {call.level.toLocaleString(undefined, { maximumFractionDigits: 2 })}
       {call.never_offered
         ? " · never offered"
         : call.level_offered
           ? " ✓ offered"
           : ""}
       {quote?.price != null && quote.to_level_pct != null && (
-        <span className="muted small" title="Where the price is now, and the move it would take to reach the anchor">
-          {" "}
-          · now {fmtNum(quote.price)} ({fmtPct(quote.to_level_pct)})
-        </span>
+        <div className="muted small" title="Where the price is now, and the move it would take to reach the anchor">
+          now {fmtNum(quote.price)} ({fmtPct(quote.to_level_pct)})
+        </div>
       )}
-    </span>
+    </div>
   );
 }
 
@@ -433,16 +433,16 @@ function SinceCallCell({ call }: { call: AdviceCall }) {
       <span title="The price move since the close before the call day, to the newest stored close — the same basis the scorecard judges the call on">
         <Pct value={ret} />
       </span>
+      {/* The figure is the cost: the word says nothing was done about it. */}
+      {marker && (
+        <span className={`cost-marker ${marker.tone}`} title={marker.hint}>
+          {" "}
+          unexecuted
+        </span>
+      )}
       <div className="muted small" title="Price basis: the close the move runs from, and the close it runs to">
         {basisText(call)}
       </div>
-      {marker && (
-        <div style={{ marginTop: 3 }}>
-          <span className={`cost-marker ${marker.tone}`} title={marker.hint}>
-            {marker.text}
-          </span>
-        </div>
-      )}
     </div>
   );
 }
@@ -548,6 +548,28 @@ export function sampleCaveat(o: ScorecardOverall, today: string = todayLocalISO(
   return `${plural(o.calls, "call")} over ${plural(days, "day")} since ${fmtDay(o.record_since)} — a thin sample: read the pair as a tendency, not a verdict.`;
 }
 
+/** The answers a call takes, and what each does. */
+const ANSWER: Record<ActMode, { label: string; hint: string }> = {
+  placed: { label: "Placed", hint: "Record the resting order you placed at the broker for this call" },
+  filled: { label: "Filled", hint: "Record the executed trade — the call reads as followed" },
+  declined: {
+    label: "Declined",
+    hint: "Pass on this call, with a reason — it leaves this table and the adviser stops re-pitching it",
+  },
+  disputed: {
+    label: "Dispute",
+    hint: "Disagree with this call and get an answer from the next Moves report — the call stays open",
+  },
+};
+
+/** Which answers are open on a call, the likeliest first: one with an order
+ * resting is only waiting for its fill; one dispute at a time. */
+export function answerModes(call: AdviceCall): ActMode[] {
+  const dispute = disputeState(call);
+  const modes: ActMode[] = call.followed === "order" ? ["filled"] : ["placed", "filled", "declined"];
+  return dispute != null && !dispute.answered ? modes : [...modes, "disputed"];
+}
+
 /** The registry as a table — desktop shows every column, a phone folds
  * size, level and funding into the ticker cell. `expandable` rows open
  * into the full CallRow (the Scorecard's Open list). */
@@ -576,7 +598,9 @@ export function TodayTable({
   // One inline act form at a time: which call, and what for.
   const [acting, setActing] = useState<{ id: number; mode: ActMode } | null>(null);
   const canAct = !!onChanged && !resolved;
-  const columns = canAct ? 9 : 8;
+  // Most calls name no source of money: the column shows when one does.
+  const funded = calls.some((c) => c.funding);
+  const columns = 7 + (funded ? 1 : 0) + (canAct ? 1 : 0);
   return (
     <div className="table-wrap">
       <table className="today-table">
@@ -589,10 +613,10 @@ export function TodayTable({
             <th className="hide-sm">Since call</th>
             <th className="hide-sm">{resolved ? "Resolved" : "Act by"}</th>
             <th>Status</th>
-            <th className="hide-sm">Funding</th>
+            {funded && <th className="hide-sm">Funding</th>}
             {canAct && (
-              <th className="hide-sm" title="Answer the call: record the order you placed, the trade you made, or why you passed">
-                Act
+              <th className="hide-sm" title="The call as an order, and your answer to it">
+                Order
               </th>
             )}
           </tr>
@@ -608,56 +632,27 @@ export function TodayTable({
             const form = acting?.id === c.id ? acting.mode : null;
             const ticket = canAct ? orderTicket(c, quote) : null;
             const dispute = disputeState(c);
-            const awaiting = dispute != null && !dispute.answered;
             const badge = reviewBadge(c);
-            // The ticket line and the three buttons render in the Act
-            // column on desktop and fold under the status chip on a phone.
+            // The order the broker would take, and one button for the answer:
+            // which one (placed, filled, declined, dispute) is picked in the
+            // form it opens (2026-12-24: four buttons a row were most of the
+            // table). In the Act column on desktop, under the status on a phone.
+            const modes = canAct ? answerModes(c) : [];
             const ticketLine = ticket ? (
-              <div className="ticket small" title={ticket.hint || "The call as the order the broker would take"}>
+              <span className="ticket small" title={ticket.hint || "The call as the order the broker would take"}>
                 {ticket.text}
-              </div>
+              </span>
             ) : null;
-            const buttons = canAct ? (
-              <div className="act-buttons">
-                {c.followed !== "order" && (
-                  <button
-                    type="button"
-                    className={`ghost${form === "placed" ? " active" : ""}`}
-                    title="Record the resting order you placed at the broker for this call"
-                    onClick={() => setActing(form === "placed" ? null : { id: c.id, mode: "placed" })}
-                  >
-                    Placed
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={`ghost${form === "filled" ? " active" : ""}`}
-                  title="Record the executed trade — the call reads as followed"
-                  onClick={() => setActing(form === "filled" ? null : { id: c.id, mode: "filled" })}
-                >
-                  Filled
-                </button>
-                {c.followed !== "order" && (
-                  <button
-                    type="button"
-                    className={`ghost${form === "declined" ? " active" : ""}`}
-                    title="Pass on this call, with a reason — it leaves this table and the adviser stops re-pitching it"
-                    onClick={() => setActing(form === "declined" ? null : { id: c.id, mode: "declined" })}
-                  >
-                    Declined
-                  </button>
-                )}
-                {!awaiting && (
-                  <button
-                    type="button"
-                    className={`ghost${form === "disputed" ? " active" : ""}`}
-                    title="Disagree with this call and get an answer from the next Moves report — the call stays open"
-                    onClick={() => setActing(form === "disputed" ? null : { id: c.id, mode: "disputed" })}
-                  >
-                    Dispute
-                  </button>
-                )}
-              </div>
+            const answer = canAct ? (
+              <button
+                type="button"
+                className={`ghost answer${form ? " active" : ""}`}
+                aria-expanded={form !== null}
+                title="Record the order you placed, the trade you made, or why you passed or disagree"
+                onClick={() => setActing(form ? null : { id: c.id, mode: modes[0] })}
+              >
+                Answer
+              </button>
             ) : null;
             return (
               <Fragment key={c.id}>
@@ -683,7 +678,7 @@ export function TodayTable({
                       {[
                         c.size_hint || null,
                         c.level != null
-                          ? `⚓ ${c.level.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                          ? `at ${c.level.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
                           : null,
                         c.funding ? `from ${c.funding}` : null,
                       ]
@@ -696,11 +691,10 @@ export function TodayTable({
                         <Pct value={move} />
                         <span className="muted"> {basisText(c)}</span>
                         {marker && (
-                          <div style={{ marginTop: 3 }}>
-                            <span className={`cost-marker ${marker.tone}`} title={marker.hint}>
-                              {marker.text}
-                            </span>
-                          </div>
+                          <span className={`cost-marker ${marker.tone}`} title={marker.hint}>
+                            {" "}
+                            unexecuted
+                          </span>
                         )}
                       </div>
                     )}
@@ -748,26 +742,44 @@ export function TodayTable({
                         ? done.day && <span className="show-sm small muted">on {fmtDeadline(done.day)}</span>
                         : c.act_by && <span className="show-sm small muted">by {fmtDeadline(c.act_by)}</span>}
                     </div>
-                    {/* The ticket + buttons sit in their own column on desktop and
+                    {/* The ticket and the button sit in their own column on desktop and
                         fold under the chips on a phone. */}
-                    {buttons && (
+                    {answer && (
                       <div className="show-sm act-fold" onClick={(e) => e.stopPropagation()}>
-                        {ticketLine}
-                        {buttons}
+                        <div className="act-line">
+                          {ticketLine}
+                          {answer}
+                        </div>
                       </div>
                     )}
                   </td>
-                  <td className="hide-sm muted">{c.funding ? `from ${c.funding}` : "—"}</td>
-                  {buttons && (
+                  {funded && <td className="hide-sm muted">{c.funding ? `from ${c.funding}` : "—"}</td>}
+                  {answer && (
                     <td className="hide-sm act-cell" onClick={(e) => e.stopPropagation()}>
-                      {ticketLine}
-                      {buttons}
+                      <div className="act-line">
+                        {ticketLine}
+                        {answer}
+                      </div>
                     </td>
                   )}
                 </tr>
                 {form && onChanged && (
                   <tr className="detail act-row">
                     <td colSpan={columns}>
+                      <div className="act-modes" role="group" aria-label={`Your answer on ${c.ticker}`}>
+                        {modes.map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            className={"ghost" + (m === form ? " active" : "")}
+                            aria-pressed={m === form}
+                            title={ANSWER[m].hint}
+                            onClick={() => setActing({ id: c.id, mode: m })}
+                          >
+                            {ANSWER[m].label}
+                          </button>
+                        ))}
+                      </div>
                       <ActForm
                         call={c}
                         quote={quote}
@@ -836,6 +848,7 @@ export function TodayRecap({
           >
             <strong>{c.ticker}</strong>
             <span className={`action ${actionTone(c.action)}`}>{c.action}</span>
+            <span className="size">{c.size_hint}</span>
             <span className={`state ${status.tone}`}>{status.text}</span>
           </Link>
         );
@@ -886,7 +899,7 @@ export function TodayPanel({
   return (
     <div className={`panel today-panel${compact ? " compact" : ""}`}>
       <div className="row-split">
-        <h3>📌 Today</h3>
+        <h3>Today</h3>
         {!compact && (
           <div className="row-actions">
             <TradeSlotsChip slots={data.trade_slots} />
@@ -922,10 +935,10 @@ export function TodayPanel({
               className="next-cash muted"
               title="Your deposit plan from the Goal page, tied to the buy-side calls most urgent first — the Moves desk reads the same figures and says what the next deposit buys first"
             >
-              💶 {nextCashText(data.next_cash)}
+              {nextCashText(data.next_cash)}
             </div>
           )}
-          <Hint label="act by and the buttons">
+          <Hint label="act by and the answers">
             Act by is the last day a trade still counts as following the call (14 days from
             its latest affirmation, never past a stated event). Placed records the resting
             order, Filled the executed trade, Declined your reason for passing (the call leaves
@@ -1012,7 +1025,7 @@ export function CallRow({ call, onChanged }: { call: AdviceCall; onChanged?: () 
               {call.hit != null && (
                 <span title="The adviser's direction call: ✓ = the price went the way it said (a fall after a trim/exit is a hit). This grades the adviser — whether YOU acted, and what that was worth, is the line below the row">
                   {" "}
-                  {call.hit ? "✓" : "✗"}
+                  <Icon name={call.hit ? "check" : "close"} inline />
                 </span>
               )}
               {(call.excess_90_pct ?? call.excess_now_pct) != null && (
@@ -1062,7 +1075,7 @@ export function CallRow({ call, onChanged }: { call: AdviceCall; onChanged?: () 
           <>
             {" · "}
             <span title={levelHint(call)}>
-              ⚓{" "}
+              at{" "}
               {call.level.toLocaleString(undefined, {
                 maximumFractionDigits: 2,
               })}
@@ -1089,7 +1102,7 @@ export function CallRow({ call, onChanged }: { call: AdviceCall; onChanged?: () 
         {call.followed === "order" && (
           <span title="A resting broker order stands behind this call — counted as acting, judged once it fills or is cancelled">
             {" "}
-            · 📋 order resting
+            · order resting
           </span>
         )}
         {(() => {

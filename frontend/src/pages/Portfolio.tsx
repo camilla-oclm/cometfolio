@@ -2,13 +2,13 @@ import { researchPath } from "../globalSearch";
 import ConductPanel from "../components/ConductPanel";
 import PlaybookPanel from "../components/PlaybookPanel";
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, Holding, OpenOrderRow, SplitOffer, SplitOffers, SplitResult, Transaction, TxType } from "../api/client";
 import DividendsToConfirm from "../components/DividendsPanel";
 import IncomePanel from "../components/IncomePanel";
+import Icon from "../components/Icons";
 import SplitOfferBox from "../components/SplitOffer";
 import { splitOfferLine } from "../income";
-import { isOversellError, isVeryOldDate } from "../txRules";
 import {
   PAGE_SIZE,
   TX_TYPES,
@@ -35,11 +35,10 @@ import {
   todayLocalISO,
   toneColor,
 } from "../format";
-import { AsOf, Field, EmptyState, ErrorNote, extendedKind, extendedTag, Fold, Hint, Pct, PriceCell, SortTh, Spinner } from "../components/ui";
-import CollapsePanel from "../components/CollapsePanel";
-import ImportCsv from "../components/ImportCsv";
+import { PageHead, Field, EmptyState, ErrorNote, extendedKind, extendedTag, Fold, Hint, Pct, PriceCell, SortTh, Spinner } from "../components/ui";
+import HoldingTransactions from "../components/HoldingTransactions";
 import TickerDatalist from "../components/TickerDatalist";
-import TickerInput from "../components/TickerInput";
+import TransactionForm from "../components/TransactionForm";
 import ColumnChooser, { columnView, useColumnChoice, usePhoneColumns } from "../components/ColumnChooser";
 import PhoneFold from "../components/PhoneFold";
 import { ColumnDef, browserStorage } from "../columnChoice";
@@ -157,6 +156,19 @@ export default function Portfolio() {
   // A ✓-filled order handing its ticker/side/quantity to the add form —
   // the price is typed from the broker confirmation.
   const [draft, setDraft] = useState<(Partial<Transaction> & { orderId: number }) | null>(null);
+  // The form above the holdings: opened by the button, by a row's Edit and by
+  // an order's fill; brought into view, since those sit further down.
+  const [adding, setAdding] = useState(false);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const editorOpen = adding || editing !== null || draft !== null;
+  const closeEditor = () => {
+    setAdding(false);
+    setEditing(null);
+    setDraft(null);
+  };
+  useEffect(() => {
+    if (editing || draft) editorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [editing, draft]);
   const [expanded, setExpanded] = useState<string | null>(null);
   // Row-action failures (e.g. delete) — surfaced above the transactions table
   // instead of dying as an unhandled rejection.
@@ -190,6 +202,18 @@ export default function Portfolio() {
     reloadAll();
   };
 
+  const deleteTransaction = (t: Transaction) => {
+    setActionError(null);
+    deleteWithUndo({
+      kind: "transaction",
+      id: t.id,
+      label: `${t.type} of ${t.ticker}`,
+      path: `/api/portfolio/transactions/${t.id}`,
+      onSent: reloadAll,
+      onError: setActionError,
+    });
+  };
+
   // Edit and delete for a transaction row: the last column on wide screens,
   // under the ticker on phones (review C5).
   const txActions = (t: Transaction) => (
@@ -199,31 +223,19 @@ export default function Portfolio() {
         title="Edit transaction"
         aria-label={`Edit the ${t.type} of ${t.ticker}`}
         onClick={() => {
+          setDraft(null);
           setEditing(t);
-          // The editor lives between Holdings and this table now — scroll
-          // to it, not to the page top.
-          document.querySelector(".tx-editor")?.scrollIntoView({ behavior: "smooth" });
         }}
       >
-        ✎
+        <Icon name="edit" inline />
       </button>
       <button
         className="danger"
         title="Delete transaction"
         aria-label={`Delete the ${t.type} of ${t.ticker}`}
-        onClick={() => {
-          setActionError(null);
-          deleteWithUndo({
-            kind: "transaction",
-            id: t.id,
-            label: `${t.type} of ${t.ticker}`,
-            path: `/api/portfolio/transactions/${t.id}`,
-            onSent: reloadAll,
-            onError: setActionError,
-          });
-        }}
+        onClick={() => deleteTransaction(t)}
       >
-        ✕
+        <Icon name="close" inline />
       </button>
     </>
   );
@@ -364,16 +376,8 @@ export default function Portfolio() {
                       <td colSpan={shownCount} style={{ background: "var(--panel-2, transparent)" }}>
                         {/* Sticky-left so the panel stays put (and readable)
                             even when the table is scrolled horizontally. */}
-                        <div
-                          style={{
-                            position: "sticky",
-                            left: 0,
-                            maxWidth: "min(900px, calc(100vw - 72px))",
-                            // The table's cells are nowrap; the panel is
-                            // prose — restore wrapping for its subtree.
-                            whiteSpace: "normal",
-                          }}
-                        >
+                        <div className="holding-open">
+                          {actionError && <ErrorNote message={actionError} />}
                           <HoldingDetails
                             h={h}
                             themes={themes}
@@ -384,6 +388,9 @@ export default function Portfolio() {
                               (d) => d.ticker === h.ticker
                             )}
                             onSplitRestored={() => splitOffers.reload()}
+                            transactions={allTx}
+                            onTransactionSaved={reloadAll}
+                            onDeleteTransaction={deleteTransaction}
                           />
                         </div>
                       </td>
@@ -394,13 +401,44 @@ export default function Portfolio() {
 
   return (
     <>
-      <h1 className="page-title">Portfolio</h1>
-      <p className="page-sub">
-        <span className="hide-sm">
-          Record buys, sells, dividends and RSU grants; holdings update automatically.
-        </span>
-        <AsOf at={holdings.updatedAt} />
-      </p>
+      <PageHead title="Portfolio" at={holdings.updatedAt}>
+        <button type="button" onClick={() => setAdding(true)} disabled={editorOpen}>
+          Add transaction
+        </button>
+      </PageHead>
+
+      {editorOpen && (
+        <div className="panel tx-editor" ref={editorRef}>
+          <div className="row-split">
+            <h3>
+              {editing
+                ? `Edit ${editing.type} · ${editing.ticker}`
+                : draft
+                  ? `Record the fill · ${draft.type} ${draft.quantity} ${draft.ticker}`
+                  : "Add transaction"}
+            </h3>
+            <button type="button" className="ghost" onClick={closeEditor}>
+              Close
+            </button>
+          </div>
+          {draft && (
+            <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
+              Enter the price (and fees) from the broker confirmation and hit Add. That updates the
+              position, marks this order filled and links it.
+            </div>
+          )}
+          <TransactionForm
+            key={editing?.id ?? (draft ? `fill-${draft.orderId}` : "new")}
+            initial={editing}
+            draft={draft}
+            onSaved={() => {
+              // A new trade leaves the form open for the next one.
+              if (editing || draft) closeEditor();
+              reloadAll();
+            }}
+          />
+        </div>
+      )}
 
       <div className="panel">
         <div className="row-split">
@@ -427,8 +465,9 @@ export default function Portfolio() {
         {!holdings.data ? (
           !holdings.error && <Spinner />
         ) : holdings.data.length === 0 ? (
-          <EmptyState icon="🗂️" title="No open positions">
-            Add a BUY transaction below to start tracking.
+          <EmptyState title="No open positions">
+            Add your first buy with the button above, or import your broker's statement in{" "}
+            <Link to="/settings#import">Settings</Link>.
           </EmptyState>
         ) : (
           <div className="table-wrap">
@@ -506,6 +545,7 @@ export default function Portfolio() {
 
       <DividendsToConfirm data={dividendSuggestions.data} onChanged={reloadAll} />
 
+      <div className="panel mt fold-group">
       <OpenOrdersPanel
         version={ordersVersion}
         onFilled={(o) => {
@@ -519,7 +559,6 @@ export default function Portfolio() {
             quantity: o.quantity,
             notes: `${o.order_type} order fill`,
           });
-          document.querySelector(".tx-editor")?.scrollIntoView({ behavior: "smooth" });
         }}
       />
 
@@ -535,45 +574,15 @@ export default function Portfolio() {
 
       <ConductPanel />
 
-      <CollapsePanel
-        className="mt tx-editor"
-        title={
-          editing
-            ? `Edit ${editing.type} · ${editing.ticker}`
-            : draft
-              ? `Record the fill · ${draft.type} ${draft.quantity} ${draft.ticker}`
-              : "Add transaction"
-        }
-        openWhen={!!editing || !!draft}
-      >
-        {draft && (
-          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
-            Enter the price (and fees) from the broker confirmation and hit
-            Add. That updates the position, marks this order filled and links
-            it.
-          </div>
-        )}
-        <TransactionForm
-          key={editing?.id ?? (draft ? `fill-${draft.orderId}` : "new")}
-          initial={editing}
-          draft={draft}
-          onSaved={() => {
-            setEditing(null);
-            setDraft(null);
-            reloadAll();
-          }}
-          onCancel={editing ? () => setEditing(null) : draft ? () => setDraft(null) : undefined}
-        />
-      </CollapsePanel>
 
-      <ImportCsv onImported={reloadAll} />
-
-      <CollapsePanel
-        className="mt"
-        title={`Transactions${allTx ? ` (${allTx.length})` : ""}`}
-        actions={
+      <PhoneFold
+        keep="portfolio.transactions"
+        title="Transactions"
+        note={allTx ? allTx.length : undefined}
+        open={isFiltered(filter)}
+        aside={
           <a className="muted" style={{ fontSize: 12 }} href="/api/portfolio/export.csv" download>
-            ⬇ Export CSV
+            Export CSV
           </a>
         }
       >
@@ -582,7 +591,7 @@ export default function Portfolio() {
         {!transactions.data ? (
           !transactions.error && <Spinner />
         ) : (allTx ?? []).length === 0 ? (
-          <EmptyState icon="🧾" title="No transactions yet" />
+          <EmptyState title="No transactions yet" />
         ) : (
           <>
           <div className="tx-filter" role="group" aria-label="Filter the transactions">
@@ -673,16 +682,16 @@ export default function Portfolio() {
                           style={{ marginLeft: 4 }}
                           title={`Sells ${fmtNum(t.oversold_by, 4)} more than the position recorded at that point: are earlier buys missing from the log?`}
                         >
-                          ⚠
+                          oversold
                         </span>
                       )}
                       {t.advice_call_id != null && (
                         <span
-                          className="muted"
-                          style={{ marginLeft: 4 }}
+                          className="mark"
+                          style={{ marginLeft: 6 }}
                           title={`Recorded from the advisor's call #${t.advice_call_id} — the scorecard reads it as acting on that call`}
                         >
-                          🎯
+                          call
                         </span>
                       )}
                     </td>
@@ -747,7 +756,8 @@ export default function Portfolio() {
           )}
           </>
         )}
-      </CollapsePanel>
+      </PhoneFold>
+      </div>
     </>
   );
 }
@@ -757,7 +767,7 @@ export default function Portfolio() {
  * and sector aren't table columns at all, so they show at every width. */
 /** Resting broker orders, recorded by hand so the app — and the advisor —
  * knows what's already in motion. Recording the matching transaction marks
- * the single open order on that ticker+side filled automatically; the ✓/✕
+ * the single open order on that ticker+side filled automatically; the check and cross
  * actions are for reconciling by hand. */
 function OpenOrdersPanel({
   onFilled,
@@ -790,6 +800,7 @@ function OpenOrdersPanel({
   const rows = useVisible("order", orders.data ?? []);
   const open = rows.filter((o) => o.status === "open");
   const resolved = rows.filter((o) => o.status !== "open");
+  const crossed = open.filter((o) => o.crossed).length;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -849,10 +860,19 @@ function OpenOrdersPanel({
   return (
     <PhoneFold
       className="orders-panel"
+      keep="portfolio.orders"
       title="Open orders"
-      note={orders.data ? open.length || "none" : undefined}
+      note={
+        orders.data &&
+        (crossed ? (
+          <span style={{ color: "var(--amber)" }}>{crossed} at trigger</span>
+        ) : (
+          open.length || "none"
+        ))
+      }
       aside={<TradeSlotsChip slots={slots.data} />}
-      open={open.length > 0}
+      // Unfolded by itself only when an order wants an answer.
+      open={crossed > 0}
     >
       <Hint>
         Resting limit/stop/market orders at your broker — a market order executes at whatever
@@ -865,7 +885,7 @@ function OpenOrdersPanel({
 
       <details ref={addRef} style={{ marginTop: 8 }}>
         <summary className="muted" style={{ cursor: "pointer", fontSize: 13 }}>
-          ＋ Add order
+          Add order
         </summary>
       <form onSubmit={submit} style={{ marginTop: 10 }}>
         <div className="form-row">
@@ -975,7 +995,7 @@ function OpenOrdersPanel({
               {open.map((o) => (
                 <tr key={o.id}>
                   <td style={{ whiteSpace: "normal" }}>
-                    <strong>{o.side === "BUY" ? "🟢" : "🔴"} {describe(o)}</strong>
+                    <strong>{describe(o)}</strong>
                     {o.crossed && (
                       <span
                         className="badge"
@@ -986,7 +1006,7 @@ function OpenOrdersPanel({
                             : "The market has traded through this trigger — the broker has likely executed; reconcile and mark it filled"
                         }
                       >
-                        {o.order_type === "market" ? "⚡ opened" : "⚡ at trigger"}
+                        {o.order_type === "market" ? "opened" : "at trigger"}
                       </span>
                     )}
                     {/* The phone folds the hidden columns under the order
@@ -1002,7 +1022,7 @@ function OpenOrdersPanel({
                             : null,
                         `placed ${o.placed_at}`,
                         o.notes || null,
-                        o.advice_call_id != null ? `🎯 answers call #${o.advice_call_id}` : null,
+                        o.advice_call_id != null ? `answers call #${o.advice_call_id}` : null,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -1024,30 +1044,30 @@ function OpenOrdersPanel({
                     {o.advice_call_id != null && (
                       <span title="Placed from the advisor's call — the scorecard reads it as acting on that call">
                         {" "}
-                        · 🎯 answers call #{o.advice_call_id}
+                        · answers call #{o.advice_call_id}
                       </span>
                     )}
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>
                     <button
                       type="button"
-                      className="quiet-sm"
+                      className="ghost"
                       onClick={() => onFilled?.(o)}
                       aria-label={`Record the fill of ${o.ticker}`}
                       title="Record the fill — opens the transaction form prefilled; saving it marks this order filled and links it"
                     >
-                      ✓
+                      <Icon name="check" inline />
                     </button>{" "}
                     <button
                       type="button"
-                      className="quiet-sm"
+                      className="ghost"
                       onClick={() => {
                         if (window.confirm(`Mark ${describe(o)} as cancelled at the broker?`))
                           void act(() => api.updateOrder(o.id, { status: "cancelled" }));
                       }}
                       title="Mark cancelled at the broker"
                     >
-                      ✕
+                      <Icon name="close" inline />
                     </button>{" "}
                     <button
                       type="button"
@@ -1055,7 +1075,7 @@ function OpenOrdersPanel({
                       onClick={() => removeOrder(o)}
                       title="Delete the row entirely (for typos — keeps no history)"
                     >
-                      🗑
+                      <Icon name="trash" inline />
                     </button>
                   </td>
                 </tr>
@@ -1073,7 +1093,7 @@ function OpenOrdersPanel({
           {resolved.map((o) => (
             <div key={o.id} className="row-split" style={{ padding: "6px 0", borderTop: "1px solid var(--border)" }}>
               <div style={{ fontSize: 13 }}>
-                {o.status === "filled" ? "✓" : "✕"} {describe(o)}{" "}
+                {describe(o)}{" "}
                 <span className="muted" style={{ fontSize: 12 }}>
                   {o.status}
                   {o.resolved_at && ` · ${fmtDayStamp(o.resolved_at)}`}
@@ -1084,7 +1104,7 @@ function OpenOrdersPanel({
                     style={{ color: "var(--amber)", fontSize: 12 }}
                     title="Marking an order filled records nothing by itself — add the transaction with the broker's fill price and it links up here"
                   >
-                    ⚠ no transaction recorded yet — the position hasn't updated
+                    no transaction recorded yet — the position hasn't updated
                   </div>
                 )}
               </div>
@@ -1094,7 +1114,7 @@ function OpenOrdersPanel({
                 onClick={() => removeOrder(o)}
                 title="Delete from history"
               >
-                🗑
+                <Icon name="trash" inline />
               </button>
             </div>
           ))}
@@ -1112,6 +1132,9 @@ function HoldingDetails({
   onSplit,
   dismissedSplits,
   onSplitRestored,
+  transactions,
+  onTransactionSaved,
+  onDeleteTransaction,
 }: {
   h: Holding;
   themes: ThemesState;
@@ -1121,23 +1144,17 @@ function HoldingDetails({
   /** Split offers of this ticker the owner dismissed (stage 9). */
   dismissedSplits: SplitOffers["dismissed"];
   onSplitRestored: () => void;
+  transactions: Transaction[] | null;
+  onTransactionSaved: () => void;
+  onDeleteTransaction: (t: Transaction) => void;
 }) {
   const base = getBaseCurrency();
   return (
-    <div style={{ padding: "8px 4px" }}>
+    <div className="holding-details">
       {h.name && (
-        <div className="show-sm muted" style={{ fontSize: 12, marginBottom: 6 }}>
-          {h.name}
-        </div>
+        <div className="show-sm muted holding-name">{h.name}</div>
       )}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "auto 1fr",
-          gap: "6px 14px",
-          fontSize: 13,
-        }}
-      >
+      <div className="holding-facts">
         <span className="show-sm muted">Qty</span>
         <span className="show-sm">{fmtNum(h.quantity, 4)}</span>
         <span className="show-sm muted">Avg cost</span>
@@ -1199,14 +1216,23 @@ function HoldingDetails({
           <>
             <span className="muted">Earnings</span>
             <span title="Next scheduled report date (Alpha Vantage calendar)">
-              📅 {new Date(h.next_earnings + "T00:00:00").toLocaleDateString()}
+              {new Date(h.next_earnings + "T00:00:00").toLocaleDateString()}
             </span>
           </>
         )}
       </div>
-      <SplitForm ticker={h.ticker} result={lastSplit} onApplied={onSplit} />
+      <HoldingTransactions
+        ticker={h.ticker}
+        transactions={transactions}
+        onSaved={onTransactionSaved}
+        onDelete={onDeleteTransaction}
+      />
+      {/* Rare, and Yahoo's own splits are offered on the row by themselves. */}
+      <Fold className="small holding-split" summary="Apply a split by hand" defaultOpen={lastSplit != null}>
+        <SplitForm ticker={h.ticker} result={lastSplit} onApplied={onSplit} />
+      </Fold>
       {dismissedSplits.map((d) => (
-        <div key={`${d.date}-${d.ratio}`} className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+        <div key={`${d.date}-${d.ratio}`} className="muted holding-split" style={{ fontSize: 12 }}>
           Dismissed split offer: {splitOfferLine(d)} ·{" "}
           <button
             type="button"
@@ -1284,8 +1310,8 @@ function SplitForm({
 
   return (
     <>
-      <form onSubmit={submit} className="form-row" style={{ marginTop: 12 }}>
-        <Field label="Apply split">
+      <form onSubmit={submit} className="form-row">
+        <Field label="Split ratio">
           <input
             required
             type="number"
@@ -1325,235 +1351,5 @@ function SplitForm({
         </div>
       )}
     </>
-  );
-}
-
-export function TransactionForm({
-  initial,
-  draft,
-  onSaved,
-  onCancel,
-}: {
-  initial?: Transaction | null;
-  /** Prefill for a NEW transaction (no id — still creates): the ✓-filled
-   * order handing over its ticker/side/quantity. Price stays empty on
-   * purpose — the real fill comes from the broker confirmation. */
-  draft?: (Partial<Transaction> & { orderId?: number }) | null;
-  onSaved: () => void;
-  onCancel?: () => void;
-}) {
-  const today = todayLocalISO();
-  const seed = initial ?? draft;
-  const [ticker, setTicker] = useState(seed?.ticker ?? "");
-  const [type, setType] = useState<TxType>(seed?.type ?? "BUY");
-  const [date, setDate] = useState(initial?.date ?? today);
-  const [quantity, setQuantity] = useState(seed?.quantity != null ? String(seed.quantity) : "");
-  const [price, setPrice] = useState(initial ? String(initial.price) : "");
-  const [fees, setFees] = useState(initial && initial.fees ? String(initial.fees) : "");
-  const [notes, setNotes] = useState(seed?.notes ?? "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [quoteHint, setQuoteHint] = useState<string | null>(null);
-  // The API refused a SELL larger than the position held that day: offer the
-  // explicit "record it anyway" tick (earlier buys missing from the log).
-  const [oversellRefused, setOversellRefused] = useState(false);
-  const [allowOversell, setAllowOversell] = useState(false);
-  // Changing what the sale is invalidates the earlier answer and the tick.
-  useEffect(() => {
-    setOversellRefused(false);
-    setAllowOversell(false);
-  }, [ticker, type, date, quantity]);
-  // Don't overwrite a price the user typed (or an existing transaction's price).
-  const priceTouched = useRef(!!initial);
-  // In a ✓-fill draft the price must STAY empty — the execution price comes
-  // from the broker confirmation, and a plausible live quote silently
-  // prefilled here is exactly the wrong-cost-basis trap the empty field
-  // exists to prevent. The quote still shows as a hint, never as a value.
-  const isDraftFill = !!draft && !initial;
-
-  const isDividend = type === "DIVIDEND";
-
-  // Prefill the price with the current market price once a ticker is entered.
-  useEffect(() => {
-    const t = ticker.trim().toUpperCase();
-    // A price nobody typed was quoted for the ticker and type before this
-    // change: a share price left under "Total amount", or under another
-    // name, would be saved as if it were meant (2026-12-22 review).
-    if (!priceTouched.current) setPrice("");
-    setQuoteHint(null);
-    if (!t || isDividend) return;
-    // A slow answer for what was in the field before is dropped.
-    let stale = false;
-    const timer = setTimeout(async () => {
-      try {
-        const q = await api.quote(t);
-        if (stale || q.price == null) return;
-        setQuoteHint(`${q.price} ${q.currency}`);
-        // Only prefill an empty or untouched field, and via the functional
-        // updater so we read the current price (not a stale closure) — never
-        // clobber an execution price the user typed.
-        if (!isDraftFill) {
-          setPrice((p) => (!priceTouched.current || p === "" ? String(q.price) : p));
-        }
-      } catch {
-        // No quote, no hint: the price is typed by hand.
-      }
-    }, 600);
-    return () => {
-      stale = true;
-      clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ticker, isDividend]);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    // A date decades back is nearly always a typo (2005 for 2025).
-    if (
-      isVeryOldDate(date, today) &&
-      !window.confirm(`The date ${date} is more than 20 years ago. Save it anyway?`)
-    ) {
-      return;
-    }
-    setSaving(true);
-    try {
-      const payload = {
-        ticker: ticker.trim().toUpperCase(),
-        type,
-        date,
-        quantity: isDividend ? 0 : Number(quantity),
-        // Fees are hidden for a dividend; don't submit a stale value left over
-        // from a prior BUY/SELL selection.
-        price: Number(price),
-        fees: isDividend ? 0 : fees ? Number(fees) : 0,
-        notes,
-        // A fill draft names the order it executes — the backend links
-        // exactly that one instead of guessing from ticker+side.
-        ...(!initial && draft ? { order_id: draft.orderId } : {}),
-        ...(type === "SELL" && allowOversell ? { allow_oversell: true } : {}),
-      };
-      if (initial) {
-        await api.updateTransaction(initial.id, payload);
-      } else {
-        await api.createTransaction(payload);
-        setTicker("");
-        setQuantity("");
-        setPrice("");
-        setFees("");
-        setNotes("");
-        priceTouched.current = false;
-      }
-      onSaved();
-    } catch (err) {
-      const message = (err as Error).message;
-      setError(message);
-      if (isOversellError(message)) setOversellRefused(true);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit}>
-      <div className="form-row">
-        <Field label="Ticker">
-          <TickerInput
-            required
-            placeholder="e.g. AAPL, VUSA.L, BTC-USD"
-            value={ticker}
-            onChange={setTicker}
-            width={160}
-          />
-        </Field>
-        <Field label="Type">
-          <select value={type} onChange={(e) => setType(e.target.value as TxType)}>
-            <option value="BUY">Buy</option>
-            <option value="SELL">Sell</option>
-            <option value="DIVIDEND">Dividend</option>
-            <option value="RSU">RSU (stock grant)</option>
-          </select>
-        </Field>
-        <Field label="Date">
-          <input type="date" required value={date} max={today} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-        {!isDividend && (
-          <Field label="Quantity">
-            <input
-              required
-              type="number"
-              step="any"
-              min="0"
-              placeholder="Shares"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              style={{ width: 110 }}
-            />
-          </Field>
-        )}
-        <Field label={<>{isDividend
-              ? "Total amount"
-              : type === "RSU"
-                ? "Vest price per share"
-                : "Price per share"}
-            {quoteHint && <span style={{ textTransform: "none" }}> · now {quoteHint}</span>}</>}>
-          <input
-            required
-            type="number"
-            step="any"
-            min="0"
-            placeholder={
-              isDividend
-                ? "Cash received"
-                : type === "RSU"
-                  ? "Market price at vest"
-                  : "Execution price"
-            }
-            value={price}
-            onChange={(e) => {
-              setPrice(e.target.value);
-              // An emptied field is the quote's to fill again.
-              priceTouched.current = e.target.value !== "";
-            }}
-            style={{ width: 130 }}
-          />
-        </Field>
-        {!isDividend && (
-          <Field label="Fees">
-            <input
-              type="number"
-              step="any"
-              min="0"
-              placeholder="0"
-              value={fees}
-              onChange={(e) => setFees(e.target.value)}
-              style={{ width: 90 }}
-            />
-          </Field>
-        )}
-        <Field label="Notes" style={{ flex: 1, minWidth: 140 }}>
-          <input placeholder="Optional" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </Field>
-        <button type="submit" disabled={saving}>
-          {saving ? "Saving…" : initial ? "Save changes" : "Add"}
-        </button>
-        {onCancel && (
-          <button type="button" className="ghost" onClick={onCancel}>
-            Cancel
-          </button>
-        )}
-      </div>
-      {error && <ErrorNote message={error} />}
-      {oversellRefused && (
-        <label style={{ display: "block", marginTop: 8 }}>
-          <input
-            type="checkbox"
-            checked={allowOversell}
-            onChange={(e) => setAllowOversell(e.target.checked)}
-          />{" "}
-          Record it anyway (earlier buys are missing from the log)
-        </label>
-      )}
-    </form>
   );
 }

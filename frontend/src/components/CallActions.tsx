@@ -358,7 +358,7 @@ export function ActForm({
       </div>
       {flags.length > 0 && (
         <div className="conduct-flag" title="From the live conduct checks on your trade log (Portfolio → Conduct) — a habit you asked to be told about, not a block">
-          ⚠ {flags.join(" · ")}
+          {flags.join(" · ")}
         </div>
       )}
       {mode === "declined" || mode === "disputed" ? (

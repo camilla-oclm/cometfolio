@@ -4,7 +4,8 @@
  * colour here is a `var(--token)` string (the tokens live in styles.css, one
  * set per theme) and the Chart wrapper swaps each one for its computed value
  * just before ECharts gets the option (resolveChartColors, via
- * getComputedStyle). When the theme changes the wrapper resolves again and
+ * getComputedStyle; the same step gives every chart the app's font, legend
+ * and tooltip: houseStyle). When the theme changes the wrapper resolves again and
  * redraws. The same strings also work in tooltip HTML and in CSS. The
  * categorical order is VALIDATED (dataviz six checks: lightness band, chroma
  * floor, CVD + normal-vision separation, contrast) against the panel surface
@@ -51,12 +52,12 @@ export const REF_GREEN = tok("chart-ref-green");
  * falls back to where there is no document (tests, server rendering).
  * theme.test.ts keeps this equal to the :root block in styles.css. */
 export const DARK_TOKENS: Record<string, string> = {
-  panel: "#141927", "panel-2": "#1b2133", text: "#e9edf6", muted: "#97a0b5",
-  green: "#34c98b", red: "#ef6a62",
-  "chart-accent": "#6366f1", "chart-accent-2": "#818cf8", "chart-accent-area": "rgba(99, 102, 241, 0.12)",
-  "chart-up-soft": "rgba(52, 201, 139, 0.5)", "chart-down-soft": "rgba(239, 106, 98, 0.5)",
-  "chart-warm": "#c98500", "chart-line": "#2f3852", "chart-grid": "#232b3f", "chart-faint": "#4a5470",
-  "chart-risk-area": "rgba(229, 83, 75, 0.18)", "chart-ref-green": "#16a34a",
+  panel: "#131313", "panel-2": "#1a1a1a", text: "#ededed", muted: "#a3a3a3",
+  green: "#3dbb7d", red: "#f0665f",
+  "chart-accent": "#2fb4de", "chart-accent-2": "#7fd3ee", "chart-accent-area": "rgba(47, 180, 222, 0.07)",
+  "chart-up-soft": "rgba(61, 187, 125, 0.5)", "chart-down-soft": "rgba(240, 102, 95, 0.5)",
+  "chart-warm": "#b3935c", "chart-line": "#3a3a3a", "chart-grid": "#222222", "chart-faint": "#5c5c5c",
+  "chart-risk-area": "rgba(240, 102, 95, 0.16)", "chart-ref-green": "#c4c4c4",
   "cat-1": "#3987e5", "cat-2": "#d95926", "cat-3": "#199e70", "cat-4": "#c98500",
   "cat-5": "#d55181", "cat-6": "#008300", "cat-7": "#9085e9", "cat-8": "#e66767",
   "cat-1-dim": "#3987e599", "cat-2-dim": "#d9592699", "cat-3-dim": "#199e7099", "cat-4-dim": "#c9850099",
@@ -109,10 +110,55 @@ export function resolveChartColors<T>(option: T, read: (name: string) => string 
     }
     return x;
   };
-  return walk(option) as T;
+  return walk(houseStyle(option)) as T;
 }
 
 type Dict = Record<string, unknown>;
+
+const isDict = (x: unknown): x is Dict => x !== null && typeof x === "object" && !Array.isArray(x);
+
+/** The app's look on every chart, wherever its option leaves room: the app's
+ * font (a canvas does not inherit the page's; "semi-condensed" is a legal word
+ * in a canvas font and picks the same width as the text around it), a flat
+ * legend swatch instead of a line with a white dot, a plain dot under the
+ * mouse, a quiet tooltip and zoom bar. What an option sets itself stays. */
+function houseStyle(option: unknown): unknown {
+  if (!isDict(option)) return option;
+  const out: Dict = {
+    ...option,
+    textStyle: { fontFamily: CHART_FONT, fontStyle: "semi-condensed", ...(option.textStyle as Dict) },
+  };
+  if (isDict(option.legend)) {
+    out.legend = {
+      itemWidth: 16,
+      itemHeight: 3,
+      itemGap: 18,
+      inactiveColor: FAINT_LINE,
+      pageIconColor: INK_MUTED,
+      pageIconInactiveColor: LINE,
+      pageTextStyle: { color: INK_MUTED },
+      ...option.legend,
+    };
+  }
+  if (isDict(option.tooltip)) {
+    out.tooltip = {
+      borderRadius: 2,
+      padding: [6, 10],
+      extraCssText: "box-shadow: var(--shadow-pop); font-variant-numeric: tabular-nums;",
+      ...option.tooltip,
+      axisPointer: { lineStyle: { color: FAINT_LINE, type: "solid" }, ...(option.tooltip.axisPointer as Dict) },
+    };
+  }
+  if (Array.isArray(option.series)) {
+    out.series = option.series.map((s: unknown) =>
+      isDict(s) && s.type === "line" ? { symbol: "circle", symbolSize: 5, ...s } : s,
+    );
+  }
+  if (Array.isArray(option.dataZoom)) {
+    out.dataZoom = option.dataZoom.map((z: unknown) => (isDict(z) && z.type === "slider" ? { ...ZOOM_BAR, ...z } : z));
+  }
+  return out;
+}
 
 /** The same chart for a phone's width: a smaller legend, on one line that
  * scrolls when it is too long (it used to wrap onto the plot). Four or more
@@ -134,8 +180,8 @@ export function phoneOption(given: Dict): Dict {
   const small = {
     ...legend,
     itemWidth: 14,
-    itemHeight: 8,
-    itemGap: 10,
+    itemHeight: 3,
+    itemGap: 12,
     textStyle: { ...(legend.textStyle as Dict), fontSize: 11 },
   };
   const { grid } = option;
@@ -167,6 +213,19 @@ export const AXIS = {
 };
 
 export const SPLIT_LINE = { lineStyle: { color: GRID } };
+
+/** The font look.css gives the page. */
+export const CHART_FONT = "'Archivo Variable', 'Arial Narrow', Arial, sans-serif";
+
+const ZOOM_BAR = {
+  borderColor: LINE,
+  fillerColor: ACCENT_AREA,
+  dataBackground: { lineStyle: { color: FAINT_LINE, width: 1 }, areaStyle: { color: GRID, opacity: 1 } },
+  selectedDataBackground: { lineStyle: { color: ACCENT, width: 1 }, areaStyle: { color: ACCENT_AREA, opacity: 1 } },
+  handleStyle: { color: SURFACE_2, borderColor: INK_MUTED },
+  moveHandleStyle: { color: LINE, opacity: 1 },
+  textStyle: { color: INK_MUTED },
+};
 
 /** axisLabel for a category x axis of dates. ECharts centres every label
  * on its tick, so whichever date its auto interval landed nearest the right
@@ -205,7 +264,7 @@ type SeriesLike = {
  * in the SERIES colour, never in lineStyle.color, and the app registers no
  * palette, so those fell back to ECharts' default blue / green / yellow /
  * red by series order. On the Goal projection the green Optimistic line had
- * a blue dot, the indigo Expected line a green one (seen on a phone,
+ * a blue dot, the blue Expected line a green one (seen on a phone,
  * 2026-11-02); every line chart in the app had the same mismatch. The Chart
  * wrapper runs every option through this. An explicit `color` or
  * `itemStyle.color` stays as written; markLine styles and non-line series

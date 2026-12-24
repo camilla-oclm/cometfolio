@@ -1,0 +1,391 @@
+/* The compact structure (2026-12-24): page headings on one line, panels that
+   fold into rows, lists of such rows in one panel, and the calls table. */
+
+/* ---------- the page heading ---------- */
+
+.page-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+
+.page-head .page-title,
+.page-head .page-sub {
+  margin: 0;
+}
+
+.page-head .page-sub {
+  font-size: 12.5px;
+}
+
+/* Nothing before the time: no dot either. */
+.page-head .page-sub > .as-of:first-child .as-of-dot {
+  display: none;
+}
+
+.page-head-actions {
+  margin-left: auto;
+  align-self: center;
+}
+
+/* ---------- the info icon stands beside its heading ---------- */
+
+@media (min-width: 801px) {
+  :is(.panel, .row-split > div, .phone-fold-body) > h3:has(+ .hint) {
+    float: left;
+    margin: 0 8px 0 0;
+    line-height: 20px;
+  }
+
+  :is(.panel, .row-split > div) > h3 + .hint {
+    margin: 0 0 10px;
+    line-height: 20px;
+  }
+
+  .row-split > div > h3 + .hint {
+    margin-bottom: 0;
+  }
+
+  h3 + .hint .hint-label {
+    display: none;
+  }
+
+  h3 + .hint > .hint-body {
+    clear: left;
+    max-width: 90ch;
+  }
+
+  .row-split > div:has(> h3 + .hint) {
+    flex: 1 1 auto;
+  }
+
+  /* A holding's price: the close and the extended-hours move on one line. */
+  td.price-cell .price-sub {
+    display: inline;
+  }
+
+  td.price-cell .price-sub + .price-sub {
+    margin-left: 6px;
+  }
+}
+
+/* ---------- a panel that folds ---------- */
+
+.phone-fold.folds {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.phone-fold.folds:has(> h3 > [aria-expanded="true"]) {
+  padding-bottom: 14px;
+}
+
+.phone-fold.folds > h3 {
+  margin: 0;
+}
+
+.phone-fold.folds .phone-fold-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  filter: none;
+}
+
+.phone-fold.folds .phone-fold-btn:active {
+  transform: none;
+}
+
+.phone-fold.folds .phone-fold-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.phone-fold.folds .phone-fold-note {
+  overflow: hidden;
+  max-width: 60%;
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.phone-fold.folds .phone-fold-btn::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 0 2px;
+  border: solid var(--faint);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(-45deg);
+  transition: transform var(--ease);
+}
+
+.phone-fold.folds .phone-fold-btn[aria-expanded="true"]::after {
+  transform: rotate(45deg);
+}
+
+.phone-fold-aside {
+  margin: 0 0 8px;
+}
+
+/* ---------- several of them in one panel ---------- */
+
+.fold-group {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.fold-group .phone-fold {
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.panel.fold-group > * + * {
+  border-top: 1px solid var(--border-soft);
+}
+
+/* ---------- Settings ---------- */
+
+.settings-page {
+  max-width: 880px;
+}
+
+.settings-page .section-title {
+  margin: 18px 0 8px;
+}
+
+.settings-page .section-title:first-child {
+  margin-top: 0;
+}
+
+.setting-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+}
+
+.setting-line h3 {
+  margin: 0;
+}
+
+.setting-line .theme-switch button {
+  padding: 4px 14px;
+}
+
+/* ---------- the trade form above the holdings ---------- */
+
+.tx-editor {
+  margin-bottom: 16px;
+}
+
+/* ---------- Dividends to confirm: one line each ---------- */
+
+@media (min-width: 801px) {
+  .dividends-panel .div-item {
+    padding: 4px 0;
+  }
+
+  .div-actions button {
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+
+  .dividends-panel .tx-more {
+    margin-top: 4px;
+  }
+}
+
+/* ---------- the calls table ---------- */
+
+.today-panel {
+  border-left-width: 1px;
+  border-left-color: var(--border);
+}
+
+.act-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.today-table .act-line .ticket {
+  margin: 0;
+}
+
+.act-line .answer {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.today-table .cost-marker {
+  margin-left: 6px;
+}
+
+.act-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.act-modes button.ghost {
+  padding: 3px 12px;
+  font-size: 12px;
+}
+
+@media (min-width: 801px) {
+  .today-table td {
+    padding-top: 7px;
+    padding-bottom: 7px;
+    line-height: 1.4;
+  }
+
+  .today-table td:nth-child(3) {
+    white-space: nowrap;
+  }
+}
+
+/* ---------- the reports ---------- */
+
+.advisor-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.advisor-bar .advisor-tabs {
+  margin: 0 0 -1px;
+  border-bottom: 0;
+}
+
+.advisor-bar > button {
+  margin-bottom: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+.advisor-tab-count {
+  margin-left: 6px;
+}
+
+.report-pick {
+  max-width: 100%;
+  margin-bottom: 8px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.report-rest:not(.open) {
+  display: none;
+}
+
+.report-toggle {
+  margin: 6px 0 2px;
+  font-size: 13px;
+}
+
+.report-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.report-line .report-pick {
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  /* The status and the Answer button share a line, the order under them. */
+  .today-table td.status-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+  }
+
+  .today-table .status-stack {
+    flex: 1;
+  }
+
+  .today-table .act-fold,
+  .today-table .act-line {
+    display: contents;
+  }
+
+  .today-table .act-line .ticket {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .page-head {
+    margin: 0 4px 8px;
+  }
+
+  .page-head-actions {
+    margin-left: auto;
+  }
+
+  .phone-fold.folds {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .fold-group .phone-fold.folds {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .setting-line {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 10px 0;
+  }
+
+  .advisor-bar {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .advisor-bar > button {
+    order: -1;
+    margin-left: auto;
+  }
+
+  .report-pick {
+    width: 100%;
+  }
+}
+
+/* Research: the signals keep off the buttons that wrap above them. */
+.row-split + .signal-list {
+  margin-top: 10px;
+}

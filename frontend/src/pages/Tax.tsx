@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 
 import { api, TaxMethod, TaxQuery, TaxReport } from "../api/client";
 import { TaxBody, TaxNotice } from "../components/TaxTables";
-import { AsOf, EmptyState, ErrorNote, Field, Hint, Spinner } from "../components/ui";
+import { PageHead, EmptyState, ErrorNote, Field, Hint, Spinner } from "../components/ui";
 import { useFetch } from "../hooks/useFetch";
 import { csvHref, METHOD_HINT, METHOD_LABEL, picksDiffer } from "../tax";
 
@@ -130,12 +130,11 @@ export default function Tax() {
   const report = tax.data ?? last.current;
   return (
     <>
-      <h1 className="page-title">Tax</h1>
-      <p className="page-sub">
-        One year of sales, dividends, interest and fees
-        {tax.data ? ` in ${tax.data.currency}, on ${METHOD_LABEL[tax.data.method].toLowerCase()}` : ""}.
-        <AsOf at={tax.updatedAt} />
-      </p>
+      <PageHead
+        title="Tax"
+        at={tax.updatedAt}
+        sub={tax.data ? `in ${tax.data.currency}, on ${METHOD_LABEL[tax.data.method].toLowerCase()}` : undefined}
+      />
       <TaxNotice />
       {tax.error && <ErrorNote message={tax.error} />}
       {tax.loading && !report ? (
@@ -152,7 +151,7 @@ export default function Tax() {
           />
           {report.years.length === 0 ? (
             <div className="panel mt">
-              <EmptyState icon="🧾" title="Nothing to sum up yet">
+              <EmptyState title="Nothing to sum up yet">
                 Sales, dividends, interest and rewards show up here by calendar year as you record them.
               </EmptyState>
             </div>

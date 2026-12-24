@@ -683,6 +683,17 @@ export interface MarketMood {
   latest_news_at: string | null;
 }
 
+/** One tracked ticker on the News page's picker: its current rating. */
+export interface MoodName {
+  ticker: string;
+  held: boolean;
+  label: string | null;
+  avg_score: number | null;
+  flipped: boolean;
+  articles_7d: number;
+  latest_news_at: string | null;
+}
+
 /** Cross-universe sentiment gauge (holdings + watchlist; MARKET separate). */
 export interface MoodReport {
   as_of: string;
@@ -697,6 +708,7 @@ export interface MoodReport {
   flips: MoodFlip[];
   market: MarketMood | null;
   history: MoodHistoryPoint[];
+  names: MoodName[];
 }
 
 export interface NewsBrief {
@@ -1425,6 +1437,19 @@ export interface Quote {
   price: number | null;
   currency: string;
   name: string;
+}
+
+/** What a share closed at on a past day, to prefill a trade of that day. */
+export interface PastClose {
+  ticker: string;
+  /** The session the close is from: the one before, for a weekend or holiday. */
+  day: string | null;
+  price: number | null;
+  currency: string;
+  /** Later splits this price is from before of ("10-for-1"), and those the
+   * book already includes, so that the price does too. */
+  before_splits: string[];
+  after_splits: string[];
 }
 
 export interface HistoryPoint {
@@ -2225,6 +2250,9 @@ export interface CalendarFeed {
   /** The SERVER's calendar day: the past/upcoming split point, so the page
    * never disagrees with the feed around midnight. */
   today: string;
+  /** The first and last day the feed covers: whole months at both ends. */
+  start: string;
+  end: string;
   events: CalendarEvent[];
 }
 
@@ -2341,6 +2369,8 @@ export const api = {
   search: (q: string) => request<SymbolMatch[]>(`/api/search?q=${encodeURIComponent(q)}`),
   quote: (ticker: string) =>
     request<Quote>(`/api/portfolio/quote/${encodeURIComponent(ticker)}`),
+  pastClose: (ticker: string, day: string) =>
+    request<PastClose>(`/api/portfolio/close/${encodeURIComponent(ticker)}?day=${day}`),
   dataStatus: () => request<DataStatus>("/api/status"),
   shareCard: (period: SharePeriod) =>
     request<ShareCardData>(`/api/portfolio/share-card?period=${period}`),

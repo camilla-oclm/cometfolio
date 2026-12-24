@@ -14,9 +14,10 @@ def get_calendar(db: Session = Depends(get_db)):
     """The Calendar tab's event feed: earnings (Alpha Vantage cache),
     dividends (Yahoo best-effort, est-flagged), macro release dates (static
     official schedules) and the advisor's own deadlines — reaching
-    past_days back as well as window_days forward. DB + cache reads only —
-    always instant."""
-    return calendar_service.build_calendar(db)
+    past_days back as well as window_days forward, widened to whole months
+    (start, end) for the page's month grid. DB + cache reads only — always
+    instant."""
+    return calendar_service.build_calendar(db, months=True)
 
 
 @router.get("/earnings/{ticker}/{day}")

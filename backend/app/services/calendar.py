@@ -132,7 +132,7 @@ def _call_row(call, judgment, today: date) -> tuple[date, str, str] | None:
     if status == "followed":
         if judgment.act_by > today:
             return None
-        done = "followed ✓" if judgment.followed == "yes" else "followed in part"
+        done = "followed" if judgment.followed == "yes" else "followed in part"
         return judgment.act_by, "followed", done
     if status == "declined" and call.declined_at is not None:
         reason = f" — “{call.declined_reason}”" if call.declined_reason else ""
@@ -192,12 +192,24 @@ def capture_dividends(db: Session, held: set[str]) -> dict[str, dict]:
     return out
 
 
+def whole_months(start: date, end: date) -> tuple[date, date]:
+    """The first day of ``start``'s month and the last of ``end``'s: the page
+    shows months, and one cut off in the middle would read as a quiet one."""
+    return start.replace(day=1), (
+        end.replace(day=1) + timedelta(days=32)
+    ).replace(day=1) - timedelta(days=1)
+
+
 def build_calendar(
-    db: Session, days: int = WINDOW_DAYS, past_days: int = PAST_DAYS
+    db: Session, days: int = WINDOW_DAYS, past_days: int = PAST_DAYS, months: bool = False
 ) -> dict:
+    """The feed from ``past_days`` back to ``days`` ahead; ``months`` widens
+    it to whole calendar months at both ends."""
     today = date.today()
     start = today - timedelta(days=past_days)
     end = today + timedelta(days=days)
+    if months:
+        start, end = whole_months(start, end)
     txs = list(db.scalars(select(Transaction)).all())
     held = {t.upper() for t in engine.open_positions(engine.replay(txs))}
     watched = {t.upper() for t in db.scalars(select(WatchlistItem.ticker))}
@@ -277,7 +289,7 @@ def build_calendar(
             continue
         size = f" {call.size_hint}" if call.size_hint else ""
         level = advice.shown_level(call)  # pounds for a name quoted in pence
-        anchor = f" ⚓ {level:,.2f}" if level is not None else ""
+        anchor = f" at {level:,.2f}" if level is not None else ""
         events.append({
             "date": shown.isoformat(),
             "kind": "advisor",
@@ -301,6 +313,8 @@ def build_calendar(
         # The split point for past/upcoming — the SERVER's calendar day, so
         # the page never disagrees with the feed around midnight UTC.
         "today": today.isoformat(),
+        "start": start.isoformat(),
+        "end": end.isoformat(),
         "events": events,
     }
 

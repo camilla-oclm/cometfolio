@@ -2,6 +2,8 @@ import { researchPath } from "../globalSearch";
 import { FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { InvestorNote, api } from "../api/client";
+import Icon from "./Icons";
+import PhoneFold from "./PhoneFold";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
 import { deleteWithUndo, useVisible } from "../hooks/useDeletes";
 import TickerDatalist from "./TickerDatalist";
@@ -158,7 +160,7 @@ export function NoteRow({
           title="Archive — out of every digest, kept under Earlier"
           onClick={onArchive}
         >
-          ✕
+          <Icon name="close" inline />
         </button>
       )}
       {onUnarchive && (
@@ -256,17 +258,21 @@ export default function InvestorNotesPanel({
   const earlier = all.filter((n) => n.archived_at != null);
 
   return (
-    <div className="panel mt notes-panel">
+    <PhoneFold
+      className="notes-panel"
+      keep="advisor.notes"
+      title="Notes to the adviser"
+      note={notes.data ? open.length || "none" : undefined}
+    >
       <div className="row-split">
-        <h3>🗣️ Advise the adviser</h3>
+        <span className="muted small">
+          Dated notes the next report must acknowledge — adopt as a call, or say why not.
+        </span>
         {!adding && (
           <button type="button" className="ghost" onClick={() => setAdding(true)}>
-            ＋ Add a note
+            Add a note
           </button>
         )}
-      </div>
-      <div className="panel-sub">
-        Dated notes the next report must acknowledge — adopt as a call, or say why not.
       </div>
       {adding && (
       <form className="form-row" style={{ marginTop: 8, alignItems: "flex-end" }} onSubmit={submit}>
@@ -368,6 +374,6 @@ export default function InvestorNotesPanel({
           ))}
         </details>
       )}
-    </div>
+    </PhoneFold>
   );
 }

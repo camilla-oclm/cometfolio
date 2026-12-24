@@ -9,10 +9,17 @@ import "./comfort.css";
 import "./income.css";
 import "./insight.css";
 import "./tax.css";
-import "./phone.css"; // last: the phone layout overrides the rest
+import "./holding.css";
+import "./folds.css";
+import "./news.css";
+import "./calendar.css";
+import "./phone.css"; // the phone layout overrides the rest
+import "./look.css"; // last: the look (font, surfaces, density) over all of it
 import { installTableFade } from "./tableFade";
 import { installTheme } from "./theme";
 
+// Asked for before the first paint: a chart is a canvas and is not redrawn when a font arrives late.
+void document.fonts?.load("semi-condensed 12px 'Archivo Variable'");
 installTheme();
 installTableFade();
 

@@ -1,0 +1,391 @@
+/* The News page (2026-12-24 rework): one line of tickers, a short brief, a
+   plain list of headlines by day, and the mood beside it. */
+
+:is(.news-head, .news-picker, .news-status, .news-cols, .holding-tx) .small {
+  font-size: 12px;
+}
+
+/* A rating as a coloured arrow or word. */
+.tone-arrow {
+  flex: none;
+  width: 14px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--faint);
+}
+
+.tone-text {
+  font-weight: 600;
+}
+
+.tone-arrow.bullish,
+.tone-text.bullish { color: var(--green); }
+.tone-arrow.bearish,
+.tone-text.bearish { color: var(--red); }
+.tone-arrow.neutral,
+.tone-text.neutral { color: var(--muted); }
+
+.news-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.news-head .page-title {
+  margin: 0;
+}
+
+.news-sweep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.news-sweep .linklike {
+  color: var(--muted);
+}
+
+.news-status {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+}
+
+.news-status p {
+  margin: 0 0 8px;
+}
+
+.news-status .bar-track {
+  height: 5px;
+  margin-bottom: 8px;
+}
+
+/* ---------- whose news ---------- */
+
+.news-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.news-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 11px 4px 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.news-chip:hover {
+  background: var(--panel-2);
+  filter: none;
+}
+
+.news-chip.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 650;
+}
+
+.news-other input {
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+/* ---------- the page ---------- */
+
+.news-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+
+.news-side > .panel {
+  margin-top: 0;
+}
+
+.news-main-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.news-main-head h2 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+
+.news-main-head .tone-text {
+  font-size: 13px;
+}
+
+.news-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.news-actions button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.news-note {
+  margin-top: 8px;
+}
+
+/* The brief: a few calm lines at a readable width, no box. */
+.news-brief {
+  max-width: 78ch;
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.news-brief .md > :last-child {
+  margin-bottom: 0;
+}
+
+.news-brief .clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.brief-rest {
+  margin-top: 16px;
+}
+
+.news-brief-foot {
+  margin-top: 6px;
+}
+
+.older-brief {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- headlines ---------- */
+
+.news-day {
+  margin-top: 16px;
+}
+
+.news-day > h3 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.news-row {
+  border-top: 1px solid var(--border-soft);
+}
+
+.news-row > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 0;
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.news-row > summary::-webkit-details-marker {
+  display: none;
+}
+
+.news-headline {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.news-row > summary:hover .news-headline {
+  color: var(--accent-2);
+}
+
+.news-row[open] .news-headline {
+  white-space: normal;
+  font-weight: 600;
+}
+
+.news-source {
+  flex: none;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.news-row-body {
+  max-width: 78ch;
+  padding: 0 0 12px 22px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.news-row-body > p {
+  margin: 0 0 6px;
+}
+
+.news-row-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
+.news-row-foot .remove {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.news-row-foot .remove:hover {
+  color: var(--red);
+}
+
+.news-more {
+  margin-top: 12px;
+}
+
+/* ---------- the mood ---------- */
+
+.mood-bar {
+  display: flex;
+  height: 6px;
+  margin: 10px 0 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--panel-2);
+}
+
+.mood-facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.mood-facts dt {
+  color: var(--muted);
+}
+
+.mood-facts dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mood-flips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+@media (max-width: 1100px) {
+  .news-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .news-cols {
+    gap: 12px;
+  }
+
+  /* The mood is one closed row on a phone: before the headlines, not after. */
+  .news-side {
+    order: -1;
+  }
+
+  /* The top bar names the page. */
+  .news-head {
+    justify-content: flex-end;
+    margin-bottom: 8px;
+  }
+
+  .news-sweep {
+    flex: 1;
+    justify-content: space-between;
+    padding-left: 4px;
+  }
+
+  /* One line that scrolls, however many tickers there are. */
+  .news-picker {
+    flex-wrap: nowrap;
+    margin: 0 -10px 10px;
+    padding: 0 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .news-picker > * {
+    flex: none;
+  }
+
+  .news-actions {
+    flex-basis: 100%;
+    margin: 6px 0 0;
+  }
+
+  /* Two lines per headline, the source under it, and no fold arrow: the
+     rating arrow is the row's mark. */
+  .news-row > summary {
+    flex-wrap: wrap;
+    align-items: baseline !important;
+    gap: 0 6px !important;
+    padding: 8px 0;
+  }
+
+  .news-row > summary::before {
+    display: none;
+  }
+
+  .news-headline {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    flex-basis: calc(100% - 20px);
+  }
+
+  .news-row[open] .news-headline {
+    display: block;
+  }
+
+  .news-source {
+    margin-left: 20px;
+  }
+
+  .news-row-body {
+    padding-left: 20px;
+  }
+}

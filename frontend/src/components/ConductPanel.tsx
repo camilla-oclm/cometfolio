@@ -46,7 +46,8 @@ export default function ConductPanel() {
   return (
     <PhoneFold
       className="conduct-panel"
-      title="📏 Conduct"
+      keep="portfolio.conduct"
+      title="Conduct"
       note={
         data && (
           <span style={{ color: flagged ? "var(--amber)" : "var(--green)" }}>

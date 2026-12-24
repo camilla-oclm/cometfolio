@@ -1,17 +1,23 @@
 import { ReactNode, useId, useState } from "react";
+import { browserStorage } from "../columnChoice";
+import { readFold, saveFold } from "../foldMemory";
 import usePhone from "../hooks/usePhone";
 
-/** A panel that folds on a phone and is a plain panel on a desktop. Once
+/** A panel that folds behind its own heading. On a phone always; on a desktop
+ * only with `keep`, a name under which this browser remembers whether the
+ * reader left it open (without it the desktop shows a plain panel). Once
  * opened the body stays mounted, so a half-typed form survives a fold and a
  * rotation; before that nothing is drawn (a chart cannot size itself in a
- * hidden box). `note` is a short state beside the title, phone only ("On",
- * "10 a month"); `aside` is what a desktop shows at the right of the heading
- * and a phone at the top of the body; `open` starts it unfolded. */
+ * hidden box). `note` is a short state beside the title, shown while it can
+ * fold ("On", "10 a month"); `aside` is what a plain panel shows at the right
+ * of the heading and a folding one at the top of the body; `open` starts it
+ * unfolded until the reader has said otherwise. */
 export default function PhoneFold({
   title,
   note,
   aside,
   open = false,
+  keep,
   className = "",
   children,
 }: {
@@ -19,27 +25,36 @@ export default function PhoneFold({
   note?: ReactNode;
   aside?: ReactNode;
   open?: boolean;
+  keep?: string;
   className?: string;
   children: ReactNode;
 }) {
   const phone = usePhone();
+  const folds = phone || keep !== undefined;
   const id = useId();
   // null = not touched yet: `open` decides, also when it changes once the
   // data has arrived.
-  const [picked, setPicked] = useState<boolean | null>(null);
-  const shown = !phone || (picked ?? open);
+  const [picked, setPicked] = useState<boolean | null>(() =>
+    keep === undefined ? null : readFold(browserStorage(), keep),
+  );
+  const shown = !folds || (picked ?? open);
   const [seen, setSeen] = useState(shown);
   if (shown && !seen) setSeen(true);
 
+  const toggle = () => {
+    setPicked(!shown);
+    if (keep !== undefined) saveFold(browserStorage(), keep, !shown);
+  };
+
   const heading = (
     <h3>
-      {phone ? (
+      {folds ? (
         <button
           type="button"
           className="phone-fold-btn"
           aria-expanded={shown}
           aria-controls={id}
-          onClick={() => setPicked(!shown)}
+          onClick={toggle}
         >
           <span className="phone-fold-title">{title}</span>
           {note != null && <span className="phone-fold-note">{note}</span>}
@@ -50,8 +65,8 @@ export default function PhoneFold({
     </h3>
   );
   return (
-    <div className={`panel mt phone-fold ${className}`.trim()}>
-      {aside && !phone ? (
+    <div className={`panel mt phone-fold${folds ? " folds" : ""} ${className}`.trim()}>
+      {aside && !folds ? (
         <div className="row-split">
           {heading}
           {aside}
@@ -59,8 +74,8 @@ export default function PhoneFold({
       ) : (
         heading
       )}
-      <div id={id} hidden={!shown}>
-        {phone && aside && <div className="phone-fold-aside">{aside}</div>}
+      <div id={id} className="phone-fold-body" hidden={!shown}>
+        {folds && aside && <div className="phone-fold-aside">{aside}</div>}
         {(shown || seen) && children}
       </div>
     </div>

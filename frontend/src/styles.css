@@ -1,10 +1,11 @@
-/* Visual system with two themes (2026-07-29 revamp; light theme added in
-   stage 13). Everything hangs off the tokens below: surfaces are a
-   four-step ladder (bg -> panel -> panel-2 -> raised) with a matching
-   two-step border hierarchy, the indigo accent family carries every
-   interactive state, and digits are tabular everywhere: this is a finance
-   app, columns of numbers must not wobble. Class names are stable; pages
-   style themselves with these primitives.
+/* Visual system with two themes: the Desk look (2026-12-24), a modern trading
+   desk. Everything hangs off the tokens below: truly neutral surfaces in four
+   close steps (bg -> panel -> panel-2 -> raised), hairline borders, almost
+   square corners, one ice-blue accent for the active state, focus and your
+   own line, and green and red for gain and loss. Digits are tabular
+   everywhere: columns of numbers must not wobble. This file holds the tokens
+   and the base rules, folds.css the compact structure, phone.css the phone
+   layout, and look.css, loaded last, the look itself.
 
    Dark is the base (:root). The light set is the :root[data-theme="light"]
    block right after it: the same names, other values. theme.ts (and the
@@ -14,89 +15,89 @@
    test in theme.test.ts keeps every text/background pair above WCAG AA. */
 
 :root {
-  /* surfaces — deep slate with an indigo bias, four deliberate steps */
-  --bg: #0b0e16;
-  --panel: #141927;
-  --panel-2: #1b2133;
-  --raised: #222a40;
-  /* borders — soft for structure, strong for interactive edges */
-  --border: #262e42;
-  --border-strong: #526591;
-  --border-soft: rgba(148, 163, 200, 0.09);
-  /* ink — three levels */
-  --text: #e9edf6;
-  --muted: #97a0b5;
-  --faint: #7e889f;
-  /* accent family (indigo, refined) */
-  --accent: #6366f1;
-  --accent-2: #828df8;
-  --accent-soft: rgba(99, 102, 241, 0.16);
-  --accent-glow: rgba(99, 102, 241, 0.35);
-  /* semantics */
-  --green: #34c98b;
-  --green-soft: rgba(52, 201, 139, 0.14);
-  --red: #ef6a62;
-  --red-soft: rgba(239, 106, 98, 0.14);
-  --amber: #e0a63f;
-  --amber-soft: rgba(224, 166, 63, 0.14);
+  /* surfaces: truly neutral, four close steps (Desk look) */
+  --bg: #0a0a0a;
+  --panel: #131313;
+  --panel-2: #1a1a1a;
+  --raised: #232323;
+  /* borders: hairlines for structure, strong for the edge of an input */
+  --border: #2b2b2b;
+  --border-strong: #6a6a6a;
+  --border-soft: rgba(255, 255, 255, 0.07);
+  --border-btn: #404040;
+  /* ink, three levels */
+  --text: #ededed;
+  --muted: #a3a3a3;
+  --faint: #888888;
+  /* the one accent: the ice blue of a comet's ion tail */
+  --accent: #2fb4de;
+  --accent-2: #63c9ea;
+  --accent-soft: rgba(47, 180, 222, 0.13);
+  --accent-glow: rgba(47, 180, 222, 0.32);
+  /* gain, loss, warning */
+  --green: #3dbb7d;
+  --green-soft: rgba(61, 187, 125, 0.13);
+  --red: #f0665f;
+  --red-soft: rgba(240, 102, 95, 0.13);
+  --amber: #d9a441;
+  --amber-soft: rgba(217, 164, 65, 0.12);
   /* geometry & motion */
-  --r-sm: 8px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset,
-    0 8px 24px rgba(0, 0, 0, 0.28);
-  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.5);
-  --ease: 0.16s ease;
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 3px;
+  --shadow-panel: none;
+  --shadow-pop: 0 10px 28px rgba(0, 0, 0, 0.6);
+  --ease: 0.12s ease;
   color-scheme: dark;
-  /* page backdrop and the soft highlights on panels */
-  --bg-glow-a: rgba(99, 102, 241, 0.08);
-  --bg-glow-b: rgba(34, 211, 238, 0.05);
-  --hl-sidebar: rgba(255, 255, 255, 0.015);
-  --hl-panel: rgba(255, 255, 255, 0.018);
-  --row-hover: rgba(255, 255, 255, 0.018);
+  /* page backdrop and the highlights on panels: flat */
+  --bg-glow-a: transparent;
+  --bg-glow-b: transparent;
+  --hl-sidebar: transparent;
+  --hl-panel: transparent;
+  --row-hover: rgba(255, 255, 255, 0.035);
   /* buttons, brand, focus */
-  --btn-a: #6265f1;
-  --btn-b: #7c5cf0;
-  --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 3px rgba(0, 0, 0, 0.35);
-  --on-accent: #fff;
-  --badge-red: #e72418;
-  --brand-a: #c98bff;
-  --brand-b: #ff7eb3;
-  --focus-glow: rgba(99, 102, 241, 0.18);
-  /* notice borders, glass bars, scrims */
-  --amber-line: rgba(224, 166, 63, 0.4);
-  --red-line: rgba(239, 106, 98, 0.4);
-  --glass-top: rgba(20, 25, 39, 0.86);
-  --glass-bar: rgba(20, 25, 39, 0.92);
-  --scrim-drawer: rgba(4, 6, 12, 0.6);
-  --scrim-search: rgba(0, 0, 0, 0.5);
-  --scrim-modal: rgba(5, 8, 14, 0.7);
-  /* calendar kinds */
-  --cal-macro: #2bc0b8;
-  --cal-macro-ink: #2bc0b8;
-  --cal-macro-soft: rgba(43, 192, 184, 0.12);
-  --cal-advisor: #f36d6d;
-  --cal-advisor-ink: #f36d6d;
-  --cal-advisor-soft: rgba(243, 109, 109, 0.12);
-  --cal-advisor-wash: rgba(243, 109, 109, 0.1);
+  --btn-a: #2fb4de;
+  --btn-b: #2fb4de;
+  --btn-shadow: none;
+  --on-accent: #06141a;
+  --badge-red: #f0665f;
+  --brand-a: #63c9ea;
+  --brand-b: #63c9ea;
+  --focus-glow: rgba(47, 180, 222, 0.22);
+  /* notice borders, bars, scrims */
+  --amber-line: rgba(217, 164, 65, 0.42);
+  --red-line: rgba(240, 102, 95, 0.42);
+  --glass-top: #131313;
+  --glass-bar: #131313;
+  --scrim-drawer: rgba(0, 0, 0, 0.66);
+  --scrim-search: rgba(0, 0, 0, 0.6);
+  --scrim-modal: rgba(0, 0, 0, 0.7);
+  /* calendar kinds (earnings use the accent, dividends the green) */
+  --cal-macro: #969696;
+  --cal-macro-ink: #b4b4b4;
+  --cal-macro-soft: rgba(255, 255, 255, 0.07);
+  --cal-advisor: #d9a441;
+  --cal-advisor-ink: #dfae50;
+  --cal-advisor-soft: rgba(217, 164, 65, 0.13);
+  --cal-advisor-wash: rgba(217, 164, 65, 0.07);
   /* job status colours (One Button, News) */
-  --st-run: #4085f6;
-  --st-ok: #16a34a;
-  --st-warn: #f59e0b;
-  --st-err: #f04e4e;
-  --st-ai: #986ef7;
+  --st-run: #63c9ea;
+  --st-ok: #c8c8c8;
+  --st-warn: #d9a441;
+  --st-err: #f0665f;
+  --st-ai: #63c9ea;
   /* canvas charts (read by chartTheme.ts) */
-  --chart-accent: #6366f1;
-  --chart-accent-2: #818cf8;
-  --chart-accent-area: rgba(99, 102, 241, 0.12);
-  --chart-up-soft: rgba(52, 201, 139, 0.5);
-  --chart-down-soft: rgba(239, 106, 98, 0.5);
-  --chart-warm: #c98500;
-  --chart-line: #2f3852;
-  --chart-grid: #232b3f;
-  --chart-faint: #4a5470;
-  --chart-risk-area: rgba(229, 83, 75, 0.18);
-  --chart-ref-green: #16a34a;
+  --chart-accent: #2fb4de;
+  --chart-accent-2: #7fd3ee;
+  --chart-accent-area: rgba(47, 180, 222, 0.07);
+  --chart-up-soft: rgba(61, 187, 125, 0.5);
+  --chart-down-soft: rgba(240, 102, 95, 0.5);
+  --chart-warm: #b3935c;
+  --chart-line: #3a3a3a;
+  --chart-grid: #222222;
+  --chart-faint: #5c5c5c;
+  --chart-risk-area: rgba(240, 102, 95, 0.16);
+  --chart-ref-green: #c4c4c4;
   --cat-1: #3987e5;
   --cat-2: #d95926;
   --cat-3: #199e70;
@@ -119,70 +120,72 @@
    (4.5:1 text, 3:1 for graphics and input borders). */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f5fa;
+  --bg: #ececec;
   --panel: #ffffff;
-  --panel-2: #f7f9fc;
-  --raised: #eceff7;
-  --border: #dfe4ef;
-  --border-strong: #7e89a2;
-  --border-soft: rgba(40, 55, 90, 0.09);
-  --text: #151a2a;
-  --muted: #55607a;
-  --faint: #626c85;
-  --accent: #4f46e5;
-  --accent-2: #4338ca;
-  --accent-soft: rgba(79, 70, 229, 0.1);
-  --accent-glow: rgba(79, 70, 229, 0.28);
-  --green: #0b7a4f;
-  --green-soft: rgba(11, 122, 79, 0.1);
-  --red: #c42b2b;
-  --badge-red: #c42b2b;
-  --red-soft: rgba(196, 43, 43, 0.09);
+  --panel-2: #f6f6f6;
+  --raised: #eaeaea;
+  --border: #d4d4d4;
+  --border-strong: #7f7f7f;
+  --border-soft: rgba(0, 0, 0, 0.09);
+  --border-btn: #b8b8b8;
+  --text: #141414;
+  --muted: #565656;
+  --faint: #676767;
+  --accent: #007aa3;
+  --accent-2: #00658a;
+  --accent-soft: rgba(0, 122, 163, 0.1);
+  --accent-glow: rgba(0, 122, 163, 0.25);
+  --green: #0a7a48;
+  --green-soft: rgba(10, 122, 72, 0.1);
+  --red: #c22b2b;
+  --badge-red: #c22b2b;
+  --red-soft: rgba(194, 43, 43, 0.09);
   --amber: #8a5a00;
-  --amber-soft: rgba(180, 120, 0, 0.13);
-  --shadow-panel: 0 1px 2px rgba(20, 30, 60, 0.06), 0 4px 14px rgba(20, 30, 60, 0.06);
-  --shadow-pop: 0 12px 40px rgba(20, 30, 60, 0.22);
-  --bg-glow-a: rgba(79, 70, 229, 0.06);
-  --bg-glow-b: rgba(34, 211, 238, 0.06);
+  --amber-soft: rgba(180, 120, 0, 0.12);
+  --shadow-panel: none;
+  --shadow-pop: 0 10px 28px rgba(0, 0, 0, 0.2);
+  --bg-glow-a: transparent;
+  --bg-glow-b: transparent;
   --hl-sidebar: transparent;
   --hl-panel: transparent;
-  --row-hover: rgba(60, 80, 140, 0.05);
-  --btn-a: #4f46e5;
-  --btn-b: #5b3fd6;
-  --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 3px rgba(40, 40, 120, 0.3);
-  --brand-a: #7c3aed;
-  --brand-b: #be185d;
-  --focus-glow: rgba(79, 70, 229, 0.2);
+  --row-hover: rgba(0, 0, 0, 0.035);
+  --btn-a: #006c90;
+  --btn-b: #006c90;
+  --btn-shadow: none;
+  --on-accent: #ffffff;
+  --brand-a: #00658a;
+  --brand-b: #00658a;
+  --focus-glow: rgba(0, 122, 163, 0.2);
   --amber-line: rgba(138, 90, 0, 0.45);
-  --red-line: rgba(196, 43, 43, 0.4);
-  --glass-top: rgba(255, 255, 255, 0.86);
-  --glass-bar: rgba(255, 255, 255, 0.92);
-  --scrim-drawer: rgba(20, 28, 50, 0.35);
-  --scrim-search: rgba(20, 28, 50, 0.3);
-  --scrim-modal: rgba(20, 28, 50, 0.45);
-  --cal-macro: #0f9e96;
-  --cal-macro-ink: #0b756f;
-  --cal-macro-soft: rgba(15, 158, 150, 0.12);
-  --cal-advisor: #d03a3a;
-  --cal-advisor-ink: #b52a2a;
-  --cal-advisor-soft: rgba(208, 58, 58, 0.1);
-  --cal-advisor-wash: rgba(208, 58, 58, 0.07);
-  --st-run: #1d4ed8;
-  --st-ok: #15803d;
-  --st-warn: #92600a;
-  --st-err: #c42b2b;
-  --st-ai: #6d28d9;
-  --chart-accent: #4f46e5;
-  --chart-accent-2: #6d74e8;
-  --chart-accent-area: rgba(79, 70, 229, 0.1);
-  --chart-up-soft: rgba(11, 122, 79, 0.45);
-  --chart-down-soft: rgba(196, 43, 43, 0.45);
-  --chart-warm: #a86f00;
-  --chart-line: #c3cadb;
-  --chart-grid: #e6eaf3;
-  --chart-faint: #8f9ab2;
-  --chart-risk-area: rgba(196, 43, 43, 0.14);
-  --chart-ref-green: #15803d;
+  --red-line: rgba(194, 43, 43, 0.4);
+  --glass-top: #ffffff;
+  --glass-bar: #ffffff;
+  --scrim-drawer: rgba(0, 0, 0, 0.4);
+  --scrim-search: rgba(0, 0, 0, 0.35);
+  --scrim-modal: rgba(0, 0, 0, 0.45);
+  --cal-macro: #7a7a7a;
+  --cal-macro-ink: #555555;
+  --cal-macro-soft: rgba(0, 0, 0, 0.06);
+  --cal-advisor: #a86f00;
+  --cal-advisor-ink: #805300;
+  --cal-advisor-soft: rgba(180, 120, 0, 0.13);
+  --cal-advisor-wash: rgba(180, 120, 0, 0.07);
+  --st-run: #00658a;
+  --st-ok: #404040;
+  --st-warn: #8a5a00;
+  --st-err: #c22b2b;
+  --st-ai: #00658a;
+  --chart-accent: #007aa3;
+  --chart-accent-2: #2a93b8;
+  --chart-accent-area: rgba(0, 122, 163, 0.07);
+  --chart-up-soft: rgba(10, 122, 72, 0.45);
+  --chart-down-soft: rgba(194, 43, 43, 0.45);
+  --chart-warm: #98763a;
+  --chart-line: #bdbdbd;
+  --chart-grid: #ebebeb;
+  --chart-faint: #9a9a9a;
+  --chart-risk-area: rgba(194, 43, 43, 0.12);
+  --chart-ref-green: #4d4d4d;
   --cat-1: #2f78d6;
   --cat-2: #cc4c1a;
   --cat-3: #168a60;
@@ -271,6 +274,13 @@ a:hover {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* An icon inside a line of text or a button (Icons.tsx, inline). */
+.ic {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
 }
 
 /* ---------- layout ---------- */
@@ -438,7 +448,7 @@ a:hover {
 }
 
 /* A panel's one-line subtitle under its h3 (2026-09-09 review F1/F3: one
-   heading system, one short line, the paragraph behind ⓘ). */
+   heading system, one short line, the paragraph behind info icon). */
 .panel-sub {
   font-size: 12px;
   color: var(--muted);
@@ -461,37 +471,6 @@ a:hover {
 
 .section-title:first-of-type {
   margin-top: 4px;
-}
-
-/* News article cards (review F19). */
-.article-card .article-title {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--text);
-  min-width: 0;
-}
-
-.article-card .article-title:hover {
-  color: var(--accent-2);
-}
-
-/* The brief's bottom line leads; the rest folds (review F18). */
-.brief-bottom {
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
-  border-radius: 6px;
-}
-
-.brief-bottom .brief-bottom-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-2);
-  margin-bottom: 4px;
 }
 
 .fold.small > summary {
@@ -534,7 +513,7 @@ a:hover {
   margin-left: 6px;
 }
 
-/* The ⓘ toggle that replaced the explanatory paragraphs (review F1). */
+/* The info icon toggle that replaced the explanatory paragraphs (review F1). */
 .hint {
   margin: 6px 0 8px;
 }
@@ -723,6 +702,27 @@ textarea {
   font-size: 13px;
   outline: none;
   transition: border-color var(--ease), box-shadow var(--ease);
+}
+
+/* A date field is as tall as the fields beside it: the browser draws it in a
+   wider, taller font of its own, with an icon that is taller still. */
+input[type="date"],
+input[type="month"] {
+  font-family: inherit;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+/* The same for a dropdown, whose line is a touch taller than an input's. */
+select {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+input::-webkit-datetime-edit,
+input::-webkit-calendar-picker-indicator {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 input:focus,
@@ -948,7 +948,7 @@ button.danger:hover {
   margin: 8px 0 6px;
 }
 
-/* The inline "+ ticker" field among the chips, and the ✎ edit row: plain
+/* The inline "+ ticker" field among the chips, and the edit edit row: plain
  * flex rows, not .form-row, so a phone doesn't stretch every field to a
  * full line of its own. */
 .theme-add {
@@ -1091,6 +1091,18 @@ td .theme-picker select {
   background: var(--amber-soft);
 }
 
+/* A small word that says where a row comes from ("call", "target"). */
+.mark {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
 .signal-list {
   display: flex;
   flex-direction: column;
@@ -1112,12 +1124,6 @@ td .theme-picker select {
   text-align: center;
   color: var(--muted);
   padding: 48px 16px;
-}
-
-.empty-state .big {
-  font-size: 34px;
-  margin-bottom: 10px;
-  opacity: 0.9;
 }
 
 .error-note {
@@ -1215,6 +1221,15 @@ button.row-expander {
   align-items: baseline;
   padding: 3px 0;
 }
+
+.check-mark {
+  width: 14px;
+  text-align: center;
+  color: var(--faint);
+}
+
+.check-mark.yes { color: var(--green); }
+.check-mark.no { color: var(--red); }
 
 .score-ring {
   font-size: 34px;
@@ -1832,7 +1847,7 @@ body.no-scroll {
   }
 }
 
-/* ---------- Calendar tab (agenda) ---------- */
+/* ---------- Calendar tab: the filters and the event rows (the month grid is in calendar.css) ---------- */
 .cal-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1867,57 +1882,6 @@ body.no-scroll {
 .cal-dot.macro { background: var(--cal-macro); }
 .cal-dot.advisor { background: var(--cal-advisor); }
 
-.cal-panel { padding-top: 8px; }
-.cal-month {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 14px 0 8px;
-  font-size: 11px;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--muted);
-  opacity: 0.75;
-}
-.cal-month::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-.cal-day {
-  display: flex;
-  gap: 12px;
-  padding: 6px 0;
-}
-.cal-rail {
-  flex: 0 0 44px;
-  text-align: center;
-  padding-top: 6px;
-  border-radius: 10px;
-}
-.cal-rail .dow {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--muted);
-  opacity: 0.7;
-}
-.cal-rail .num {
-  font-size: 19px;
-  font-weight: 600;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.cal-day.today .cal-rail {
-  background: var(--accent-soft);
-  padding-bottom: 5px;
-}
-.cal-day.today .cal-rail .dow,
-.cal-day.today .cal-rail .num {
-  color: var(--accent-2);
-  opacity: 1;
-}
 .cal-events {
   flex: 1;
   min-width: 0;
@@ -1965,6 +1929,9 @@ body.no-scroll {
 }
 .cal-ev.advisor .cal-tag { background: var(--cal-advisor-soft); color: var(--cal-advisor-ink); }
 .cal-held {
+  display: inline-block;
+  margin-left: 6px;
+  white-space: nowrap;
   font-size: 9.5px;
   font-family: var(--mono, ui-monospace, monospace);
   color: var(--muted);
@@ -1973,47 +1940,6 @@ body.no-scroll {
   padding: 1px 4px;
   vertical-align: 1px;
 }
-.cal-gap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  opacity: 0.6;
-  font-size: 11px;
-  margin: 4px 0 4px 56px;
-}
-.cal-gap::before,
-.cal-gap::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-/* History: the collapsed "Earlier" line and the dimmed past days. */
-.cal-past-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  background: none;
-  border: none;
-  box-shadow: none;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 0 2px;
-  cursor: pointer;
-}
-.cal-past-toggle:hover { filter: none; color: var(--text); }
-.cal-past-toggle:active { transform: none; }
-.cal-past-toggle::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-.cal-day.past .cal-rail .dow,
-.cal-day.past .cal-rail .num { opacity: 0.55; }
 /* A past earnings print opens into the call-summary card. */
 .cal-ev.tap { cursor: pointer; }
 .cal-ev.tap:hover { border-color: var(--border-strong); }
@@ -2499,17 +2425,6 @@ body.no-scroll {
 @media (max-width: 800px) {
   .today-status {
     white-space: normal;
-  }
-
-  /* The report opens on its bottom line on a phone (review F24); the rest
-     unfolds on "Read the full report". */
-  .report-rest:not(.open) {
-    display: none;
-  }
-
-  .report-toggle {
-    margin-top: 8px;
-    font-size: 13px;
   }
 
   /* Calendar rows wrap instead of truncating where it matters ("MRK exit

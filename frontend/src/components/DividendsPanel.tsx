@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 
 import { DividendSuggestion, DividendSuggestions, api } from "../api/client";
-import { fmtMoney, todayLocalISO } from "../format";
+import { fmtDay, fmtMoney, todayLocalISO } from "../format";
 import { foldRows, suggestionKey, suggestionMath, waitingLine } from "../income";
 import { ErrorNote, Field, Fold, Hint } from "./ui";
 
@@ -23,7 +23,7 @@ export default function DividendsToConfirm({
   if (!data || (data.suggestions.length === 0 && data.waiting.length === 0)) return null;
 
   const rows = data.suggestions;
-  const { shown, hidden } = foldRows(rows, showAll);
+  const { shown, hidden } = foldRows(rows, showAll, 3);
 
   async function dismiss(items: DividendSuggestion[]) {
     setError(null);
@@ -41,7 +41,17 @@ export default function DividendsToConfirm({
   return (
     <div className="panel mt dividends-panel">
       <div className="row-split">
+        <div>
         <h3>Dividends to confirm{rows.length > 0 ? ` (${rows.length})` : ""}</h3>
+        <Hint>
+          Once a day the app reads each holding&apos;s dividend history from Yahoo. For every
+          ex-date since you bought, shares held the day before × the amount per share is a
+          suggestion. It is skipped when a dividend you recorded matches it (dated up to 95 days
+          after the ex-date, at 45% to 115% of the amount, so payments net of tax count). Confirm
+          records it as a DIVIDEND transaction; change the amount to what you received after tax
+          and the date to the payment day. Dismiss hides it for good (it stays under Dismissed).
+        </Hint>
+        </div>
         {rows.length > 1 && (
           <button
             type="button"
@@ -56,14 +66,6 @@ export default function DividendsToConfirm({
           </button>
         )}
       </div>
-      <Hint>
-        Once a day the app reads each holding&apos;s dividend history from Yahoo. For every
-        ex-date since you bought, shares held the day before × the amount per share is a
-        suggestion. It is skipped when a dividend you recorded matches it (dated up to 95 days
-        after the ex-date, at 45% to 115% of the amount, so payments net of tax count). Confirm
-        records it as a DIVIDEND transaction; change the amount to what you received after tax
-        and the date to the payment day. Dismiss hides it for good (it stays under Dismissed).
-      </Hint>
       {error && <ErrorNote message={error} />}
       {rows.length > 0 && (
         <div className="div-list">
@@ -74,15 +76,15 @@ export default function DividendsToConfirm({
                 <div className="div-row">
                   <div className="div-what">
                     <strong>{s.ticker}</strong>{" "}
-                    <span className="muted">ex-date {s.ex_date}</span>
-                    <div className="muted small">
-                      {suggestionMath(s)} {s.currency} per share
-                    </div>
+                    <span className="muted small">
+                      ex-date {fmtDay(s.ex_date)} · {suggestionMath(s)} {s.currency} per share
+                    </span>
                   </div>
                   <div className="div-amount">{fmtMoney(s.amount, s.currency)}</div>
                   <div className="div-actions">
                     <button
                       type="button"
+                      className={"ghost" + (openKey === key ? " active" : "")}
                       onClick={() => setOpenKey(openKey === key ? null : key)}
                       aria-expanded={openKey === key}
                     >

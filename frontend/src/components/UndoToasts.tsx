@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Icon from "./Icons";
 import { useLocation } from "react-router";
 import { useDeleteView } from "../hooks/useDeletes";
 import { deletes, toastText } from "../pendingDeletes";
@@ -68,7 +69,7 @@ export default function UndoToasts() {
               aria-label="Dismiss"
               onClick={() => deletes.dismissNotice(n.key)}
             >
-              ✕
+              <Icon name="close" inline />
             </button>
           </div>
         ))}

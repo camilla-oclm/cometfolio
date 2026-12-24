@@ -13,26 +13,29 @@
  */
 import { Ref, useEffect, useRef, useState } from "react";
 import { api, ShareCardData, SharePercent, SharePeriod } from "../api/client";
+import Icon from "./Icons";
 import { currencySymbol } from "../format";
 import { ErrorNote, Spinner } from "./ui";
 
 const W = 360;
 const H = 450;
-const INK = "#e9edf6";
-const MUTED = "#97a0b5";
-const FAINT = "#667089";
-const LIST_INK = "#c6cddd";
-const GREEN = "#34c98b";
-const RED = "#ef6a62";
-const AMBER = "#e0a63f";
-const BG = "#0b0e16";
-const CHIP_BORDER = "#34405c";
-const GRID = "#232b3f";
+const INK = "#ededed";
+const MUTED = "#a3a3a3";
+const FAINT = "#888888";
+const LIST_INK = "#c8c8c8";
+const GREEN = "#3dbb7d";
+const RED = "#f0665f";
+const AMBER = "#d9a441";
+const BG = "#0d0d0d";
+const CHIP_BORDER = "#404040";
+const GRID = "#2b2b2b";
+const YOU = "#2fb4de"; // your own line and bars
+const BENCH = "#b3935c";
 // The card is an image people share: it keeps its own fixed (dark) colours in
 // both app themes, and an exported PNG cannot read CSS variables anyway, so
 // these are the dark chart values written out, not tokens.
 const CATEGORICAL = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9", "#e66767"];
-const FAINT_LINE = "#4a5470";
+const FAINT_LINE = "#5c5c5c";
 const FONT = "system-ui, 'Segoe UI', Roboto, Arial, sans-serif";
 
 const pct1 = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
@@ -115,14 +118,14 @@ function Spark({ data, x, y, w, h }: { data: SharePercent; x: number; y: number;
   return (
     <g>
       <line x1={x} y1={py(100)} x2={endX} y2={py(100)} stroke={GRID} strokeDasharray="3 4" />
-      <path d={`${path(you)} L ${endX} ${y + h - 2} L ${x} ${y + h - 2} Z`} fill="rgba(99,102,241,0.12)" />
+      <path d={`${path(you)} L ${endX} ${y + h - 2} L ${x} ${y + h - 2} Z`} fill="rgba(47,180,222,0.09)" />
       {bench.length > 0 && (
-        <path d={path(bench)} fill="none" stroke="#c98500" strokeWidth={1.6} opacity={0.85} strokeLinejoin="round" />
+        <path d={path(bench)} fill="none" stroke={BENCH} strokeWidth={1.6} opacity={0.85} strokeLinejoin="round" />
       )}
-      <path d={path(you)} fill="none" stroke="#818cf8" strokeWidth={2} strokeLinejoin="round" />
-      <circle cx={endX} cy={youEndY} r={3} fill="#818cf8" stroke={BG} strokeWidth={1.5} />
+      <path d={path(you)} fill="none" stroke={YOU} strokeWidth={2} strokeLinejoin="round" />
+      <circle cx={endX} cy={youEndY} r={3} fill={YOU} stroke={BG} strokeWidth={1.5} />
       {benchEndY != null && (
-        <circle cx={endX} cy={benchEndY} r={2.5} fill="#c98500" stroke={BG} strokeWidth={1.5} />
+        <circle cx={endX} cy={benchEndY} r={2.5} fill={BENCH} stroke={BG} strokeWidth={1.5} />
       )}
       <text x={endX + 6} y={youEndY + 3} fontSize={9.5} fontWeight={600} fill={INK} fontFamily={FONT}>
         You
@@ -145,8 +148,8 @@ function Spark({ data, x, y, w, h }: { data: SharePercent; x: number; y: number;
 
 function SectionLabel({ x, y, children }: { x: number; y: number; children: string }) {
   return (
-    <text x={x} y={y} fontSize={9.5} fontWeight={700} letterSpacing={0.9} fill={FAINT} fontFamily={FONT}>
-      {children.toUpperCase()}
+    <text x={x} y={y} fontSize={10.5} fontWeight={600} fill={MUTED} fontFamily={FONT}>
+      {children}
     </text>
   );
 }
@@ -182,7 +185,7 @@ function Donut({
         const ly = y + 14 + row * 18;
         return (
           <g key={s.name}>
-            <rect x={lx} y={ly - 7} width={8} height={8} rx={3} fill={s.color} />
+            <rect x={lx} y={ly - 7} width={8} height={8} rx={1} fill={s.color} />
             <text x={lx + 13} y={ly} fontSize={10} fill={LIST_INK} fontFamily={FONT}>
               {s.name.length > 11 ? s.name.slice(0, 10) + "…" : s.name}
             </text>
@@ -200,8 +203,8 @@ function Donut({
  * baseline. Replaces the sector-contribution strip: contributions
  * collapse into one giant bar plus unreadable slivers whenever a single
  * sector dominates the book, while calendar slices stay comparable by
- * construction. Series identity keeps the sparkline's hues (You indigo,
- * benchmark amber); sign is carried by direction, not color. */
+ * construction. Series identity keeps the sparkline's hues (You blue,
+ * benchmark sand); sign is carried by direction, not color. */
 function BucketBars({ data, x, y, w, h }: { data: SharePercent; x: number; y: number; w: number; h: number }) {
   const rows = data.buckets ?? [];
   if (rows.length < 2) return null;
@@ -228,7 +231,7 @@ function BucketBars({ data, x, y, w, h }: { data: SharePercent; x: number; y: nu
         const benchH = b.bench_pct != null ? Math.max(Math.abs(b.bench_pct) * scale, 1) : 0;
         return (
           <g key={i}>
-            <rect x={youX} y={youY} width={barW} height={youH} rx={1.5} fill="#818cf8" />
+            <rect x={youX} y={youY} width={barW} height={youH} rx={1.5} fill={YOU} />
             {b.bench_pct != null && (
               <rect
                 x={cx + 1}
@@ -236,7 +239,7 @@ function BucketBars({ data, x, y, w, h }: { data: SharePercent; x: number; y: nu
                 width={barW}
                 height={benchH}
                 rx={1.5}
-                fill="#c98500"
+                fill={BENCH}
                 opacity={0.85}
               />
             )}
@@ -267,8 +270,8 @@ function BucketBars({ data, x, y, w, h }: { data: SharePercent; x: number; y: nu
 function EuroStat({ x, y, label, value, up }: { x: number; y: number; label: string; value: string; up?: boolean }) {
   return (
     <g>
-      <text x={x} y={y} fontSize={8.5} fontWeight={700} letterSpacing={0.7} fill={FAINT} fontFamily={FONT}>
-        {label.toUpperCase()}
+      <text x={x} y={y} fontSize={9.5} fill={FAINT} fontFamily={FONT}>
+        {label}
       </text>
       <text x={x} y={y + 13} fontSize={11.5} fontWeight={600} fill={up ? GREEN : LIST_INK} fontFamily={FONT}>
         {value}
@@ -277,19 +280,20 @@ function EuroStat({ x, y, label, value, up }: { x: number; y: number; label: str
   );
 }
 
-function Logo({ x, y, s, id }: { x: number; y: number; s: number; id: string }) {
-  const k = s / 48;
+/** The comet of components/Logo.tsx, drawn flat: gradient ids inside an
+ * exported picture would clash with the page's. */
+function Mark({ x, y, s }: { x: number; y: number; s: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${k})`}>
-      <defs>
-        <linearGradient id={id} x1="0" y1="48" x2="48" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#6366f1" />
-          <stop offset="100%" stopColor="#22d3ee" />
-        </linearGradient>
-      </defs>
-      <rect width="48" height="48" rx="12" fill={`url(#${id})`} />
-      <path d="M10 33 L19 24 L25 28 L37 15" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <path d="M29 15 H37 V23" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <g transform={`translate(${x} ${y}) scale(${s / 64})`}>
+      <path
+        d="M11 49 L23 36 L32 42 L46 19"
+        stroke={YOU}
+        strokeWidth={6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <circle cx={46} cy={19} r={8.5} fill="#e3f7fd" />
     </g>
   );
 }
@@ -330,21 +334,14 @@ export function ShareCardSvg({
       // export is untouched: cardToPng rasterizes the full viewBox at 3x.
       style={{ display: "block", maxWidth: "100%", height: "auto" }}
     >
-      <defs>
-        <radialGradient id="sc-glow" cx="0.88" cy="-0.08" r="1.1">
-          <stop offset="0%" stopColor="rgba(99,102,241,0.13)" />
-          <stop offset="60%" stopColor="rgba(99,102,241,0)" />
-        </radialGradient>
-      </defs>
       <rect width={W} height={H} fill={BG} />
-      <rect width={W} height={H} fill="url(#sc-glow)" />
       {full && <rect width={W} height={3} fill={AMBER} />}
 
-      <Logo x={18} y={16} s={22} id="sc-logo" />
+      <Mark x={13} y={13} s={28} />
       <text x={48} y={31} fontSize={14} fontWeight={700} fill={INK} fontFamily={FONT}>
         Portfolio
       </text>
-      <rect x={W - 18 - chipW} y={18} width={chipW} height={18} rx={9} fill="none" stroke={CHIP_BORDER} />
+      <rect x={W - 18 - chipW} y={18} width={chipW} height={18} rx={2} fill="none" stroke={CHIP_BORDER} />
       <text x={W - 18 - chipW / 2} y={30.5} textAnchor="middle" fontSize={10} fontWeight={600} letterSpacing={0.5} fill={MUTED} fontFamily={FONT}>
         {data.period_label}
       </text>
@@ -361,7 +358,7 @@ export function ShareCardSvg({
         const bw = label.length * 5.9 + 16;
         return (
           <g>
-            <rect x={W - 18 - bw} y={92} width={bw} height={14} rx={7} fill={delta >= 0 ? "rgba(52,201,139,0.14)" : "rgba(239,106,98,0.14)"} />
+            <rect x={W - 18 - bw} y={92} width={bw} height={14} rx={2} fill={delta >= 0 ? "rgba(61,187,125,0.14)" : "rgba(240,102,95,0.14)"} />
             <text x={W - 18 - bw / 2} y={102.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill={delta >= 0 ? GREEN : RED} fontFamily={FONT}>
               {label}
             </text>
@@ -402,8 +399,8 @@ export function ShareCardSvg({
             {`${{ week: "Weekly", month: "Monthly", year: "Yearly" }[data.bucket_unit] ?? ""} returns (%)`}
           </SectionLabel>
           {[
-            { label: "You", color: "#818cf8" },
-            { label: data.benchmark, color: "#c98500" },
+            { label: "You", color: YOU },
+            { label: data.benchmark, color: BENCH },
           ].map((s, i, arr) => {
             // right-aligned swatch+name pairs on the section-label line
             const wOf = (t: string) => t.length * 4.8 + 15;
@@ -463,14 +460,14 @@ export function ShareCardSvg({
       </text>
       {full ? (
         <g>
-          <rect x={W - 18 - 112} y={H - 24} width={112} height={15} rx={7.5} fill="rgba(224,166,63,0.14)" />
-          <text x={W - 18 - 56} y={H - 13} textAnchor="middle" fontSize={8.5} fontWeight={700} letterSpacing={0.6} fill={AMBER} fontFamily={FONT}>
-            {`${ccy} AMOUNTS VISIBLE`}
+          <rect x={W - 18 - 112} y={H - 24} width={112} height={15} rx={2} fill="rgba(217,164,65,0.14)" />
+          <text x={W - 18 - 56} y={H - 13} textAnchor="middle" fontSize={8.5} fontWeight={700} fill={AMBER} fontFamily={FONT}>
+            {`${ccy} amounts visible`}
           </text>
         </g>
       ) : (
-        <text x={W - 18} y={H - 13} textAnchor="end" fontSize={8.5} fontWeight={700} letterSpacing={0.6} fill={GREEN} fontFamily={FONT}>
-          ◈ % ONLY — NO AMOUNTS
+        <text x={W - 18} y={H - 13} textAnchor="end" fontSize={8.5} fontWeight={700} fill={GREEN} fontFamily={FONT}>
+          % only, no amounts
         </text>
       )}
     </svg>
@@ -589,7 +586,7 @@ export function ShareModal({ onClose }: { onClose: () => void }) {
       <div className="panel" style={{ width: 400, maxWidth: "100%" }}>
         <div className="row-split">
           <h3 style={{ margin: 0 }}>Share performance</h3>
-          <button type="button" onClick={onClose}>✕</button>
+          <button type="button" onClick={onClose} aria-label="Close"><Icon name="close" inline /></button>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "10px 0" }}>
           <select value={period} onChange={(e) => setPeriod(e.target.value as SharePeriod)}>
@@ -610,7 +607,7 @@ export function ShareModal({ onClose }: { onClose: () => void }) {
         </div>
         {tier === "full" && (
           <div style={{ color: "var(--amber)", fontSize: 12, marginBottom: 8 }}>
-            ⚠ This card shows your real amounts. Share deliberately.
+            This card shows your real amounts. Share deliberately.
           </div>
         )}
         {error && <ErrorNote message={error} />}

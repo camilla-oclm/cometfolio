@@ -25,6 +25,7 @@ from app.schemas import (
     ImportResult,
     ImportRow,
     KnownTickers,
+    PastCloseOut,
     PerformancePoint,
     PortfolioSummary,
     QuoteOut,
@@ -324,6 +325,30 @@ def quote(ticker: str):
         currency=ccy,
         name=info.get("shortName") or info.get("longName") or "",
     )
+
+
+@router.get("/close/{ticker}", response_model=PastCloseOut)
+def past_close(ticker: str, day: date, db: Session = Depends(get_db)):
+    """What a share closed at on a past day (native currency), to prefill a
+    trade of that day: the price as it traded then, on the share count the
+    book uses for that day. Nulls when Yahoo has no close near it."""
+    t = ticker.strip().upper()
+    info = market_data.get_info(t)
+    out = PastCloseOut(ticker=t, currency=display_currency(t, info))
+    found = market_data.get_past_close(t, day) if day >= MIN_DATE else None
+    if found is None:
+        return out
+    close, undone, kept = corporate_actions.price_on_book_count(
+        db, t, day, found["close"], found["splits"]
+    )
+    _, price = fx.normalize(fx.ticker_currency(t, info), close)
+    if price is None:  # a London listing whose unit is unknown: no guess
+        return out
+    out.day = found["date"]
+    out.price = round(price, 4)
+    out.before_splits = [corporate_actions.split_label(r) for r in undone]
+    out.after_splits = [corporate_actions.split_label(r) for r in kept]
+    return out
 
 
 def _clean_mapping(mapping: dict[str, str]) -> dict[str, str]:

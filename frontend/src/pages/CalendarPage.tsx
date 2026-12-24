@@ -3,20 +3,29 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, CalendarEvent, EarningsEventDetail } from "../api/client";
 import { useFetch } from "../hooks/useFetch";
-import { AsOf, EmptyState, ErrorNote, Spinner } from "../components/ui";
+import { PageHead, ErrorNote, Spinner } from "../components/ui";
 import MarkdownLite from "../components/MarkdownLite";
+import {
+  addMonths,
+  byDay,
+  comingDays,
+  dayWords,
+  isWeekend,
+  monthOf,
+  monthWeeks,
+  shortLabel,
+} from "../calendarGrid";
 import { fmtPct1, todayLocalISO } from "../format";
 import { macroTableNeedsUpdate } from "../txRules";
 
-/* The Calendar tab: ~60 days back and ahead as an agenda — market events on
- * the names you track (earnings from the Alpha Vantage cache, best-effort
- * dividend dates, official macro release dates) interleaved with the
- * advisor's standing calls — one row per call on its act-by day, or on the
- * day it resolved, in the scorecard's own state (2026-09-06 review, U8). Agenda
- * over month-grid on purpose: phone-first, and quiet stretches compress
- * into one line instead of empty boxes. History stays collapsed behind an
- * "Earlier" line so the page still opens on today; a past earnings row
- * taps open into a card with the stored call transcript's summary. */
+/* The Calendar tab: a month at a time (2026-12-24; an agenda before), two
+ * months back and two ahead — market events on the names you track (earnings
+ * from the Alpha Vantage cache, best-effort dividend dates, official macro
+ * release dates) with the advisor's standing calls, one per call on its
+ * act-by day or on the day it resolved, in the scorecard's own state
+ * (2026-09-06 review, U8). Beside the grid (under it on a phone) stand the
+ * picked day's events in full, or what comes next; a past earnings row taps
+ * open into a card with the stored call transcript's summary. */
 
 const FILTERS: { key: string; label: string }[] = [
   { key: "all", label: "All" },
@@ -34,12 +43,10 @@ const KIND_HINT: Record<string, string> = {
     "A standing call from the scorecard, on the last day a trade still counts as following it — or on the day it resolved, with the outcome. Tap to open the Advisor",
 };
 
-// A quiet stretch longer than this collapses into one thin line.
-const GAP_DAYS = 10;
-
-function dayNum(iso: string): Date {
-  return new Date(iso + "T00:00:00");
-}
+/** Events a day's cell spells out; the rest are counted. */
+const CELL_EVENTS = 3;
+/** Events the "Coming up" list shows, about the height of the grid. */
+const COMING_EVENTS = 8;
 
 type DetailState = EarningsEventDetail | "loading" | "error";
 
@@ -80,7 +87,9 @@ export default function CalendarPage() {
   // Only for macro_calendar_ends: a failed read just hides the notice.
   const status = useFetch(() => api.dataStatus(), []);
   const [filter, setFilter] = useState("all");
-  const [showPast, setShowPast] = useState(false);
+  // The month on show and the picked day; null = this month, nothing picked.
+  const [monthPick, setMonth] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   // One card open at a time; details cached per "date:ticker" key.
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [details, setDetails] = useState<Record<string, DetailState>>({});
@@ -96,24 +105,28 @@ export default function CalendarPage() {
   // disagree with the feed around midnight.
   const today = feed.data?.today ?? todayLocalISO();
 
-  const { past, upcoming } = useMemo(() => {
-    const shown = (feed.data?.events ?? []).filter(
-      (e) => filter === "all" || e.kind === filter
-    );
-    const byDay = new Map<string, CalendarEvent[]>();
-    for (const e of shown) {
-      const list = byDay.get(e.date) ?? [];
-      list.push(e);
-      byDay.set(e.date, list);
-    }
-    const days = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b));
-    return {
-      past: days.filter(([iso]) => iso < today),
-      upcoming: days.filter(([iso]) => iso >= today),
-    };
-  }, [feed.data, filter, today]);
+  const days = useMemo(
+    () => byDay((feed.data?.events ?? []).filter((e) => filter === "all" || e.kind === filter)),
+    [feed.data, filter],
+  );
+  const month = monthPick ?? monthOf(today);
+  const weeks = useMemo(() => monthWeeks(month), [month]);
+  const firstMonth = monthOf(feed.data?.start ?? today);
+  const lastMonth = monthOf(feed.data?.end ?? today);
+  const coming = comingDays(days, today, COMING_EVENTS);
 
-  const pastCount = past.reduce((n, [, evs]) => n + evs.length, 0);
+  const show = (m: string | null) => {
+    setMonth(m);
+    setPicked(null);
+    setOpenKey(null);
+  };
+  const pick = (day: string) => {
+    setPicked((p) => (p === day ? null : day));
+    setOpenKey(null);
+    // A day of the month before or after, from the first or last week.
+    if (monthOf(day) !== month && monthOf(day) >= firstMonth && monthOf(day) <= lastMonth)
+      setMonth(monthOf(day));
+  };
 
   const toggleDetail = (e: CalendarEvent) => {
     const key = `${e.date}:${e.ticker}`;
@@ -132,124 +145,79 @@ export default function CalendarPage() {
     }
   };
 
-  const renderDays = (days: [string, CalendarEvent[]][], isPast: boolean) =>
-    days.map(([iso, events], i) => {
-      const d = dayNum(iso);
-      const prev = i > 0 ? dayNum(days[i - 1][0]) : null;
-      const gapDays = prev
-        ? Math.round((d.getTime() - prev.getTime()) / 86_400_000)
-        : 0;
-      const newMonth =
-        i === 0 || (prev !== null && prev.getMonth() !== d.getMonth());
-      return (
-        <div key={iso}>
-          {newMonth && (
-            <div className="cal-month">
-              {d.toLocaleDateString(undefined, {
-                month: "long",
-                year: "numeric",
-              })}
-            </div>
-          )}
-          {!newMonth && gapDays > GAP_DAYS && (
-            <div className="cal-gap">quiet · {gapDays - 1} days</div>
-          )}
-          <div
-            className={
-              "cal-day" + (iso === today ? " today" : "") + (isPast ? " past" : "")
-            }
-          >
-            <div className="cal-rail">
-              <div className="dow">
-                {d.toLocaleDateString(undefined, { weekday: "short" })}
-              </div>
-              <div className="num">{d.getDate()}</div>
-            </div>
-            <div className="cal-events">
-              {events.map((e, j) => {
-                // A PAST earnings print opens the stored call transcript's
-                // summary card; an advisor row opens the Advisor page, whose
-                // Today table carries the call.
-                const earningsTap = isPast && e.kind === "earnings" && !!e.ticker;
-                const advisorTap = e.kind === "advisor";
-                const tappable = earningsTap || advisorTap;
-                const key = `${e.date}:${e.ticker}`;
-                const open = earningsTap && openKey === key;
-                const act = () => (earningsTap ? toggleDetail(e) : navigate("/advisor"));
-                return (
-                  <div key={j}>
-                    <div
-                      className={
-                        `cal-ev ${e.kind}` +
-                        (e.kind === "advisor" && e.status ? ` st-${e.status}` : "") +
-                        (tappable ? " tap" : "")
+  const renderEvents = (iso: string) => (
+    <div className="cal-events">
+      {(days.get(iso) ?? []).map((e, j) => {
+        // A PAST earnings print opens the stored call transcript's
+        // summary card; an advisor row opens the Advisor page, whose
+        // Today table carries the call.
+        const earningsTap = iso < today && e.kind === "earnings" && !!e.ticker;
+        const advisorTap = e.kind === "advisor";
+        const tappable = earningsTap || advisorTap;
+        const key = `${e.date}:${e.ticker}`;
+        const open = earningsTap && openKey === key;
+        const act = () => (earningsTap ? toggleDetail(e) : navigate("/advisor"));
+        return (
+          <div key={j}>
+            <div
+              className={
+                `cal-ev ${e.kind}` +
+                (e.kind === "advisor" && e.status ? ` st-${e.status}` : "") +
+                (tappable ? " tap" : "")
+              }
+              title={
+                earningsTap
+                  ? "Tap for the earnings-call summary"
+                  : KIND_HINT[e.kind] ?? ""
+              }
+              {...(tappable
+                ? {
+                    role: "button",
+                    tabIndex: 0,
+                    onClick: act,
+                    onKeyDown: (ev: React.KeyboardEvent) => {
+                      if (ev.key === "Enter" || ev.key === " ") {
+                        ev.preventDefault();
+                        act();
                       }
-                      title={
-                        earningsTap
-                          ? "Tap for the earnings-call summary"
-                          : KIND_HINT[e.kind] ?? ""
-                      }
-                      {...(tappable
-                        ? {
-                            role: "button",
-                            tabIndex: 0,
-                            onClick: act,
-                            onKeyDown: (ev: React.KeyboardEvent) => {
-                              if (ev.key === "Enter" || ev.key === " ") {
-                                ev.preventDefault();
-                                act();
-                              }
-                            },
-                          }
-                        : {})}
-                    >
-                      <span className="t">
-                        {e.ticker ? <b>{e.ticker}</b> : null}
-                        {e.ticker
-                          ? " " + e.label.slice(e.ticker.length).trim()
-                          : e.label}
-                        {e.held && weights.has(e.ticker ?? "") && (
-                          <span className="cal-held">
-                            {" "}
-                            HELD {fmtPct1(weights.get(e.ticker!)!)}
-                          </span>
-                        )}
-                        {e.held && !weights.has(e.ticker ?? "") && (
-                          <span className="cal-held"> HELD</span>
-                        )}
-                        {e.est && <span className="muted"> est.</span>}
-                      </span>
-                      <span className="cal-tag">
-                        {e.kind === "advisor" && e.status
-                          ? e.status.replace("_", " ")
-                          : e.kind}
-                      </span>
-                      {earningsTap && (
-                        <span className="cal-chev">{open ? "▾" : "▸"}</span>
-                      )}
-                    </div>
-                    {open && <EventDetailCard detail={details[key]} />}
-                  </div>
-                );
-              })}
+                    },
+                  }
+                : {})}
+            >
+              <span className="t">
+                {e.ticker ? <b>{e.ticker}</b> : null}
+                {e.ticker
+                  ? " " + e.label.slice(e.ticker.length).trim()
+                  : e.label}
+                {e.held && weights.has(e.ticker ?? "") && (
+                  <span className="cal-held">HELD {fmtPct1(weights.get(e.ticker!)!)}</span>
+                )}
+                {e.held && !weights.has(e.ticker ?? "") && (
+                  <span className="cal-held">HELD</span>
+                )}
+                {e.est && <span className="muted"> est.</span>}
+              </span>
+              <span className="cal-tag">
+                {e.kind === "advisor" && e.status
+                  ? e.status.replace("_", " ")
+                  : e.kind}
+              </span>
+              {earningsTap && (
+                <span className="cal-chev">{open ? "▾" : "▸"}</span>
+              )}
             </div>
+            {open && <EventDetailCard detail={details[key]} />}
           </div>
-        </div>
-      );
-    });
+        );
+      })}
+    </div>
+  );
 
   if (feed.loading) return <Spinner label="Loading calendar…" />;
 
   return (
     <>
-      <h1 className="page-title">Calendar</h1>
-      <p className="page-sub">
-        <span className="hide-sm">
-          Market events on your names and the advisor's calls on their act-by days, sixty days
-          out; history collects under Earlier.
-        </span>
-        <AsOf at={feed.updatedAt} />
-      </p>
+      <PageHead title="Calendar" at={feed.updatedAt} />
 
       {feed.error && <ErrorNote message={feed.error} />}
 
@@ -266,6 +234,7 @@ export default function CalendarPage() {
             key={f.key}
             type="button"
             className={"cal-chip" + (filter === f.key ? " on" : "")}
+            aria-pressed={filter === f.key}
             onClick={() => setFilter(f.key)}
           >
             {f.key !== "all" && <span className={`cal-dot ${f.key}`} />}
@@ -274,27 +243,122 @@ export default function CalendarPage() {
         ))}
       </div>
 
-      {past.length === 0 && upcoming.length === 0 ? (
-        <EmptyState icon="📅" title="Nothing scheduled in the window">
-          Earnings dates need the Alpha Vantage key in Settings; macro dates
-          and advisor deadlines appear on their own.
-        </EmptyState>
-      ) : (
-        <div className="panel cal-panel">
-          {past.length > 0 && (
-            <button
-              type="button"
-              className="cal-past-toggle"
-              onClick={() => setShowPast((s) => !s)}
-            >
-              {showPast ? "▾" : "▸"} Earlier · {pastCount} event
-              {pastCount === 1 ? "" : "s"}
-            </button>
+      <div className="cal-cols">
+        <section className="panel cal-month" aria-label={dayWords(`${month}-01`, { month: "long", year: "numeric" })}>
+          <div className="cal-head">
+            <h2>{dayWords(`${month}-01`, { month: "long", year: "numeric" })}</h2>
+            <div className="cal-nav">
+              {month !== monthOf(today) && (
+                <button type="button" className="ghost" onClick={() => show(null)}>
+                  Today
+                </button>
+              )}
+              <button
+                type="button"
+                className="ghost"
+                aria-label="Previous month"
+                disabled={month <= firstMonth}
+                onClick={() => show(addMonths(month, -1))}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                aria-label="Next month"
+                disabled={month >= lastMonth}
+                onClick={() => show(addMonths(month, 1))}
+              >
+                ›
+              </button>
+            </div>
+          </div>
+          <div className="cal-grid">
+            {weeks[0].map((d) => (
+              <div key={d} className="cal-dow" aria-hidden="true">
+                {dayWords(d, { weekday: "short" })}
+              </div>
+            ))}
+            {weeks.flat().map((d) => {
+              const events = days.get(d) ?? [];
+              const cls =
+                "cal-cell" +
+                (monthOf(d) !== month ? " other" : "") +
+                (isWeekend(d) ? " weekend" : "") +
+                (d < today ? " past" : "") +
+                (d === today ? " today" : "") +
+                (d === picked ? " picked" : "");
+              const num = <span className="cal-num">{Number(d.slice(8))}</span>;
+              if (events.length === 0)
+                return (
+                  <div key={d} className={cls} aria-current={d === today ? "date" : undefined}>
+                    {num}
+                  </div>
+                );
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  className={cls}
+                  aria-pressed={d === picked}
+                  aria-current={d === today ? "date" : undefined}
+                  aria-label={
+                    `${dayWords(d, { weekday: "long", day: "numeric", month: "long" })}: ` +
+                    events.map((e) => e.label).join("; ")
+                  }
+                  onClick={() => pick(d)}
+                >
+                  {num}
+                  {events.slice(0, events.length > CELL_EVENTS ? CELL_EVENTS - 1 : CELL_EVENTS).map((e, i) => (
+                    <span
+                      key={i}
+                      className={`cal-pill ${e.kind}` + (e.status ? ` st-${e.status}` : "")}
+                      title={e.label}
+                    >
+                      {shortLabel(e)}
+                    </span>
+                  ))}
+                  {events.length > CELL_EVENTS && (
+                    <span className="cal-pill more">+{events.length - CELL_EVENTS + 1} more</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="panel cal-side" aria-live="polite">
+          {picked ? (
+            <>
+              <div className="row-split">
+                <h3>{dayWords(picked, { weekday: "long", day: "numeric", month: "long" })}</h3>
+                <button type="button" className="linklike" onClick={() => pick(picked)}>
+                  Coming up
+                </button>
+              </div>
+              {days.has(picked) ? renderEvents(picked) : <p className="muted">Nothing of this kind that day.</p>}
+            </>
+          ) : (
+            <>
+              <h3>Coming up</h3>
+              {coming.length === 0 && (
+                <p className="muted">
+                  Nothing scheduled. Earnings dates need the Alpha Vantage key in Settings; macro
+                  dates and advisor deadlines appear on their own.
+                </p>
+              )}
+              {coming.map((d) => (
+                <div key={d} className="cal-coming">
+                  <div className="cal-coming-day">
+                    {d === today ? "Today" : dayWords(d, { weekday: "short", day: "numeric", month: "short" })}
+                  </div>
+                  {renderEvents(d)}
+                </div>
+              ))}
+            </>
           )}
-          {showPast && renderDays(past, true)}
-          {renderDays(upcoming, false)}
-        </div>
-      )}
+        </section>
+      </div>
     </>
   );
 }

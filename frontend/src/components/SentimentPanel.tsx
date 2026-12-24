@@ -74,7 +74,6 @@ export default function SentimentPanel({ ticker }: { ticker: string }) {
         <h3>News sentiment</h3>
         {d.rollup && (
           <ToneBadge tone={d.rollup.label}>
-            {d.flipped ? "⚡ " : ""}
             {d.rollup.label} {fmtScore(d.rollup.avg_score)}
           </ToneBadge>
         )}
@@ -84,7 +83,7 @@ export default function SentimentPanel({ ticker }: { ticker: string }) {
           <div className="muted" style={{ fontSize: 12 }}>
             {d.rollup.analyzed} article{d.rollup.analyzed === 1 ? "" : "s"} analyzed —{" "}
             {d.rollup.bullish}↑ {d.rollup.neutral}→ {d.rollup.bearish}↓
-            {d.flipped && d.prev_label ? ` · ⚡ flipped from ${d.prev_label}` : ""} · last
+            {d.flipped && d.prev_label ? ` · changed from ${d.prev_label}` : ""} · last
             news {daysAgo(d.latest_news_at)} ({d.articles_7d} this week)
           </div>
           {d.trail.length >= 2 && (

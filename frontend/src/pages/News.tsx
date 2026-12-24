@@ -1,10 +1,12 @@
 import { ACCENT, DOWN, GRID, INK, INK_MUTED, LINE, SURFACE_2, UP, WARM, X_LABEL } from "../chartTheme";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import Chart from "../components/Chart";
 import {
   api,
   MoodHistoryPoint,
+  MoodName,
+  MoodReport,
   NewsArticle,
   NewsBrief,
   NewsSweepStatus,
@@ -12,10 +14,25 @@ import {
 } from "../api/client";
 import { useFetch } from "../hooks/useFetch";
 import { fmtAge, fmtDayStamp, fmtStamp, fmtTime } from "../format";
+import { dayLabel, groupByDay, shownNames, sourceName } from "../newsDays";
 import { safeHref } from "../safeHref";
-import TickerDatalist from "../components/TickerDatalist";
+import TickerInput from "../components/TickerInput";
 import MarkdownLite from "../components/MarkdownLite";
-import { Field, EmptyState, ErrorNote, Fold, Hint, Spinner, ToneBadge } from "../components/ui";
+import PhoneFold from "../components/PhoneFold";
+import { EmptyState, ErrorNote, Fold, Spinner, ToneBadge } from "../components/ui";
+
+const MARKET = "MARKET";
+
+/** The rating as an arrow, so it does not rest on colour alone. */
+const TONE_ARROW: Record<string, string> = { bullish: "↑", neutral: "→", bearish: "↓" };
+
+function ToneArrow({ tone, title }: { tone: string | null; title?: string }) {
+  return (
+    <span className={`tone-arrow ${tone ?? "unrated"}`} title={title}>
+      {tone ? TONE_ARROW[tone] ?? "·" : "·"}
+    </span>
+  );
+}
 
 const MOOD_COLORS: Record<string, string> = {
   bullish: UP,
@@ -38,7 +55,7 @@ function moodChartOption(points: MoodHistoryPoint[]) {
       valueFormatter: (v: number | null) => (v == null ? "—" : v.toFixed(2)),
     },
     legend: { textStyle: { color: INK_MUTED }, top: 0 },
-    grid: { left: 40, right: 12, top: 28, bottom: 24 },
+    grid: { left: 30, right: 6, top: 28, bottom: 22 },
     xAxis: {
       type: "category",
       data: points.map((p) => p.date),
@@ -73,136 +90,112 @@ function moodChartOption(points: MoodHistoryPoint[]) {
   };
 }
 
-export function MoodPanel({ reloadSignal }: { reloadSignal: number }) {
+/** The mood read once for the page: the picker's chips and the panel share it.
+ * Read again when `reloadSignal` moves (a sweep, an analysis or a deep dive
+ * ended); reload() keeps the old data, so nothing flickers. */
+export function useMood(reloadSignal: number) {
   const mood = useFetch(() => api.mood(), []);
-  // Re-read the gauge when the parent signals a sentiment change (sweep /
-  // analyze / deep-dive completed); reload() keeps the old data so the gauge
-  // doesn't flicker to a spinner on refresh.
   const reloadRef = useRef(mood.reload);
   reloadRef.current = mood.reload;
   useEffect(() => {
     if (reloadSignal > 0) reloadRef.current();
   }, [reloadSignal]);
-  if (mood.loading && !mood.data)
-    return (
-      <div className="panel mt">
-        <Spinner label="Reading the mood…" />
-      </div>
-    );
-  if (!mood.data)
-    return (
-      <div className="panel mt">
-        <ErrorNote message={mood.error ?? "The mood could not be read."} />
-      </div>
-    );
+  return mood;
+}
+
+export function MoodPanel({ mood }: { mood: { data: MoodReport | null; error: string | null } }) {
   const m = mood.data;
+  if (!m)
+    return (
+      <PhoneFold className="mood-panel" title="Mood" note={mood.error ? "not read" : "…"}>
+        {mood.error ? <ErrorNote message={mood.error} /> : <div className="muted small">Reading the mood…</div>}
+      </PhoneFold>
+    );
   const rated = m.bullish + m.neutral + m.bearish;
   const seg = (n: number) => (rated > 0 ? `${(n / rated) * 100}%` : "0%");
-  const chartPoints = m.history.filter(
-    (h) => h.avg_score != null || h.market_score != null
-  );
+  const chartPoints = m.history.filter((h) => h.avg_score != null || h.market_score != null);
 
   return (
-    <div className="panel mt">
-      {mood.error && <ErrorNote message={mood.error} />}
-      <div className="row-split">
-        <h3>🌡️ Mood — {m.tickers} tracked tickers</h3>
-        {m.label && (
+    <PhoneFold
+      className="mood-panel"
+      title="Mood"
+      note={m.label ? `${m.label} ${fmtScore(m.avg_score)}` : undefined}
+      aside={
+        m.label && (
           <ToneBadge tone={m.label}>
             {m.label} {fmtScore(m.avg_score)}
           </ToneBadge>
-        )}
-      </div>
-
+        )
+      }
+    >
+      {mood.error && <ErrorNote message={mood.error} />}
       {rated > 0 ? (
         <>
           <div
-            style={{
-              display: "flex",
-              height: 10,
-              borderRadius: 5,
-              overflow: "hidden",
-              margin: "8px 0 4px",
-            }}
+            className="mood-bar"
             title={`${m.bullish} bullish · ${m.neutral} neutral · ${m.bearish} bearish`}
           >
             <div style={{ width: seg(m.bullish), background: MOOD_COLORS.bullish }} />
             <div style={{ width: seg(m.neutral), background: MOOD_COLORS.neutral }} />
             <div style={{ width: seg(m.bearish), background: MOOD_COLORS.bearish }} />
           </div>
-          <div className="muted" style={{ fontSize: 12 }}>
-            {m.bullish}↑ {m.neutral}→ {m.bearish}↓
-            {m.unrated > 0 ? ` · ${m.unrated} unrated` : ""}
-            {m.weighted_score != null &&
-              ` · position-weighted ${fmtScore(m.weighted_score)}`}
+          <div className="muted small">
+            {m.bullish}↑ {m.neutral}→ {m.bearish}↓ of {m.tickers} tracked tickers
           </div>
         </>
       ) : (
-        <div className="muted">
-          No sentiment yet — run a sweep to fetch and rate news.
+        <div className="muted small">
+          No ratings yet for your {m.tickers} tracked tickers: run a news sweep.
         </div>
       )}
-
-      <div
-        style={{
-          marginTop: 10,
-          display: "flex",
-          gap: 8,
-          alignItems: "center",
-          flexWrap: "wrap",
-        }}
-      >
-        <strong style={{ fontSize: 13 }}>Market</strong>
-        {m.market?.label ? (
+      <dl className="mood-facts">
+        <dt>Market</dt>
+        <dd>
+          {m.market?.label ? (
+            <>
+              <span className={`tone-text ${m.market.label}`}>
+                {m.market.label} {fmtScore(m.market.avg_score)}
+              </span>
+              {m.market.flipped && m.market.prev_label && (
+                <span className="muted"> was {m.market.prev_label}</span>
+              )}
+            </>
+          ) : (
+            <span className="muted">not read yet</span>
+          )}
+        </dd>
+        {m.weighted_score != null && (
           <>
-            <ToneBadge tone={m.market.label}>
-              {m.market.flipped ? "⚡ " : ""}
-              {m.market.label} {fmtScore(m.market.avg_score)}
-            </ToneBadge>
-            {m.market.flipped && m.market.prev_label && (
-              <span className="muted" style={{ fontSize: 12 }}>
-                was {m.market.prev_label}
-              </span>
-            )}
+            <dt title="Your holdings' ratings, weighted by their value">By position size</dt>
+            <dd>{fmtScore(m.weighted_score)}</dd>
           </>
-        ) : (
-          <span className="muted" style={{ fontSize: 12 }}>
-            no market read yet — the next sweep fetches macro news too
-          </span>
         )}
-      </div>
-
-      {m.flips.length > 0 && (
-        <div style={{ marginTop: 10 }}>
-          <strong style={{ fontSize: 13 }}>Recent flips</strong>
-          <div className="mood-flips" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-            {m.flips.slice(0, 8).map((f, i) => (
-              <span
-                key={i}
-                className="muted"
-                style={{ fontSize: 12, whiteSpace: "nowrap" }}
-              >
-                ⚡ <strong>{f.ticker === "MARKET" ? "Market" : f.ticker}</strong>{" "}
-                <span style={{ color: MOOD_COLORS[f.from_label] }}>{f.from_label}</span>
-                {" → "}
-                <span style={{ color: MOOD_COLORS[f.to_label] }}>{f.to_label}</span> ·{" "}
-                {f.date}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      </dl>
 
       {chartPoints.length >= 2 ? (
-        <Chart option={moodChartOption(m.history)} style={{ height: 180 }} />
+        <Chart option={moodChartOption(m.history)} style={{ height: 140 }} />
       ) : (
         rated > 0 && (
-          <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-            Mood history builds up as daily sweeps run.
-          </div>
+          <div className="muted small">Mood history builds up as daily sweeps run.</div>
         )
       )}
-    </div>
+
+      {m.flips.length > 0 && (
+        <Fold className="small" summary={`Recent changes (${m.flips.length})`}>
+          <ul className="mood-flips">
+            {m.flips.slice(0, 8).map((f, i) => (
+              <li key={i}>
+                <strong>{f.ticker === MARKET ? "Market" : f.ticker}</strong>{" "}
+                <span className={`tone-text ${f.from_label}`}>{f.from_label}</span>
+                {" → "}
+                <span className={`tone-text ${f.to_label}`}>{f.to_label}</span>
+                <span className="muted"> · {fmtDayStamp(`${f.date}T12:00:00`)}</span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
+    </PhoneFold>
   );
 }
 
@@ -225,94 +218,157 @@ export function splitBriefBottomLine(content: string): { bottomLine: string | nu
   return { bottomLine: section.trim(), rest: rest.trim() };
 }
 
-function BriefPanel({ briefs }: { briefs: NewsBrief[] }) {
+/** The newest brief as a few lines, the rest on request: the page is for
+ * scanning headlines, and the bottom line alone ran to six full lines. */
+function Brief({ briefs }: { briefs: NewsBrief[] }) {
+  const [open, setOpen] = useState(false);
   const [latest, ...older] = briefs;
   const { bottomLine, rest } = splitBriefBottomLine(latest.content);
   return (
-    <div className="panel mt">
-      <h3 style={{ marginBottom: 2 }}>🧠 Deep-dive brief</h3>
-      <div className="muted" style={{ fontSize: 12 }}>
-        {briefMeta(latest)} · research input, <strong>not financial advice</strong>
+    <section className="news-brief" aria-label="Deep-dive brief">
+      <div className={open ? undefined : "clamped"}>
+        <MarkdownLite text={bottomLine ?? latest.content} />
       </div>
-      {bottomLine ? (
-        <>
-          <div className="brief-bottom">
-            <div className="brief-bottom-label">Bottom line</div>
-            <MarkdownLite text={bottomLine} />
-          </div>
-          <Fold summary="the full brief">
-            <MarkdownLite text={rest} />
-          </Fold>
-        </>
-      ) : (
-        <MarkdownLite text={latest.content} />
+      {open && bottomLine && (
+        <div className="brief-rest">
+          <MarkdownLite text={rest} />
+        </div>
       )}
-      {older.length > 0 && (
-        <details style={{ marginTop: 10 }}>
-          <summary className="muted" style={{ cursor: "pointer", fontSize: 13 }}>
-            Previous briefs ({older.length})
-          </summary>
+      {open && older.length > 0 && (
+        <Fold className="small" summary={`Previous briefs (${older.length})`}>
           {older.map((b) => (
-            <div key={b.id} style={{ borderTop: "1px solid var(--border, #ddd)", marginTop: 10 }}>
-              <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-                {briefMeta(b)}
-              </div>
+            <div key={b.id} className="older-brief">
+              <div className="muted small">{briefMeta(b)}</div>
               <MarkdownLite text={b.content} />
             </div>
           ))}
-        </details>
+        </Fold>
       )}
-    </div>
+      <div className="news-brief-foot muted small">
+        <button type="button" className="linklike" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "Show less" : "Read the full brief"}
+        </button>
+        <span title={`${briefMeta(latest)} · research input, not financial advice`}>
+          {" · "}
+          {fmtDayStamp(latest.created_at)}, from {latest.article_count} article
+          {latest.article_count === 1 ? "" : "s"}
+        </span>
+      </div>
+    </section>
   );
 }
 
-/** One stored article (2026-09-09 review F19): the title in sentence case,
- * source · date · sentiment on one line, the model's one-paragraph read as
- * the body, and the scraped page text behind a fold — it was six lines of
- * "# Earnings, the Economic Calendar … Canonical HTML: https://…" per card. */
-function ArticleCard({ article, onDelete }: { article: NewsArticle; onDelete: () => void }) {
-  const date = article.published_at ?? article.fetched_at;
+/** One stored article: a headline on one line; the model's reading, the page
+ * text and the link open under it. */
+function ArticleRow({ article, onDelete }: { article: NewsArticle; onDelete: () => void }) {
+  const tone = article.sentiment;
+  const score = article.sentiment_score != null ? ` ${article.sentiment_score.toFixed(2)}` : "";
   const summary = article.sentiment_rationale;
   return (
-    <div className="panel mt article-card">
-      <div className="row-split" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
-        <a className="article-title" href={safeHref(article.url)} target="_blank" rel="noreferrer">
-          {article.title || article.url}
-        </a>
-        <button className="danger" title="Remove stored article" onClick={onDelete}>
-          ✕
-        </button>
-      </div>
-      <div className="muted" style={{ fontSize: 12, margin: "4px 0 8px" }}>
-        {article.source || "unknown source"} · {article.published_at ? "published" : "fetched"}{" "}
-        {fmtDayStamp(date)}
-        {article.sentiment && (
-          <>
-            {" "}
-            <ToneBadge tone={article.sentiment}>
-              {article.sentiment}
-              {article.sentiment_score != null && ` ${article.sentiment_score.toFixed(2)}`}
-            </ToneBadge>
-          </>
-        )}
-      </div>
-      {summary ? (
-        <>
-          <div
-            style={{ fontSize: 13.5 }}
-            title={article.sentiment_model ? `Rated by ${article.sentiment_model}` : undefined}
-          >
-            {summary}
-          </div>
+    <details className="news-row">
+      <summary>
+        <ToneArrow tone={tone} title={tone ? `${tone}${score}` : "not rated yet"} />
+        <span className="news-headline">{article.title || article.url}</span>
+        <span className="news-source">{sourceName(article.source)}</span>
+      </summary>
+      <div className="news-row-body">
+        <p title={summary && article.sentiment_model ? `Rated by ${article.sentiment_model}` : undefined}>
+          {summary || article.excerpt || "No text stored for this article."}
+        </p>
+        {summary && article.excerpt && (
           <Fold summary="page text" className="small">
-            <div className="muted" style={{ fontSize: 13 }}>
-              {article.excerpt}
-            </div>
+            <div className="muted">{article.excerpt}</div>
           </Fold>
-        </>
-      ) : (
-        <div style={{ fontSize: 13.5 }}>{article.excerpt}</div>
+        )}
+        <div className="news-row-foot">
+          <a href={safeHref(article.url)} target="_blank" rel="noreferrer">
+            Open the article ↗
+          </a>
+          {tone && (
+            <span className={`tone-text ${tone}`}>
+              {tone}
+              {score}
+            </span>
+          )}
+          <button type="button" className="linklike remove" title="Remove stored article" onClick={onDelete}>
+            Remove
+          </button>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+/** Your tickers as one line of chips, each with its current rating, and a
+ * field for any other symbol. */
+function TickerPicker({
+  names,
+  market,
+  current,
+  onPick,
+}: {
+  names: MoodName[];
+  market: string | null;
+  current: string;
+  onPick: (ticker: string) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const [typed, setTyped] = useState("");
+  const shown = shownNames(names, current, all);
+  const hidden = names.length - shown.length;
+  const listed = current === MARKET || names.some((n) => n.ticker === current);
+  const chip = (ticker: string, label: string, tone: string | null, title?: string, flipped = false) => (
+    <button
+      key={ticker}
+      type="button"
+      className={"news-chip" + (current === ticker ? " on" : "")}
+      aria-pressed={current === ticker}
+      title={title}
+      onClick={() => onPick(ticker)}
+    >
+      <ToneArrow tone={tone} />
+      {label}
+      {flipped && (
+        <span className="muted" title="The rating changed">
+          {" "}
+          new
+        </span>
       )}
+    </button>
+  );
+  return (
+    <div className="news-picker" role="group" aria-label="Whose news">
+      {chip(MARKET, "Market", market, "The market's own news feed")}
+      {!listed && chip(current, current, null)}
+      {shown.map((n) =>
+        chip(
+          n.ticker,
+          n.ticker,
+          n.label,
+          (n.label ? `${n.label} ${fmtScore(n.avg_score)}` : "not rated yet") +
+            ` · ${n.articles_7d} article${n.articles_7d === 1 ? "" : "s"} this week` +
+            (n.held ? " · held" : " · watchlist"),
+          n.flipped,
+        ),
+      )}
+      {(hidden > 0 || all) && (
+        <button type="button" className="linklike small" onClick={() => setAll((a) => !a)}>
+          {all ? "fewer" : `+${hidden} more`}
+        </button>
+      )}
+      <TickerInput
+        className="news-other"
+        placeholder="Other ticker…"
+        ariaLabel="News for another ticker"
+        value={typed}
+        onChange={setTyped}
+        onPick={(t) => {
+          setTyped("");
+          onPick(t.toUpperCase());
+        }}
+        resolveOnEnter
+        width={150}
+      />
     </div>
   );
 }
@@ -337,42 +393,46 @@ function sweepStageLabel(t: SweepTicker): { text: string; color: string; title?:
     case "pending":
       return { text: "·", color: "var(--muted)", title: "Waiting" };
     case "fetch":
-      return { text: "↻ fetching", color: "var(--st-run)" };
+      return { text: "fetching", color: "var(--st-run)" };
     case "analyze":
-      return { text: "✦ analyzing", color: "var(--st-ai)" };
+      return { text: "analyzing", color: "var(--st-ai)" };
     case "deep_dive":
-      return { text: "🧠 deep dive", color: "var(--st-ai)" };
+      return { text: "deep dive", color: "var(--st-ai)" };
     case "error":
-      return { text: "✕ error", color: "var(--st-err)", title: t.error ?? undefined };
+      return { text: "error", color: "var(--st-err)", title: t.error ?? undefined };
     case "stopped":
       return {
-        text: "■ stopped",
+        text: "stopped",
         color: "var(--muted)",
         title: "The sweep was stopped while this ticker was in flight",
       };
     case "paused":
       return {
-        text: "⏸ paused",
+        text: "paused",
         color: "var(--st-warn)",
         title: "Quota ran out while this ticker was in flight — a re-run resumes it",
       };
     default: {
-      if (t.error) return { text: "✕ error", color: "var(--st-err)", title: t.error };
-      if (t.brief_written) return { text: "✓ brief", color: "var(--st-ok)" };
+      if (t.error) return { text: "error", color: "var(--st-err)", title: t.error };
+      if (t.brief_written) return { text: "brief written", color: "var(--st-ok)" };
       if (t.deep_dive_skipped)
         return {
-          text: "✓ no change",
+          text: "no change",
           color: "var(--st-ok)",
           title: "No new articles since the last brief — deep dive skipped",
         };
       if (t.found === 0 && t.added === 0)
-        return { text: "✓ no news", color: "var(--muted)" };
-      return { text: "✓ done", color: "var(--st-ok)" };
+        return { text: "no news", color: "var(--muted)" };
+      return { text: "done", color: "var(--st-ok)" };
     }
   }
 }
 
-function SweepPanel({ onComplete }: { onComplete: () => void }) {
+/** The page's heading with the sweep beside it: when the news was last
+ * refreshed and the button. The rest shows while a sweep runs or when one did
+ * not finish; after a clean one it waits behind "Updated …". */
+function NewsHead({ onComplete }: { onComplete: () => void }) {
+  const [details, setDetails] = useState(false);
   const [sweep, setSweep] = useState<NewsSweepStatus | null>(null);
   const [ready, setReady] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -453,56 +513,65 @@ function SweepPanel({ onComplete }: { onComplete: () => void }) {
     sweep?.throttled_until != null && new Date(sweep.throttled_until) > new Date();
   const active = sweep?.tickers.filter((t) => SWEEP_ACTIVE_STAGES.has(t.stage)) ?? [];
 
+  const showStatus =
+    sweep != null &&
+    sweep.state !== "idle" &&
+    (details || running || (sweep.state !== "done" && sweep.state !== "stopped"));
+  const age = sweep?.articles_fresh_at ? fmtAge(sweep.articles_fresh_at) : null;
+
   return (
-    <div className="panel">
-      <div className="row-split">
-        <div>
-          <h3 style={{ marginBottom: 2 }}>🧹 News sweep</h3>
-          {sweep?.articles_fresh_at && (
-            <div className="muted" style={{ fontSize: 12 }}>
-              Last refresh{" "}
-              <strong>
-                {fmtAge(sweep.articles_fresh_at) === "now"
-                  ? "just now"
-                  : `${fmtAge(sweep.articles_fresh_at)} ago`}
-              </strong>
-              {" · "}
-              {fmtStamp(sweep.articles_fresh_at)}
-            </div>
-          )}
-        </div>
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+    <>
+      <div className="news-head">
+        <h1 className="page-title">News</h1>
+        <div className="news-sweep">
+          <button
+            type="button"
+            className="linklike small"
+            aria-expanded={details}
+            title={sweep?.articles_fresh_at ? fmtStamp(sweep.articles_fresh_at) : undefined}
+            onClick={() => setDetails((d) => !d)}
+          >
+            {age ? `Updated ${age === "now" ? "just now" : `${age} ago`}` : "About the sweep"}
+          </button>
           {running ? (
-            <button type="button" className="danger" disabled={stopping} onClick={stop}>
-              {stopping ? "Stopping…" : "■ Stop"}
+            <button type="button" className="ghost" disabled={stopping} onClick={stop}>
+              {stopping ? "Stopping…" : "Stop"}
             </button>
           ) : (
             <button
               type="button"
+              className="ghost"
               disabled={busy || ready === false}
               title={
                 ready === false
                   ? "Turn on News web search and AI (Claude Code) in Settings first"
-                  : "Sweep every holding and watchlist ticker"
+                  : "Fetch and rate the news of every holding and watchlist ticker"
               }
               onClick={start}
             >
-              {busy ? "Starting…" : "▶ Run news sweep"}
+              {busy ? "Starting…" : "Run news sweep"}
             </button>
           )}
         </div>
       </div>
-
-      <Hint>
-        Runs fetch → analyze → deep dive for <strong>every holding and watchlist ticker</strong>{" "}
-        with your News-page model, up to 8 tickers in flight; it pauses at the plan-usage
-        thresholds set in Settings. It keeps running in the background even if you leave this
-        page.
-      </Hint>
       {error && <ErrorNote message={error} />}
-
-      {sweep && sweep.state !== "idle" && (
-        <div style={{ marginTop: 10 }}>
+      {(details || showStatus) && (
+      <div className="panel news-status">
+      {details && (
+        <p className="muted small">
+          The sweep fetches, rates and writes a brief for{" "}
+          <strong>every holding and watchlist ticker</strong> with your News model, up to 8 at a
+          time. It pauses at the plan-usage thresholds set in Settings and keeps running if you
+          leave this page.
+        </p>
+      )}
+      {sweep && showStatus && (
+        <div>
+          {running && sweep.total > 0 && (
+            <div className="bar-track">
+              <div className="bar-fill" style={{ width: `${(sweep.completed / sweep.total) * 100}%` }} />
+            </div>
+          )}
           <div style={{ fontSize: 13 }}>
             {badge && <span style={{ color: badge.color, fontWeight: 600 }}>{badge.text}</span>}{" "}
             <span className="muted">
@@ -519,7 +588,7 @@ function SweepPanel({ onComplete }: { onComplete: () => void }) {
           </div>
           {throttled && (
             <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-              ⏳ Rate-limited — backing off until{" "}
+              Rate-limited — backing off until{" "}
               {fmtTime(new Date(sweep.throttled_until!))}, then resuming.
             </div>
           )}
@@ -560,13 +629,15 @@ function SweepPanel({ onComplete }: { onComplete: () => void }) {
           </Fold>
         </div>
       )}
-    </div>
+      </div>
+      )}
+    </>
   );
 }
 
-const ARTICLE_PAGE = 8;
-// Articles asked of the API at a time: the list shows a page of eight, the
-// fetch covers five of them, and "Show more" past that asks for more.
+const ARTICLE_PAGE = 15;
+// Articles asked of the API at a time: the list shows a page, the fetch covers
+// a few of them, and "Show more" past that asks for more.
 const ARTICLE_FETCH = 40;
 
 /** How many articles to ask for so that `visible` of them can be shown. */
@@ -579,8 +650,7 @@ export default function News() {
   // No ticker in the URL -> open on the MARKET macro feed: the page-level
   // read (mood, macro brief) is the natural landing view; deep links from
   // Research/Watchlist still carry their own ?ticker=.
-  const ticker = (params.get("ticker") ?? "MARKET").toUpperCase();
-  const [input, setInput] = useState(ticker);
+  const ticker = (params.get("ticker") ?? MARKET).toUpperCase();
   const known = useFetch(() => api.knownTickers(), []);
   // Long-lived tickers hold hundreds of articles; render a page at a time.
   const [visibleArticles, setVisibleArticles] = useState(ARTICLE_PAGE);
@@ -603,23 +673,11 @@ export default function News() {
   // Bumped whenever an action re-rates sentiment, to refresh the mood gauge.
   const [moodTick, setMoodTick] = useState(0);
   const bumpMood = () => setMoodTick((t) => t + 1);
+  const mood = useMood(moodTick);
 
-  // Keep the input/select in sync with the URL ticker on back/forward
-  // navigation. Leaving a ticker drops its notes; a result that lands later
-  // is filed under it and shows on the way back.
-  useEffect(() => {
-    setInput(ticker);
-    return () => say(ticker, {});
-  }, [ticker]);
-
-  function show(e: FormEvent) {
-    e.preventDefault();
-    const t = input.trim().toUpperCase();
-    if (t) {
-      setParams({ ticker: t });
-      say(t, {});
-    }
-  }
+  // Leaving a ticker drops its notes; a result that lands later is filed
+  // under it and shows on the way back.
+  useEffect(() => () => say(ticker, {}), [ticker]);
 
   async function refresh() {
     const started = ticker;
@@ -687,89 +745,57 @@ export default function News() {
     }
   }
 
-  const holdingTickers = known.data?.holdings ?? [];
-  const watchlistTickers = (known.data?.watchlist ?? []).filter(
-    (t) => !holdingTickers.includes(t)
-  );
+  // The chips come with the mood; until it is read, the names alone.
+  const names: MoodName[] =
+    mood.data?.names ??
+    [
+      ...(known.data?.holdings ?? []).map((t) => ({ t, held: true })),
+      ...(known.data?.watchlist ?? [])
+        .filter((t) => !known.data!.holdings.includes(t))
+        .map((t) => ({ t, held: false })),
+    ].map(({ t, held }) => ({
+      ticker: t, held, label: null, avg_score: null, flipped: false, articles_7d: 0, latest_news_at: null,
+    }));
   const ready = news.data != null;
   const effective = ready && news.data!.web_enabled;
   const llmEffective = ready && news.data!.llm_enabled && news.data!.llm_ready;
   const unanalyzed = ready ? news.data!.unanalyzed : 0;
   const summary = ready ? news.data!.sentiment : null;
+  const busyLabel = (running: string | null, word: string, label: string) =>
+    running ? `${word}${running === ticker ? "" : ` ${running}`}…` : label;
 
   return (
     <>
-      <h1 className="page-title">News</h1>
-      <p className="page-sub hide-sm">
-        The mood across your names, the market's deep-dive brief, and a ticker's stored
-        articles — fetched on demand.
-      </p>
-
-      <SweepPanel
+      <NewsHead
         onComplete={() => {
-          if (ticker) news.reload();
+          news.reload();
           bumpMood(); // a sweep re-rates sentiment across every ticker
         }}
       />
 
-      <MoodPanel reloadSignal={moodTick} />
+      <TickerPicker
+        names={names}
+        market={mood.data?.market?.label ?? null}
+        current={ticker}
+        onPick={(t) => setParams({ ticker: t })}
+      />
 
-      <div className="panel mt">
-        <form onSubmit={show}>
-          <div className="form-row">
-            <Field label="Ticker">
-              <div style={{ display: "flex", gap: 6 }}>
-                <select
-                  aria-label="Pick one of your tickers"
-                  title="Pick one of your holdings or watchlist tickers"
-                  value={
-                    holdingTickers.includes(input) ||
-                    watchlistTickers.includes(input) ||
-                    input === "MARKET"
-                      ? input
-                      : ""
-                  }
-                  onChange={(e) => e.target.value && setInput(e.target.value)}
-                  style={{ width: 130 }}
-                >
-                  <option value="">Pick yours…</option>
-                  <option value="MARKET">📊 Market (macro)</option>
-                  {holdingTickers.length > 0 && (
-                    <optgroup label="Holdings">
-                      {holdingTickers.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {watchlistTickers.length > 0 && (
-                    <optgroup label="Watchlist">
-                      {watchlistTickers.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-                <input
-                  required
-                  list="news-tickers"
-                  aria-label="Ticker"
-                  placeholder="or type any"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  style={{ width: 120 }}
-                />
-                <TickerDatalist id="news-tickers" />
-              </div>
-            </Field>
-            <button type="submit">Show news</button>
-            {ticker && (
+      <div className="news-cols">
+        <div className="panel news-main">
+          <div className="news-main-head">
+            <h2>{ticker === MARKET ? "Market" : ticker}</h2>
+            {summary && (
+              <span
+                className={`tone-text ${summary.label}`}
+                title={`${summary.bullish} bullish, ${summary.neutral} neutral, ${summary.bearish} bearish of ${summary.analyzed} rated articles`}
+              >
+                {summary.label} {fmtScore(summary.avg_score)}
+              </span>
+            )}
+            <div className="news-actions">
               <button
                 type="button"
-                className="quiet-sm"
+                className="ghost"
                 disabled={refreshing !== null || !effective}
                 title={
                   effective
@@ -778,145 +804,121 @@ export default function News() {
                 }
                 onClick={refresh}
               >
-                {refreshing ? `Searching${refreshing === ticker ? "" : ` ${refreshing}`}…` : "↻ Search for new articles"}
+                {busyLabel(refreshing, "Searching", "New articles")}
               </button>
-            )}
-            {ticker && ready && news.data!.total > 0 && (
-              <button
-                type="button"
-                className="quiet-sm"
-                disabled={analyzing !== null || !llmEffective || unanalyzed === 0}
-                title={
-                  !llmEffective
-                    ? "Enable news sentiment in Settings first"
-                    : unanalyzed === 0
-                      ? "All stored articles are already analyzed"
-                      : `Rate ${unanalyzed} unanalyzed article${unanalyzed === 1 ? "" : "s"} with the configured model`
-                }
-                onClick={analyze}
-              >
-                {analyzing ? `Analyzing${analyzing === ticker ? "" : ` ${analyzing}`}…` : "✦ Analyze sentiment"}
-              </button>
-            )}
-            {ticker && ready && news.data!.total > 0 && (
-              <button
-                type="button"
-                className="quiet-sm"
-                disabled={diving !== null || !llmEffective}
-                title={
-                  llmEffective
-                    ? "One deep reasoning pass across all stored articles — slow but thorough"
-                    : "Enable news sentiment in Settings first"
-                }
-                onClick={deepDive}
-              >
-                {diving ? `Deep diving${diving === ticker ? "" : ` ${diving}`}…` : "🧠 Deep dive"}
-              </button>
-            )}
+              {/* Only when there is something to rate. */}
+              {(analyzing !== null || unanalyzed > 0) && (
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={analyzing !== null || !llmEffective || unanalyzed === 0}
+                  title={
+                    llmEffective
+                      ? `Rate ${unanalyzed} unanalyzed article${unanalyzed === 1 ? "" : "s"} with the configured model`
+                      : "Enable news sentiment in Settings first"
+                  }
+                  onClick={analyze}
+                >
+                  {busyLabel(analyzing, "Analyzing", "Analyze sentiment")}
+                </button>
+              )}
+              {ready && news.data!.total > 0 && (
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={diving !== null || !llmEffective}
+                  title={
+                    llmEffective
+                      ? "One deep reasoning pass across all stored articles — slow but thorough"
+                      : "Enable news sentiment in Settings first"
+                  }
+                  onClick={deepDive}
+                >
+                  {busyLabel(diving, "Deep diving", "Deep dive")}
+                </button>
+              )}
+            </div>
           </div>
-        </form>
-        {actionError && <ErrorNote message={actionError} />}
-        {actionNote && (
-          <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-            {actionNote}
-          </div>
-        )}
-        {summary && (
-          <div style={{ fontSize: 13, marginTop: 10 }}>
-            Overall{" "}
-            <ToneBadge tone={summary.label}>
-              {summary.label} {summary.avg_score >= 0 ? "+" : ""}
-              {summary.avg_score.toFixed(2)}
-            </ToneBadge>{" "}
-            <span className="muted">
-              — {summary.bullish} bullish / {summary.neutral} neutral /{" "}
-              {summary.bearish} bearish of {summary.analyzed} analyzed
-            </span>
-          </div>
-        )}
-      </div>
+          {actionError && <ErrorNote message={actionError} />}
+          {actionNote && <div className="muted small news-note">{actionNote}</div>}
 
-      {ticker && ready && news.data!.briefs.length > 0 && (
-        <BriefPanel briefs={news.data!.briefs} />
-      )}
-
-      {!ticker ? (
-        <div className="panel mt">
-          <EmptyState icon="📰" title="Pick a ticker">
-            Choose one of your holdings or type any Yahoo Finance symbol to see
-            its stored news.
-          </EmptyState>
-        </div>
-      ) : news.loading && !ready ? (
-        // A reload (an action, or "Show more" past what is loaded) keeps the
-        // list on screen: swapping it for the spinner collapsed the page
-        // and threw the scroll position back up.
-        <div className="panel mt">
-          <Spinner label={`Loading ${ticker} news…`} />
-        </div>
-      ) : news.error && !ready ? (
-        <div className="panel mt">
-          <ErrorNote message={news.error} />
-        </div>
-      ) : ready && news.data!.total === 0 ? (
-        <div className="panel mt">
-          {effective ? (
-            <EmptyState icon="📰" title={`No stored news for ${ticker} yet`}>
-              Hit "Search for new articles" above to fetch recent coverage.
-            </EmptyState>
+          {!ready ? (
+            // A reload (an action, or "Show more" past what is loaded) keeps
+            // the list on screen: swapping it for the spinner collapsed the
+            // page and threw the scroll position back up.
+            news.error && !news.loading ? (
+              <ErrorNote message={news.error} />
+            ) : (
+              <Spinner label={`Loading ${ticker === MARKET ? "market" : ticker} news…`} />
+            )
           ) : (
-            <EmptyState icon="🔌" title="News web search is off">
-              News search uses free news feeds (Bing News, Yahoo Finance) — no key needed.
-              Switch it on in <Link to="/settings">Settings</Link>.
-            </EmptyState>
+            <>
+              {news.data!.briefs.length > 0 && <Brief key={ticker} briefs={news.data!.briefs} />}
+              {news.error && <ErrorNote message={news.error} />}
+              {news.data!.total === 0 ? (
+                effective ? (
+                  <EmptyState title={`No stored news for ${ticker} yet`}>
+                    Press "New articles" above to fetch recent coverage.
+                  </EmptyState>
+                ) : (
+                  <EmptyState title="News web search is off">
+                    News search uses free news feeds (Bing News, Yahoo Finance) — no key needed.
+                    Switch it on in <Link to="/settings">Settings</Link>.
+                  </EmptyState>
+                )
+              ) : (
+                <>
+                  {!effective && (
+                    <div className="muted small news-note">
+                      Showing stored articles. Switch on web search in{" "}
+                      <Link to="/settings">Settings</Link> to fetch new ones.
+                    </div>
+                  )}
+                  {groupByDay(news.data!.articles.slice(0, visibleArticles)).map((g) => (
+                    <section key={g.day} className="news-day">
+                      <h3>{dayLabel(g.day)}</h3>
+                      {g.articles.map((a) => (
+                        <ArticleRow
+                          key={a.id}
+                          article={a}
+                          onDelete={async () => {
+                            try {
+                              await api.deleteNewsArticle(ticker, a.id);
+                              news.reload();
+                            } catch (err) {
+                              say(ticker, { error: (err as Error).message });
+                            }
+                          }}
+                        />
+                      ))}
+                    </section>
+                  ))}
+                  {news.data!.total > visibleArticles && (
+                    <button
+                      type="button"
+                      className="ghost news-more"
+                      disabled={news.loading && visibleArticles >= news.data!.articles.length}
+                      onClick={() => {
+                        const next = visibleArticles + ARTICLE_PAGE;
+                        setVisibleArticles(next);
+                        // Past what is loaded: ask for a longer list (the loader
+                        // reads the new count on the render this triggers).
+                        if (next > news.data!.articles.length) news.reload();
+                      }}
+                    >
+                      Show {Math.min(ARTICLE_PAGE, news.data!.total - visibleArticles)} more of{" "}
+                      {news.data!.total - visibleArticles}
+                    </button>
+                  )}
+                </>
+              )}
+            </>
           )}
         </div>
-      ) : (
-        ready && (
-          <>
-            {news.error && <ErrorNote message={news.error} />}
-            {!effective && (
-              <div className="muted" style={{ fontSize: 12, marginTop: 12 }}>
-                Showing stored articles. Web search is off or unconfigured — set
-                it up in <Link to="/settings">Settings</Link> to fetch
-                new ones.
-              </div>
-            )}
-            {news.data!.articles.slice(0, visibleArticles).map((a) => (
-              <ArticleCard
-                key={a.id}
-                article={a}
-                onDelete={async () => {
-                  try {
-                    await api.deleteNewsArticle(ticker, a.id);
-                    news.reload();
-                  } catch (err) {
-                    say(ticker, { error: (err as Error).message });
-                  }
-                }}
-              />
-            ))}
-            {news.data!.total > visibleArticles && (
-              <button
-                type="button"
-                className="secondary quiet-sm"
-                style={{ marginTop: 8 }}
-                disabled={news.loading && visibleArticles >= news.data!.articles.length}
-                onClick={() => {
-                  const next = visibleArticles + ARTICLE_PAGE;
-                  setVisibleArticles(next);
-                  // Past what is loaded: ask for a longer list (the loader
-                  // reads the new count on the render this triggers).
-                  if (next > news.data!.articles.length) news.reload();
-                }}
-              >
-                Show {Math.min(ARTICLE_PAGE, news.data!.total - visibleArticles)} more of{" "}
-                {news.data!.total - visibleArticles} older articles
-              </button>
-            )}
-          </>
-        )
-      )}
+        <aside className="news-side">
+          <MoodPanel mood={mood} />
+        </aside>
+      </div>
     </>
   );
 }

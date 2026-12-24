@@ -16,7 +16,7 @@ export type ResolvedTheme = "light" | "dark";
 
 export const THEME_KEY = "portfolio-theme";
 /** Browser-bar colour per theme (the dark one is the app's original). */
-export const THEME_META: Record<ResolvedTheme, string> = { dark: "#0d1117", light: "#f3f5fa" };
+export const THEME_META: Record<ResolvedTheme, string> = { dark: "#131313", light: "#ffffff" };
 
 export function isChoice(v: unknown): v is ThemeChoice {
   return v === "system" || v === "light" || v === "dark";

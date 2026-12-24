@@ -20,6 +20,7 @@ import {
   sampleCaveat,
   windowEndDay,
   sessionsLeft,
+  answerModes,
 } from "./CallRegistry";
 
 function call(over: Partial<AdviceCall> = {}): AdviceCall {
@@ -135,7 +136,7 @@ describe("openStatus", () => {
       tone: "closed",
     });
     expect(openStatus(call({ followed: "order" }), "2026-09-14")).toMatchObject({
-      text: "📋 order resting",
+      text: "order resting",
       tone: "order",
     });
   });
@@ -177,7 +178,7 @@ describe("TodayTable", () => {
     );
     expect(html).toContain("NVDA");
     expect(html).toContain("~$100 staged");
-    expect(html).toContain("⚓ 187.4");
+    expect(html).toContain("187.4");
     expect(html).toContain("now 230");
     expect(html).toContain("from cash");
     expect(html).toContain("4 sessions left"); // Tue 8 … Fri 11: the Saturday act-by's last session is the Friday
@@ -190,8 +191,8 @@ describe("TodayTable", () => {
     // unexecuted marker on the sell-side row nobody acted on (review U4).
     expect(html).toContain("-2.00%");
     expect(html).toContain(`from 30.00 · close ${fmtDay("2026-09-04")} → ${fmtDay("2026-09-04")}`);
-    expect(html).toContain("unexecuted · cost so far -2.00%");
     expect(html).toContain("cost-marker cost");
+    expect(html).toContain("unexecuted</span>");
     // The class hooks the phone card layout hangs on (2026-09-09): the
     // action badge top-right, the status chips in one wrapping row.
     expect(html).toContain('class="action-cell"');
@@ -219,7 +220,7 @@ describe("TodayRecap (the Dashboard's compact face, 2026-09-09)", () => {
     expect(html).toContain('class="action bearish">exit<');
     expect(html).toContain('class="state open">3 sessions left<'); // Thu 10 Sep: three sessions out reads calm
     expect(html).toContain('class="action bullish">buy<');
-    expect(html).toContain('class="state order">📋 order resting<');
+    expect(html).toContain('class="state order">order resting<');
     expect(html).toContain('class="action neutral">trim<');
     expect(html).toContain('class="state closed">window closed · unacted<');
     // The hover carries the name, the size and the deadline.
@@ -232,7 +233,7 @@ describe("TodayRecap (the Dashboard's compact face, 2026-09-09)", () => {
 });
 
 describe("TodayTable act column", () => {
-  it("renders the order ticket and the Placed / Filled / Declined buttons only when the table can write", () => {
+  it("renders the order ticket and the Answer button only when the table can write", () => {
     const quotes = {
       MRK: { price: 28, currency: "USD", day_change_pct: 0, extended: null, to_level_pct: null, held_qty: 12.5, weight_pct: 8 },
     };
@@ -249,18 +250,21 @@ describe("TodayTable act column", () => {
       </MemoryRouter>
     );
     expect(writable).toContain("SELL 12.5 MRK @ market");
-    expect(writable).toContain(">Placed<");
-    expect(writable).toContain(">Filled<");
-    expect(writable).toContain(">Declined<");
-    // A call already answered by a resting order offers only Filled.
-    const ordered = renderToStaticMarkup(
-      <MemoryRouter>
-        <TodayTable today="2026-09-07" calls={[call({ followed: "order", order_id: 7 })]} quotes={quotes} onChanged={() => {}} />
-      </MemoryRouter>
-    );
-    expect(ordered).toContain(">Filled<");
-    expect(ordered).not.toContain(">Placed<");
-    expect(ordered).not.toContain(">Declined<");
+    // One button; which answer is picked in the form it opens.
+    expect(writable).toContain(">Answer<");
+    expect(writable).not.toContain(">Placed<");
+    expect(readOnly).not.toContain(">Answer<");
+  });
+});
+
+describe("answerModes", () => {
+  it("offers what the call still takes, the likeliest first", () => {
+    expect(answerModes(call())).toEqual(["placed", "filled", "declined", "disputed"]);
+    // A resting order answers it already: what is left is the fill.
+    expect(answerModes(call({ followed: "order", order_id: 7 }))).toEqual(["filled", "disputed"]);
+    // One dispute at a time; the call still stands to be acted on.
+    const awaiting = call({ disputed_at: "2026-09-07T10:00:00", dispute: "the 10-Q is the tell" });
+    expect(answerModes(awaiting)).toEqual(["placed", "filled", "declined"]);
   });
 });
 
@@ -278,7 +282,7 @@ describe("CallRow declined", () => {
         <CallRow call={declined} onChanged={() => {}} />
       </MemoryRouter>
     );
-    expect(html).toContain("🚫 declined");
+    expect(html).toContain("declined");
     expect(html).toContain("waiting for the 10-Q");
     expect(html).toContain("Reconsider");
     expect(html).not.toContain("cost-marker"); // decided, not unexecuted
@@ -397,7 +401,7 @@ describe("dispute (WP5b)", () => {
     expect(openStatus(awaiting, "2026-09-07").text).toBe("3 sessions left"); // the chip is untouched
     const a = disputeState(awaiting)!;
     expect(a.answered).toBe(false);
-    expect(a.text).toContain("⚖ disputed");
+    expect(a.text).toContain("disputed");
     expect(a.text).toContain("“the 10-Q is the tell” · awaiting the next Moves");
     // A dispute on a call that resolved keeps the words without the wait.
     const settled = disputeState(call({ status: "declined", disputed_at: "2026-09-07T10:00:00", dispute: "why" }))!;
@@ -416,7 +420,7 @@ describe("dispute (WP5b)", () => {
     expect(answered.text).toContain("by Moves #103: re-sized");
   });
 
-  it("renders the Dispute button, the awaiting line with Withdraw, and the answer with its report link", () => {
+  it("renders the awaiting line with Withdraw, and the answer with its report link", () => {
     const quotes = {
       MRK: { price: 28, currency: "USD", day_change_pct: 0, extended: null, to_level_pct: null, held_qty: 12.5, weight_pct: 8 },
     };
@@ -425,7 +429,6 @@ describe("dispute (WP5b)", () => {
         <TodayTable today="2026-09-07" calls={[call()]} quotes={quotes} onChanged={() => {}} />
       </MemoryRouter>
     );
-    expect(plain).toContain(">Dispute<");
     expect(plain).not.toContain("dispute-line");
 
     const awaiting = call({ disputed_at: "2026-09-07T10:00:00", dispute: "the 10-Q is the tell" });
@@ -434,10 +437,9 @@ describe("dispute (WP5b)", () => {
         <TodayTable today="2026-09-07" calls={[awaiting]} quotes={quotes} onChanged={() => {}} />
       </MemoryRouter>
     );
-    expect(pending).not.toContain(">Dispute<"); // one dispute at a time
     expect(pending).toContain("awaiting the next Moves");
     expect(pending).toContain("Withdraw dispute");
-    expect(pending).toContain(">Placed<"); // the call still stands to be acted on
+    expect(pending).toContain(">Answer<"); // the call still stands to be acted on
     const readOnly = renderToStaticMarkup(
       <MemoryRouter>
         <TodayTable today="2026-09-07" calls={[awaiting]} quotes={quotes} />
@@ -496,7 +498,7 @@ describe("reviewBadge (WP4)", () => {
     expect(agreed.hint).toContain("agrees with this call");
     expect(agreed.hint).toContain("window ends Thursday");
     const disputed = reviewBadge(call({ review_verdict: "dispute", review_verdict_text: "level is stale" }))!;
-    expect(disputed.text).toBe("⚠ desk disputes");
+    expect(disputed.text).toBe("desk disputes");
     expect(disputed.tone).toBe("urgent");
     const html = renderToStaticMarkup(
       <MemoryRouter>
@@ -504,7 +506,7 @@ describe("reviewBadge (WP4)", () => {
       </MemoryRouter>
     );
     expect(html).toContain("review-badge");
-    expect(html).toContain("⚠ desk disputes");
+    expect(html).toContain("desk disputes");
   });
 });
 
@@ -559,7 +561,7 @@ describe("TodayTable resolved mode (the Scorecard's Resolved list, 2026-09-14)",
     );
     expect(html).toContain("✓ followed");
     expect(html).toContain("today-status done");
-    expect(html).toContain("✋ stood down");
+    expect(html).toContain("stood down");
     expect(html).toContain(">Resolved<"); // the column that reads Act by on the Open list
     expect(html).not.toContain(">Act by<");
     expect(html).not.toContain("sessions left");
@@ -584,7 +586,7 @@ describe("TodayTable resolved mode (the Scorecard's Resolved list, 2026-09-14)",
       "✓ followed (partly)"
     );
     expect(resolvedStatus(call({ status: "superseded", superseded_at: "2026-09-10T09:15:00" }))).toMatchObject({
-      text: "✋ stood down",
+      text: "stood down",
       tone: "open",
       day: "2026-09-10",
     });

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   api,
@@ -10,6 +10,7 @@ import {
   DismissReason,
   ExtractStatus,
 } from "../api/client";
+import PhoneFold from "../components/PhoneFold";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
 import { safeHref } from "../safeHref";
 import MarkdownLite from "../components/MarkdownLite";
@@ -28,7 +29,7 @@ import {
   createResearchStore,
   ResearchState,
 } from "../components/DiscoveryResearch";
-import { Field, EmptyState, ErrorNote, Hint, Pct, Spinner, StatCard } from "../components/ui";
+import { EmptyState, ErrorNote, Hint, Pct, Spinner, StatCard, PageHead } from "../components/ui";
 import { fmtCompact, fmtDayStamp, fmtNum, fmtPct1, fmtStamp, parseServerDate, sessionLabel } from "../format";
 
 // One-tap dismissal reasons: all but "Not now" teach future scans what to
@@ -41,9 +42,9 @@ const DISMISS_LABELS: Record<DismissReason, string> = {
 };
 
 const KIND_LABELS: Record<string, string> = {
-  review: "🏛️ CIO review",
-  moves: "♟️ Moves",
-  journal: "📔 Journal",
+  review: "CIO review",
+  moves: "Moves",
+  journal: "Journal",
 };
 const KIND_ORDER = ["review", "moves", "journal"];
 
@@ -184,9 +185,12 @@ function pickerSummary(diff: CallDiff | null): string {
 
 function ReportView({
   report,
+  picker,
   onDelete,
 }: {
   report: AdvisorReportRow;
+  /** The list of this lens's reports; it names the date, so the line does not. */
+  picker?: ReactNode;
   onDelete: () => void;
 }) {
   // The list carries content only for the newest report per lens; an older
@@ -213,9 +217,9 @@ function ReportView({
   }, [report.id, report.content]);
   const { bottomLine, body } = splitBottomLine(content ?? "");
   const [copied, setCopied] = useState(false);
-  // On a phone the report opens on its bottom line and the call diff; the
-  // rest of the prose unfolds on tap (2026-09-09 review F24). Desktop shows
-  // everything, as before.
+  // The report opens on its bottom line and the call diff; the rest of the
+  // prose unfolds on request (a phone since 2026-09-09, review F24; every
+  // width since 2026-12-24).
   const [full, setFull] = useState(false);
   useEffect(() => setFull(false), [report.id]);
 
@@ -235,12 +239,16 @@ function ReportView({
       {content == null && !loadError && <div className="muted">Loading report…</div>}
       <div className="row-split">
         <div>
-          <div className="muted" style={{ fontSize: 12 }}>
-            {report.model} · {fmtDateTime(report.created_at)} ·{" "}
-            <span title="The session this report's closes belong to — the price store never holds the current day's bar, so a weekend or Monday report reads Friday's closes">
-              {sessionLabel(report.created_at)}
+          <div className="muted report-line" style={{ fontSize: 12 }}>
+            {picker ?? (
+              <span title="The session this report's closes belong to — the price store never holds the current day's bar, so a weekend or Monday report reads Friday's closes">
+                {fmtDateTime(report.created_at)} · {sessionLabel(report.created_at)}
+              </span>
+            )}
+            <span>
+              {report.model}
+              {report.digest_as_of ? ` · snapshot as of ${report.digest_as_of}` : ""}
             </span>
-            {report.digest_as_of ? ` · snapshot as of ${report.digest_as_of}` : ""}
           </div>
           {report.digest_snapshot && (
             <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
@@ -249,8 +257,8 @@ function ReportView({
           )}
         </div>
         <div style={{ display: "flex", gap: 6 }}>
-          <button type="button" className="quiet-sm" onClick={copy} title="Copy this report as markdown">
-            {copied ? "Copied ✓" : "Copy"}
+          <button type="button" className="ghost" onClick={copy} title="Copy this report as markdown">
+            {copied ? "Copied" : "Copy"}
           </button>
           <button
             type="button"
@@ -264,7 +272,7 @@ function ReportView({
       </div>
       {report.digest_unpriced && (
         <div style={{ fontSize: 12, marginTop: 4, color: "var(--st-warn)" }}>
-          ⚠ No live price for {report.digest_unpriced} — excluded from the figures
+          No live price for {report.digest_unpriced} — excluded from the figures
           the model saw.
         </div>
       )}
@@ -284,10 +292,10 @@ function ReportView({
       {body && (
         <button
           type="button"
-          className="linklike show-sm report-toggle"
+          className="linklike report-toggle"
           onClick={() => setFull((v) => !v)}
         >
-          {full ? "Hide the full report ▴" : "Read the full report ▾"}
+          {full ? "Hide the full report" : "Read the full report"}
         </button>
       )}
     </>
@@ -426,7 +434,7 @@ function CandidateRow({
             title="Add to the watchlist (the thesis becomes its note) and let the Moves lens take over"
             onClick={() => onResolve(c.id, "promote")}
           >
-            {busy ? "Saving…" : "→ Watchlist"}
+            {busy ? "Saving…" : "Add to watchlist"}
           </button>
           <button
             type="button"
@@ -538,10 +546,14 @@ function DiscoveryPanel() {
   );
 
   return (
-    <div className="panel mt">
+    <PhoneFold
+      keep="advisor.discovery"
+      title="Discovery"
+      note={d ? (pending.length > 0 ? `${pending.length} to review` : "none waiting") : undefined}
+      open={running}
+    >
       <div className="row-split">
         <div>
-          <h3 style={{ marginBottom: 4 }}>🧭 Discovery</h3>
           <Hint>
             Machine-source a few deeply researched tickers from your portfolio's gaps and the
             market narrative's consequences — each finalist is quote-validated, then researched
@@ -631,7 +643,7 @@ function DiscoveryPanel() {
           <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
             {resolved.map((c) => (
               <div key={c.id}>
-                {c.ticker} — {c.status === "promoted" ? "promoted ✓" : "dismissed ✕"}
+                {c.ticker} — {c.status === "promoted" ? "promoted" : "dismissed"}
                 {c.dismiss_reason ? ` · ${DISMISS_LABELS[c.dismiss_reason].toLowerCase()}` : ""}
                 {c.resolved_at ? ` (${fmtDayStamp(c.resolved_at)})` : ""}
               </div>
@@ -639,7 +651,7 @@ function DiscoveryPanel() {
           </div>
         </details>
       )}
-    </div>
+    </PhoneFold>
   );
 }
 
@@ -738,16 +750,28 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
     : data?.remaining_unextracted ?? 0;
 
   return (
-    <div className="panel mt">
+    <PhoneFold
+      keep="advisor.scorecard"
+      title="Scorecard"
+      note={
+        running
+          ? "extracting"
+          : remaining > 0
+            ? `${remaining} report${remaining === 1 ? "" : "s"} to extract`
+            : o
+              ? `${o.hit_rate == null ? "" : `${fmtPct1(o.hit_rate)} hit rate · `}${o.open_calls} open`
+              : undefined
+      }
+      open={running}
+    >
       <div className="row-split">
         <div>
-          <h3 style={{ marginBottom: 4 }}>🎯 Scorecard</h3>
           <Hint>
             The adviser's track record: every bottom-line commitment (buy / trim / exit) held
             against your trades and the prices since. A repeated call folds into one standing
             row (affirmations counted per day); an explicit hold — or a watch on a buy proposal
             — stands the ticker's standing call down instead of scoring. A call anchored to a
-            stated ⚓ level is excused from the ignored bucket if the market never offered that
+            stated price level is excused from the ignored bucket if the market never offered that
             level. Returns run from the last close before each call to the newest stored close;
             every row states its own basis.
           </Hint>
@@ -836,7 +860,7 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
           style={{ fontSize: 12, marginTop: 4 }}
           title="The shadow book: your trade log plus one synthetic trade per call you did not act on, applied on the call day at the call's basis price and stated size, as a time-weighted return beside the real book's — drawn as the dashed line on the Dashboard's performance chart"
         >
-          📈 {shadow.data.summary} <Link to="/">chart →</Link>
+          {shadow.data.summary} <Link to="/">chart →</Link>
         </div>
       )}
       {o && disputesLine(o) && (
@@ -845,7 +869,7 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
           style={{ fontSize: 12, marginTop: 4 }}
           title="Accountability both ways: the calls you disputed, how many the Moves desk answered under its '## Investor disputes' heading, and how many of those answers re-sized, stood down or withdrew the call (read from the record)"
         >
-          ⚖ {disputesLine(o)}
+          {disputesLine(o)}
         </div>
       )}
       {o && <WeeklyRecap version={version} />}
@@ -914,7 +938,7 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
       ) : (
         !sc.error && <Spinner label="Loading scorecard…" />
       )}
-    </div>
+    </PhoneFold>
   );
 }
 
@@ -968,7 +992,7 @@ export default function Advisor() {
       const lens = material?.lenses.find((l) => l.kind === kind);
       if (lens && lens.material == null) {
         const ok = window.confirm(
-          `${lens.note}.\n\n${material?.weekend ? "Markets are closed — a report now is the plan for the next session. " : ""}Run the ${KIND_LABELS[kind].replace(/^\S+\s/, "")} anyway?`
+          `${lens.note}.\n\n${material?.weekend ? "Markets are closed — a report now is the plan for the next session. " : ""}Run the ${KIND_LABELS[kind]} anyway?`
         );
         if (!ok) return;
       }
@@ -1015,13 +1039,7 @@ export default function Advisor() {
 
   return (
     <>
-      <h1 className="page-title">Advisor</h1>
-      <p className="page-sub hide-sm">
-        One deep reasoning pass over everything the app computes — holdings,
-        P&L, risk, goal, trades, watchlist and stored news. The model
-        interprets the numbers; it never recomputes them. Research input, not
-        financial advice.
-      </p>
+      <PageHead title="Advisor" sub={<span className="hide-sm">Research input, not financial advice</span>} />
 
       <TodayPanel
         version={scorecardVersion}
@@ -1029,9 +1047,9 @@ export default function Advisor() {
       />
 
       {/* Page order since 2026-09-09 (mobile review F24, decision D4):
-          Today → the latest report → the lenses → your notes → the
-          Scorecard → Discovery. The report viewer used to be the last
-          thing on an eight-screen page. */}
+          Today → the latest report, with the button that writes the next →
+          your notes → the Scorecard → Discovery; the last three are rows
+          that open (2026-12-24). */}
       {!ready ? (
         <div className="panel mt">
           {advisor.error ? (
@@ -1040,118 +1058,99 @@ export default function Advisor() {
             <Spinner label="Loading reports…" />
           )}
         </div>
-      ) : reports.length === 0 ? (
+      ) : (
         <div className="panel mt">
-          {effective ? (
-            <EmptyState icon="🏛️" title="No reports yet">
-              Generate any of the lenses below — each kind keeps its own
-              history, so you can compare how the picture changes over time.
-            </EmptyState>
-          ) : (
-            <EmptyState icon="🔌" title="The AI is not set up">
+          <div className="advisor-bar">
+            <div className="advisor-tabs">
+              {KIND_ORDER.map((kind) => {
+                const count = byKind[kind]?.length ?? 0;
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    className={"advisor-tab" + (kind === activeTab ? " active" : "")}
+                    title={KIND_HINTS[kind]}
+                    onClick={() => setActiveKind(kind)}
+                  >
+                    {KIND_LABELS[kind]}
+                    {count > 0 && <span className="advisor-tab-count hide-sm">{count}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="ghost"
+              disabled={generating != null || !effective}
+              title={
+                effective ? KIND_HINTS[activeTab] : "Turn on AI (Claude Code) in Settings first"
+              }
+              onClick={() => generate(activeTab)}
+            >
+              {generating ? KIND_BUSY[generating] : `Write a new ${KIND_LABELS[activeTab]}`}
+            </button>
+          </div>
+          {generating && (
+            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+              The model is reading the full portfolio digest and thinking across it — this can
+              take a few minutes.
+            </div>
+          )}
+          {actionError && <ErrorNote message={actionError} />}
+
+          {reports.length === 0 && !effective ? (
+            <EmptyState title="The AI is not set up">
               The advisor runs on your Claude plan through Claude Code on the server. Install
               it there and sign in, then switch AI on in{" "}
               <Link to="/settings">Settings</Link>.
             </EmptyState>
-          )}
-        </div>
-      ) : (
-        <div className="panel mt">
-          <div className="advisor-tabs">
-            {KIND_ORDER.map((kind) => {
-              const count = byKind[kind]?.length ?? 0;
-              return (
-                <button
-                  key={kind}
-                  type="button"
-                  className={"advisor-tab" + (kind === activeTab ? " active" : "")}
-                  onClick={() => setActiveKind(kind)}
-                >
-                  {KIND_LABELS[kind]}
-                  {count > 0 && <span className="advisor-tab-count hide-sm">({count})</span>}
-                </button>
-              );
-            })}
-          </div>
-
-          {tabReports.length === 0 ? (
+          ) : tabReports.length === 0 ? (
             <div className="muted" style={{ fontSize: 13, padding: "8px 0" }}>
-              No {KIND_LABELS[activeTab].replace(/^\S+\s/, "").toLowerCase()} reports
-              yet — generate one above.
+              No {KIND_LABELS[activeTab]} report yet. {KIND_HINTS[activeTab]}.
             </div>
           ) : (
-            <>
-              {tabReports.length > 1 && (
-                <Field label={<>History ({tabReports.length})</>} style={{ marginBottom: 10, maxWidth: 560 }}>
-                  <select
-                    value={selected?.id}
-                    onChange={(e) =>
-                      setSelectedByKind((s) => ({
-                        ...s,
-                        [activeTab]: Number(e.target.value),
-                      }))
-                    }
-                  >
-                    {tabReports.map((r, idx) => (
-                      <option key={r.id} value={r.id}>
-                        {fmtDateTime(r.created_at)} · {sessionLabel(r.created_at)}
-                        {idx === 0 ? " — latest" : ""}
-                        {pickerSummary(r.diff)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              )}
-              {selected && (
-                <ReportView
-                  report={selected}
-                  onDelete={() => deleteReport(selected.id)}
-                />
-              )}
-            </>
+            selected && (
+              <ReportView
+                report={selected}
+                picker={
+                  tabReports.length > 1 ? (
+                    <select
+                      className="report-pick"
+                      aria-label={`${KIND_LABELS[activeTab]} reports`}
+                      value={selected?.id}
+                      onChange={(e) =>
+                        setSelectedByKind((s) => ({
+                          ...s,
+                          [activeTab]: Number(e.target.value),
+                        }))
+                      }
+                    >
+                      {tabReports.map((r, idx) => (
+                        <option key={r.id} value={r.id}>
+                          {fmtDateTime(r.created_at)} · {sessionLabel(r.created_at)}
+                          {idx === 0 ? " — latest" : ""}
+                          {pickerSummary(r.diff)}
+                        </option>
+                      ))}
+                    </select>
+                  ) : undefined
+                }
+                onDelete={() => deleteReport(selected.id)}
+              />
+            )
           )}
+          <Hint label="what a report is">
+            Each report is one deep pass over your whole portfolio: holdings, P&L, risk, goal,
+            trades, watchlist and stored news. The model interprets the numbers, it never
+            recomputes them. Expect a few minutes (longer at higher reasoning); it uses your Advisor
+            model from Settings. The CIO review is the risk desk (verdicts on the standing calls,
+            never sized orders); Moves is the sizing desk (one ranked book, sells funding buys); the
+            Journal is the quarterly letter with its conduct audit.
+          </Hint>
         </div>
       )}
 
-      <div className="panel mt">
-        {/* The tabs above carry the same three names: on a phone, right under
-            them, the buttons need saying what they do. */}
-        <h3 className="show-sm">Write a new report</h3>
-        <div className="form-row">
-          {KIND_ORDER.map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              className="quiet-sm"
-              disabled={generating != null || !effective}
-              title={
-                effective
-                  ? KIND_HINTS[kind]
-                  : "Turn on AI (Claude Code) in Settings first"
-              }
-              onClick={() => generate(kind)}
-            >
-              {generating === kind ? KIND_BUSY[kind] : KIND_LABELS[kind]}
-            </button>
-          ))}
-        </div>
-        {generating ? (
-          <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-            The model is reading the full portfolio digest and thinking across it — this can
-            take a few minutes.
-          </div>
-        ) : (
-          <Hint label="what a report is">
-            Each report is one deep pass over your whole portfolio — expect a few minutes
-            (longer at higher reasoning). Uses your Advisor model from Settings. The CIO review
-            is the risk desk (verdicts on the standing calls, never sized orders); Moves is the
-            sizing desk (one ranked book, sells funding buys); the Journal is the quarterly
-            letter with its conduct audit.
-          </Hint>
-        )}
-        {actionError && <ErrorNote message={actionError} />}
-      </div>
-
+      <div className="panel mt fold-group">
       <InvestorNotesPanel version={scorecardVersion} />
 
       <ScorecardPanel
@@ -1160,6 +1159,7 @@ export default function Advisor() {
       />
 
       <DiscoveryPanel />
+      </div>
     </>
   );
 }

@@ -39,7 +39,7 @@ function ThemeLine({ t, base }: { t: DepositTheme; base: string }) {
       </div>
       {t.unpriced.length > 0 && (
         <div className="small" style={{ color: "var(--amber)" }}>
-          ⚠ No live price for {t.unpriced.join(", ")}: not counted in the weights.
+          No live price for {t.unpriced.join(", ")}: not counted in the weights.
         </div>
       )}
     </div>

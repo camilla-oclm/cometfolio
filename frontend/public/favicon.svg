@@ -4,21 +4,21 @@
        packaging/make-icons.sh makes the PNGs from this file. -->
   <defs>
     <linearGradient id="tail" x1="9" y1="50" x2="46" y2="19" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7aa7ff" stop-opacity="0.25"/>
-      <stop offset="0.5" stop-color="#c06bff"/>
-      <stop offset="1" stop-color="#ff7eb3"/>
+      <stop offset="0" stop-color="#2fb4de" stop-opacity="0.25"/>
+      <stop offset="0.5" stop-color="#4cc0e6"/>
+      <stop offset="1" stop-color="#c9eefa"/>
     </linearGradient>
     <radialGradient id="head" cx="46" cy="19" r="8.5" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff6ea"/>
-      <stop offset="0.55" stop-color="#ffd29a"/>
-      <stop offset="1" stop-color="#ff7eb3"/>
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#e3f7fd"/>
+      <stop offset="1" stop-color="#c9eefa"/>
     </radialGradient>
     <linearGradient id="edge" x1="0" y1="64" x2="64" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7aa7ff" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#ff7eb3" stop-opacity="0.6"/>
+      <stop offset="0" stop-color="#2fb4de" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#c9eefa" stop-opacity="0.6"/>
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="62" height="62" rx="15" fill="#0d0a16" stroke="url(#edge)" stroke-width="1.5"/>
+  <rect x="1" y="1" width="62" height="62" rx="7" fill="#0d0d0d" stroke="url(#edge)" stroke-width="1.5"/>
   <path d="M11 49 L23 36 L32 42 L46 19" fill="none" stroke="url(#tail)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="46" cy="19" r="8.5" fill="url(#head)"/>
 </svg>

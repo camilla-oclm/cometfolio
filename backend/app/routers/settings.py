@@ -407,7 +407,7 @@ def discord_test(db: Session = Depends(get_db)) -> dict[str, str]:
     if not url:
         raise HTTPException(400, "No Discord webhook configured")
     try:
-        notify.send(url, "✅ Cometfolio: test message — alerts will arrive here.")
+        notify.send(url, "Cometfolio: test message — alerts will arrive here.")
     except Exception as exc:
         raise HTTPException(502, notify.safe_error(exc))
     return {"status": "sent"}

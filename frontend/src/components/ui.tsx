@@ -9,6 +9,7 @@ import {
 } from "react";
 import { fmtAsOf, fmtMoney, fmtPct, toneColor } from "../format";
 import { Sort } from "../hooks/useSort";
+import Icon from "./Icons";
 
 export function Spinner({ label = "Loading…" }: { label?: string }) {
   return <div className="spinner">{label}</div>;
@@ -18,14 +19,12 @@ export function ErrorNote({ message }: { message: string }) {
   return <div className="error-note">{message}</div>;
 }
 
-export function EmptyState({ icon, title, children }: {
-  icon: string;
+export function EmptyState({ title, children }: {
   title: string;
   children?: ReactNode;
 }) {
   return (
     <div className="empty-state">
-      <div className="big">{icon}</div>
       <div style={{ fontWeight: 600, color: "var(--text)" }}>{title}</div>
       <div>{children}</div>
     </div>
@@ -180,7 +179,7 @@ export function Fold({
   );
 }
 
-/** A panel's explanation behind a one-line ⓘ toggle (2026-09-09 mobile
+/** A panel's explanation behind a one-line info toggle (2026-09-09 mobile
  * review F1 / decision D5): the paragraph that used to sit under every
  * panel header on every visit — on a phone it was the page. Native
  * <details>, closed by default everywhere; the long form lives in
@@ -197,7 +196,8 @@ export function Hint({
   return (
     <details className={"hint" + (className ? ` ${className}` : "")}>
       <summary title="Show the explanation" aria-label={label}>
-        ⓘ<span className="hint-label"> {label}</span>
+        <Icon name="info" inline />
+        <span className="hint-label"> {label}</span>
       </summary>
       <div className="hint-body">{children}</div>
     </details>
@@ -261,6 +261,32 @@ export function Field({
     <div className={cls} style={style} role="group" aria-labelledby={id}>
       <label id={id}>{label}</label>
       {children}
+    </div>
+  );
+}
+
+/** A page's heading on one line: its name, what the figures rest on (`sub`,
+ * short) and when they were read, and its main action at the right. */
+export function PageHead({
+  title,
+  sub,
+  at,
+  children,
+}: {
+  title: string;
+  sub?: ReactNode;
+  at?: number | null;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="page-head">
+      <h1 className="page-title">{title}</h1>
+      <p className="page-sub">
+        {/* An element of its own: the time's leading dot goes only when it stands first. */}
+        {sub && <span>{sub}</span>}
+        <AsOf at={at} />
+      </p>
+      {children && <div className="page-head-actions">{children}</div>}
     </div>
   );
 }

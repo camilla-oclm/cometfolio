@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { api, ClaudeStatus, Settings, SettingsUpdate } from "../api/client";
-import { Field, ErrorNote, Hint, Spinner } from "../components/ui";
+import { Field, ErrorNote, Hint, Spinner, PageHead } from "../components/ui";
+import ImportCsv from "../components/ImportCsv";
 import PhoneFold from "../components/PhoneFold";
 import ThemesCard from "../components/ThemesCard";
 import ThemeSwitch from "../components/ThemeSwitch";
@@ -188,7 +190,7 @@ export function ClaudeCard({
   }
 
   return (
-    <PhoneFold title="AI (Claude Code)" note={settings.llm_enabled ? "On" : "Off"} open={claude.status?.logged_in === false}>
+    <PhoneFold keep="settings.ai" title="AI (Claude Code)" note={settings.llm_enabled ? "On" : "Off"} open={claude.status?.logged_in === false}>
       <Hint label="what this does">
         News ratings and deep dives, the brief, discovery, the advisor and Ask run on your own
         Claude plan through Claude Code on the computer that runs the app (no key here). Claude calls share
@@ -272,7 +274,7 @@ function NewsWebCard({
   }
 
   return (
-    <PhoneFold title="News web search" note={settings.news_web_enabled ? "On" : "Off"}>
+    <PhoneFold keep="settings.news" title="News web search" note={settings.news_web_enabled ? "On" : "Off"}>
       <Hint label="what this does">
         Powers the News page and discovery: searches free news feeds (Bing News, Yahoo Finance)
         and reads each article straight from its site. No key and no AI.
@@ -314,7 +316,7 @@ function AlphaVantageCard({
   }
 
   return (
-    <PhoneFold title={<>Earnings calendar<span className="hide-sm"> (Alpha Vantage)</span></>} note={settings.alphavantage_configured ? "Set" : "Not set"}>
+    <PhoneFold keep="settings.earnings" title={<>Earnings calendar<span className="hide-sm"> (Alpha Vantage)</span></>} note={settings.alphavantage_configured ? "Set" : "Not set"}>
       <Hint label="what this does">
         Feeds known report dates into the advisor digests and the
         holdings/watchlist rows — one free API call per day for the whole
@@ -418,7 +420,7 @@ function ModelCard({
   const { save, saving, note, error } = useSave(onSaved);
   const models = Object.keys(settings.supported_models);
   return (
-    <PhoneFold title="Models & reasoning">
+    <PhoneFold keep="settings.models" title="Models & reasoning">
       <Hint label="what this does">
         The Claude model and thinking effort for each feature — News (sentiment, deep dive,
         the sweep, the brief, discovery), the Advisor reports and Ask the advisor can run on
@@ -479,7 +481,7 @@ function CoreHoldingsCard({
   }
 
   return (
-    <PhoneFold title={<>Core holdings<span className="hide-sm"> (advice-exempt)</span></>} note={settings.core_holdings.trim() || "None"}>
+    <PhoneFold keep="settings.core" title={<>Core holdings<span className="hide-sm"> (advice-exempt)</span></>} note={settings.core_holdings.trim() || "None"}>
       <Hint label="what this does">
         Deliberate long-term positions you manage yourself — e.g. BTC-USD.
         They stay in every dashboard, risk figure and advisor digest (the
@@ -527,7 +529,7 @@ function InvestorPolicyCard({
   }
 
   return (
-    <PhoneFold title={<>Investor policy<span className="hide-sm"> (the adviser's mandate)</span></>} note={settings.investor_policy.trim() ? "Set" : "Not set"}>
+    <PhoneFold keep="settings.policy" title={<>Investor policy<span className="hide-sm"> (the adviser's mandate)</span></>} note={settings.investor_policy.trim() ? "Set" : "Not set"}>
       <Hint label="what this does">
         Your standing mandate in your own words — risk tolerance, max single
         position weight, sector caps, cash floor, themes to avoid. It leads
@@ -576,7 +578,7 @@ function TradeSlotsCard({
   }
 
   return (
-    <PhoneFold title={<>Trade slots<span className="hide-sm"> (the broker's free-trade allowance)</span></>} note={settings.trade_slots_per_month ? `${settings.trade_slots_per_month} a month` : "Off"}>
+    <PhoneFold keep="settings.slots" title={<>Trade slots<span className="hide-sm"> (the broker's free-trade allowance)</span></>} note={settings.trade_slots_per_month ? `${settings.trade_slots_per_month} a month` : "Off"}>
       <Hint label="what this does">
         How many commission-free trades your broker gives you per period, and
         the day of the month the allowance renews. The app counts the
@@ -639,7 +641,7 @@ function ConductCard({
   }
 
   return (
-    <PhoneFold title={<>Conduct<span className="hide-sm"> (the journal's audit, checked live)</span></>} note={settings.conduct_min_trade_amount ? `min. ${settings.conduct_min_trade_amount}` : "No minimum"}>
+    <PhoneFold keep="settings.conduct" title={<>Conduct<span className="hide-sm"> (the journal's audit, checked live)</span></>} note={settings.conduct_min_trade_amount ? `min. ${settings.conduct_min_trade_amount}` : "No minimum"}>
       <Hint label="what this does">
         The Portfolio page's Conduct card checks the last 90 days of trades
         for round trips, chasing, the disposition effect, churn and fee drag
@@ -709,7 +711,7 @@ function DiscordCard({
   }
 
   return (
-    <PhoneFold title="Discord alert notifications" note={settings.discord_alerts_enabled && settings.discord_configured ? "On" : "Off"}>
+    <PhoneFold keep="settings.discord" title="Discord alert notifications" note={settings.discord_alerts_enabled && settings.discord_configured ? "On" : "Off"}>
       <Hint label="what this does">
         Pushes price/move alerts to a Discord channel the moment they trigger,
         even with no browser open, and one message when a One Button run
@@ -779,6 +781,7 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const claude = useClaudeStatus();
+  const { hash } = useLocation();
 
   useEffect(() => {
     api
@@ -789,19 +792,18 @@ export default function SettingsPage() {
 
   return (
     <>
-      <h1 className="page-title">Settings</h1>
-      <p className="page-sub hide-sm">
-        Integrations, the adviser's rules, notifications and the server's state. Everything is off
-        until you enable it; the base currency lives in the menu.
-      </p>
-      <h2 className="section-title">Appearance</h2>
-      <div className="panel mt">
-        <h3>Colour theme</h3>
-        <p className="muted hide-sm" style={{ fontSize: 12, marginTop: 0 }}>
-          System follows your device and changes with it. Light and dark stay as you set them. The
-          choice is kept in this browser only. The share card keeps its own look in both.
-        </p>
-        <ThemeSwitch />
+      <PageHead title="Settings" />
+      <div className="settings-page">
+      <h2 className="section-title">Appearance and data</h2>
+      <div className="panel fold-group">
+        <div
+          className="setting-line"
+          title="System follows your device and changes with it. The choice is kept in this browser only; the share card keeps its own look."
+        >
+          <h3>Colour theme</h3>
+          <ThemeSwitch />
+        </div>
+        <ImportCsv target={hash === "#import"} />
       </div>
       {error ? (
         <div className="panel">
@@ -813,30 +815,36 @@ export default function SettingsPage() {
         </div>
       ) : (
         <>
-          {/* Three groups since 2026-09-09 (mobile review): what feeds the
-              app, the rules the adviser works under, and where alerts go;
-              a fourth since 2026-11-15 for the server's own state (F3). */}
+          {/* Lists of rows that say their state and open on a tap
+              (2026-12-24): what feeds the app, the rules the adviser works
+              under, and where alerts go with the server's own state. */}
           <h2 className="section-title">Integrations</h2>
+          <div className="panel fold-group">
           <ClaudeCard settings={settings} onSaved={setSettings} claude={claude} />
           <NewsWebCard settings={settings} onSaved={setSettings} />
           <ModelCard settings={settings} onSaved={setSettings} />
           <AlphaVantageCard settings={settings} onSaved={setSettings} />
+          </div>
           <h2 className="section-title">The adviser's rules</h2>
+          <div className="panel fold-group">
           <InvestorPolicyCard settings={settings} onSaved={setSettings} />
           <TradeSlotsCard settings={settings} onSaved={setSettings} />
           <ConductCard settings={settings} onSaved={setSettings} />
           <ThemesCard />
           <CoreHoldingsCard settings={settings} onSaved={setSettings} />
-          <h2 className="section-title">Notifications</h2>
+          </div>
+          <h2 className="section-title">Notifications and system</h2>
+          <div className="panel fold-group">
           <DiscordCard settings={settings} onSaved={setSettings} />
-          <h2 className="section-title">System</h2>
           <SystemCard
             claude={claude.status}
             claudeError={claude.error}
             pauseWhenUnreadable={settings.claude_guard_pause_unreadable}
           />
+          </div>
         </>
       )}
+      </div>
     </>
   );
 }

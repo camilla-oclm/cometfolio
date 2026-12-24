@@ -2,6 +2,7 @@ import { researchPath } from "../globalSearch";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api, AlertRow, AlertRule } from "../api/client";
+import Icon from "./Icons";
 import { useFetch } from "../hooks/useFetch";
 import { useSort } from "../hooks/useSort";
 import CollapsePanel from "./CollapsePanel";
@@ -69,7 +70,7 @@ type NotifPermission = NotificationPermission | "unsupported";
 
 /** Price, day-move and from-my-cost alerts — a panel on the Watchlist page since
  * 2026-09-09 (mobile review D2; /alerts redirects here): the New-alert form
- * collapsed, the table open, the advisor's ⚓ anchor alerts marked. Visiting
+ * collapsed, the table open, the advisor's anchor alerts marked. Visiting
  * the page acknowledges fired alerts (clears the badge). */
 export default function AlertsPanel() {
   const rows = useFetch(() => api.alerts(), []);
@@ -209,7 +210,7 @@ export default function AlertsPanel() {
               });
             }}
           >
-            ✕
+            <Icon name="close" inline />
           </button>
     </span>
   );
@@ -335,9 +336,9 @@ export default function AlertsPanel() {
 
       <div className="panel mt">
         <div className="row-split">
-          <h3>🔔 Alerts</h3>
+          <h3>Alerts</h3>
           <button className="ghost" onClick={() => rows.reload()}>
-            ↻ Refresh
+            Refresh
           </button>
         </div>
         <Hint>
@@ -346,7 +347,7 @@ export default function AlertsPanel() {
           or below your average cost (it follows the cost as you buy and sell) — checked every
           15 minutes in the background and while the app is open, pushed to Discord when that
           is on. Each fires once, then waits until you re-arm it, unless it repeats (day-move
-          alerts only: it fires again at the next session). ⚓ marks the anchor alerts the advisor arms on its own calls; 🎯 marks
+          alerts only: it fires again at the next session). “call” marks the anchor alerts the advisor arms on its own calls; “target” marks
           one tied to a watchlist target.
         </Hint>
         {rowError && <ErrorNote message={rowError} />}
@@ -354,7 +355,7 @@ export default function AlertsPanel() {
         {!rows.data ? (
           !rows.error && <Spinner label="Checking alerts…" />
         ) : (visibleAlerts ?? []).length === 0 ? (
-          <EmptyState icon="🔔" title="No alerts yet">
+          <EmptyState title="No alerts yet">
             Create one above — e.g. "tell me when NVDA drops below my buy target".
           </EmptyState>
         ) : (
@@ -387,17 +388,17 @@ export default function AlertsPanel() {
                       {r.watchlist_item_id != null && (
                         <span
                           title="Linked to a watchlist target — edits to the target keep this alert in sync"
-                          style={{ marginRight: 4 }}
+                          className="mark"
                         >
-                          🎯
+                          target
                         </span>
                       )}
                       {r.advice_call_id != null && (
                         <span
                           title="Watches an advisor call's anchor level — armed by the scorecard while the call stands, retired when it closes (re-armed by the next sync if deleted while the call is open)"
-                          style={{ marginRight: 4 }}
+                          className="mark"
                         >
-                          ⚓
+                          call
                         </span>
                       )}
                       {alertConditionText(r.rule, r.threshold, r.currency)}

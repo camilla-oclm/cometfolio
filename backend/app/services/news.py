@@ -861,6 +861,18 @@ def build_mood(db: Session) -> dict[str, Any]:
         "flips": snapshot_flips(db, universe + [MARKET_TICKER]),
         "market": market,
         "history": mood_history(db, universe),
+        "names": [
+            {
+                "ticker": t,
+                "held": t in set(held),
+                "label": m[t]["rollup"]["label"] if m[t]["rollup"] else None,
+                "avg_score": round(m[t]["rollup"]["avg_score"], 3) if m[t]["rollup"] else None,
+                "flipped": m[t]["flipped"],
+                "articles_7d": m[t]["articles_7d"],
+                "latest_news_at": m[t]["latest_news_at"],
+            }
+            for t in universe
+        ],
     }
 
 

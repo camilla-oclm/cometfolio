@@ -49,9 +49,9 @@ export default function DailyBriefCard({
   }
 
   return (
-    <div className="panel" style={{ marginBottom: 16 }}>
+    <div className="panel brief-panel">
       <div className="row-split">
-        <h3>🗞️ Daily brief</h3>
+        <h3>Daily brief</h3>
         <button
           type="button"
           className="ghost"
@@ -63,23 +63,18 @@ export default function DailyBriefCard({
           }
           onClick={generate}
         >
-          {generating ? "Writing…" : brief && !stale ? "↻ Rewrite" : "Write today's brief"}
+          {generating ? "Writing…" : brief && !stale ? "Rewrite" : "Write today's brief"}
         </button>
       </div>
-      <div className="panel-sub">
-        {brief ? (
-          <>
-            {stale ? "Latest is from " : "Written "}
-            {fmtDay(brief.date)}, {fmtTime(parseServerDate(brief.created_at))} · {brief.model}
-          </>
-        ) : (
-          "The broad tape and your sectors, in one read — no ticker lists. Runs with the One Button, or on demand here."
-        )}
-      </div>
+      {!brief && (
+        <div className="panel-sub">
+          The broad tape and your sectors, in one read — no ticker lists. Runs with the One Button, or on demand here.
+        </div>
+      )}
       {genError && <ErrorNote message={genError} />}
       {error && !genError && <ErrorNote message={error} />}
       {brief && (
-        <div style={{ opacity: stale ? 0.75 : 1 }}>
+        <div className="brief-text" style={{ opacity: stale ? 0.75 : 1 }}>
           {stale &&
             (weekend ? (
               <div className="muted" style={{ marginBottom: 8, fontSize: 12 }}>
@@ -94,14 +89,15 @@ export default function DailyBriefCard({
           <div className={"brief-body" + (expanded ? "" : " clamped")}>
             <MarkdownLite text={brief.content} />
           </div>
-          <button
-            type="button"
-            className="linklike"
-            style={{ fontSize: 12, marginTop: 6 }}
-            onClick={() => setExpanded((v) => !v)}
-          >
-            {expanded ? "Show less ▴" : "Read more ▾"}
-          </button>
+          <div className="brief-foot">
+            <button type="button" className="linklike" onClick={() => setExpanded((v) => !v)}>
+              {expanded ? "Show less" : "Read more"}
+            </button>
+            <span className="muted">
+              {stale ? "Latest is from " : "Written "}
+              {fmtDay(brief.date)}, {fmtTime(parseServerDate(brief.created_at))} · {brief.model}
+            </span>
+          </div>
         </div>
       )}
     </div>

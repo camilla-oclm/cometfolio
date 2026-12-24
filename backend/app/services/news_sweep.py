@@ -599,7 +599,7 @@ def _done_message() -> str:
             "is degraded. Check the provider's web_fetch endpoint.",
             fetch_failed, fetched, pct,
         )
-        msg += f" ⚠️ {pct}% of page fetches failed — articles are snippet-only."
+        msg += f" {pct}% of page fetches failed — articles are snippet-only."
     return msg
 
 

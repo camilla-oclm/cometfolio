@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Insights as InsightsData } from "../api/client";
+import Icon from "./Icons";
 import { fmtCompact, fmtMoney, fmtNum, fmtPct } from "../format";
 import { safeHref } from "../safeHref";
 
@@ -101,7 +102,12 @@ export default function InsightsPanel({ data, quotePrice }: { data: InsightsData
               </div>
               {b.checks.map((c, i) => (
                 <div className="check-row" key={i}>
-                  <span>{c.passed == null ? "•" : c.passed ? "✅" : "❌"}</span>
+                  <span
+                    className={`check-mark ${c.passed == null ? "none" : c.passed ? "yes" : "no"}`}
+                    title={c.passed == null ? "No data" : c.passed ? "Passed" : "Not passed"}
+                  >
+                    {c.passed == null ? "·" : <Icon name={c.passed ? "check" : "close"} inline />}
+                  </span>
                   <span style={{ fontSize: 13 }}>
                     {c.check} <span className="muted">({c.detail})</span>
                   </span>

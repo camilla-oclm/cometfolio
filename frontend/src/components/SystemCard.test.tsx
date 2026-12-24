@@ -1,9 +1,19 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ClaudeStatus, DataStatus } from "../api/client";
 import { fmtStamp, todayLocalISO } from "../format";
 import { SystemCardView, fmtBytes, systemRows } from "./SystemCard";
+
+// What a folding panel holds is checked here open; the folding has its own test.
+vi.mock("./PhoneFold", () => ({
+  default: (p: { title: unknown; children: unknown }) => (
+    <section>
+      <h3>{p.title as string}</h3>
+      {p.children as string}
+    </section>
+  ),
+}));
 
 function status(over: Partial<DataStatus> = {}): DataStatus {
   return {

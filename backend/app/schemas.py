@@ -767,6 +767,17 @@ class MarketMood(BaseModel):
     latest_news_at: datetime | None = None
 
 
+class MoodName(BaseModel):
+    """One tracked ticker on the News page's picker: its current rating."""
+    ticker: str
+    held: bool
+    label: str | None = None
+    avg_score: float | None = None
+    flipped: bool = False
+    articles_7d: int = 0
+    latest_news_at: datetime | None = None
+
+
 class MoodReport(BaseModel):
     """Cross-universe sentiment gauge: breadth over holdings + watchlist,
     position-weighted mood, recent flips, market state, daily history."""
@@ -782,6 +793,7 @@ class MoodReport(BaseModel):
     flips: list[MoodFlip] = []
     market: MarketMood | None = None
     history: list[MoodHistoryPoint] = []
+    names: list[MoodName] = []           # holdings first, then the watchlist
 
 
 class NewsBriefOut(BaseModel):
@@ -1852,6 +1864,21 @@ class QuoteOut(BaseModel):
     price: float | None
     currency: str
     name: str = ""
+
+
+class PastCloseOut(BaseModel):
+    """What a share closed at on a past day, to prefill a trade of that day.
+    ``day`` is the session the close is from (the one before, for a weekend or
+    a holiday); every field but the ticker and the currency is null when there
+    is none."""
+    ticker: str
+    day: date | None = None
+    price: float | None = None
+    currency: str
+    # The later splits this price is from before of ("10-for-1"), and those
+    # the book already includes, so that the price does too.
+    before_splits: list[str] = []
+    after_splits: list[str] = []
 
 
 class KnownTickers(BaseModel):

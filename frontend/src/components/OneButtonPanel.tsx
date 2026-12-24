@@ -17,15 +17,6 @@ const RUN_STATE_BADGE: Record<string, { text: string; color: string }> = {
 
 // Icons match the pages each step lives on (News sweep, the brief, Discovery,
 // the lenses).
-const STEP_ICONS: Record<string, string> = {
-  sweep: "🧹",
-  brief: "🗞️",
-  discovery: "🧭",
-  review: "🏛️",
-  moves: "♟️",
-  journal: "📔",
-};
-
 function stepChip(
   step: OrchestratorStep,
   run: OrchestratorStatus
@@ -34,20 +25,20 @@ function stepChip(
     case "running":
       if (step.key === "sweep" && run.sweep_total > 0)
         return {
-          text: `↻ ${run.sweep_completed}/${run.sweep_total}`,
+          text: `${run.sweep_completed}/${run.sweep_total}`,
           color: "var(--st-run)",
           title: run.sweep_ticker ? `On ${run.sweep_ticker}` : undefined,
         };
-      return { text: "↻ running", color: "var(--st-run)" };
+      return { text: "running", color: "var(--st-run)" };
     case "done":
-      return { text: "✓ done", color: "var(--st-ok)", title: step.detail ?? undefined };
+      return { text: "done", color: "var(--st-ok)", title: step.detail ?? undefined };
     case "error":
-      return { text: "✕ error", color: "var(--st-err)", title: step.error ?? undefined };
+      return { text: "error", color: "var(--st-err)", title: step.error ?? undefined };
     case "skipped":
       // A skip-aware step carries its why ("Nothing material since …");
       // stop-path skips have no detail and stay a bare "skipped".
       return {
-        text: step.detail ? `— skipped · ${step.detail}` : "— skipped",
+        text: step.detail ? `skipped · ${step.detail}` : "skipped",
         color: "var(--muted)",
         title: step.detail ?? undefined,
       };
@@ -75,29 +66,19 @@ function fmtWhen(iso: string | null): string {
 
 export function StepChips({ steps, run }: { steps: OrchestratorStep[]; run: OrchestratorStatus }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+    <div className="step-chips">
       {steps.map((step) => {
         const chip = stepChip(step, run);
         return (
           <span
             key={step.key}
+            className="step-chip"
             title={chip.title}
-            style={{
-              fontSize: 12,
-              padding: "2px 8px",
-              borderRadius: 12,
-              border: "1px solid var(--border, #ddd)",
-              color: chip.color,
-              // A long reason wraps inside its card; unbroken it stretched the
-              // whole page past the phone's edge.
-              maxWidth: "100%",
-              overflowWrap: "anywhere",
-            }}
+            // A long reason wraps inside its card; unbroken it stretched the
+            // whole page past the phone's edge.
+            style={{ color: chip.color, maxWidth: "100%", overflowWrap: "anywhere" }}
           >
-            <strong style={{ color: "var(--text, inherit)" }}>
-              {STEP_ICONS[step.key] ?? ""} {step.label}
-            </strong>{" "}
-            {chip.text}
+            <strong>{step.label}</strong> {chip.text}
           </span>
         );
       })}
@@ -226,7 +207,7 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       }
       onClick={stop}
     >
-      {stopPending ? "Stopping…" : "■ Stop"}
+      {stopPending ? "Stopping…" : "Stop"}
     </button>
   ) : (
     <button
@@ -239,7 +220,7 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       }
       onClick={start}
     >
-      {busy ? "Starting…" : "▶ Run everything"}
+      {busy ? "Starting…" : "Run everything"}
     </button>
   );
 
@@ -250,7 +231,7 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
     <CollapsePanel
       title={
         <>
-          ⚡ One Button
+          One Button
           {last && (
             <span className="collapse-sub">
               <span className="hide-sm">· </span>last run {fmtWhen(last.finished_at)} · {lastRan} ran · {lastSkipped} skipped
@@ -261,14 +242,11 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       actions={controls}
       className="one-button"
       openWhen={running || metersWarning}
-      style={{ marginBottom: 16 }}
     >
       <PlanMetersNotice status={meters} pauseWhenUnreadable={pauseUnreadable} />
-      <div className="muted" style={{ fontSize: 12 }}>
-        News sweep → daily brief → discovery (weekly) → the three advisor lenses, in
-        order; a step with nothing new is skipped with its reason.
-      </div>
       <Hint>
+          News sweep → daily brief → discovery (weekly) → the three advisor lenses, in
+          order; a step with nothing new is skipped with its reason.
           Skips are savings, not failures: the brief while today's is under 4h old,
           discovery within a week of a scan (the Advisor page's Scan button runs it any
           time), and a lens re-pressed the same market day with nothing new since its

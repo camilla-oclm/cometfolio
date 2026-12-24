@@ -22,10 +22,10 @@ export function stanceTone(stance: string | null): string {
   return "";
 }
 
-/** "⚓ 91.60" · "invalidation 505.50" · "zone 520–545" · "—". */
+/** "call at 91.60" · "invalidation 505.50" · "zone 520–545" · "—". */
 export function levelText(row: Pick<PlaybookRow, "level_kind" | "level" | "zone_high">): string {
   if (row.level == null) return "—";
-  if (row.level_kind === "anchor") return `⚓ ${fmtNum(row.level)}`;
+  if (row.level_kind === "anchor") return `call at ${fmtNum(row.level)}`;
   if (row.level_kind === "invalidation") return `invalidation ${fmtNum(row.level)}`;
   if (row.level_kind === "zone")
     return `zone ${fmtNum(row.level)}${row.zone_high != null ? `–${fmtNum(row.zone_high)}` : ""}`;
@@ -57,7 +57,8 @@ export default function PlaybookPanel() {
   return (
     <PhoneFold
       className="playbook-panel"
-      title="📋 Playbook"
+      keep="portfolio.playbook"
+      title="Playbook"
       note={pb.data?.moves_at ? fmtDayStamp(pb.data.moves_at) : undefined}
       aside={
         pb.data?.moves_at && (

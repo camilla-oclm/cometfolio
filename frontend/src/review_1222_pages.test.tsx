@@ -84,7 +84,7 @@ async function type(el: Element, value: string) {
 
 describe("B11: the trade form's quoted price", () => {
   async function form() {
-    const { TransactionForm } = await import("./pages/Portfolio");
+    const { default: TransactionForm } = await import("./components/TransactionForm");
     vi.useFakeTimers();
     await mount(<TransactionForm onSaved={() => {}} />);
     const ticker = host.querySelector("input")!;
@@ -241,21 +241,22 @@ describe("F2: the Dashboard and the News mood panel", () => {
     stub("summary", () => (reads++ ? new Promise(() => {}) : Promise.resolve(summary)));
     stub("refreshQuotes", async () => ({}));
     await mount(<Dashboard />);
-    await click(button("↻ Refresh"));
+    await click(button("Refresh"));
     expect(text()).not.toContain("Loading portfolio");
     expect(text()).toContain("Total value");
   });
 
   it("the mood panel keeps the gauge while a sweep's end reloads it", async () => {
-    const { MoodPanel } = await import("./pages/News");
+    const { MoodPanel, useMood } = await import("./pages/News");
+    const Mood = (p: { reloadSignal: number }) => <MoodPanel mood={useMood(p.reloadSignal)} />;
     let reads = 0;
     const mood = {
       tickers: 2, label: null, avg_score: null, bullish: 0, neutral: 0, bearish: 0, unrated: 2,
       weighted_score: null, history: [], movers: [], flips: [], market: null, names: [],
     };
     stub("mood", () => (reads++ ? new Promise(() => {}) : Promise.resolve(mood)));
-    await mount(<MoodPanel reloadSignal={0} />);
-    await mount(<MoodPanel reloadSignal={1} />);
+    await mount(<Mood reloadSignal={0} />);
+    await mount(<Mood reloadSignal={1} />);
     expect(reads).toBe(2);
     expect(text()).toContain("2 tracked tickers");
   });
@@ -294,7 +295,7 @@ describe("G26: a News action's result belongs to its ticker", () => {
     const run = deferred<unknown>();
     stub("analyzeNews", () => run.promise);
     await mount(<News />, "/news?ticker=AAA");
-    await click(button("✦ Analyze sentiment"));
+    await click(button("Analyze sentiment"));
     await act(async () => go({ ticker: "BBB" }));
     await act(async () => run.resolve({ analyzed: 3, remaining: 0, failed: 0 }));
     expect(text()).not.toContain("Analyzed 3 articles");
@@ -327,6 +328,7 @@ describe("G27: the plan guard", () => {
         claude={{ status: null, error: null, loading: false, load: () => {} } as never}
       />,
     );
+    await click(button(/^AI \(Claude Code\)/)); // the card is a row until it is opened
     await type(host.querySelector('input[type="number"]')!, "");
     await click(button("Save"));
     expect(save).not.toHaveBeenCalled();

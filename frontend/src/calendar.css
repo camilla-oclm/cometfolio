@@ -1,0 +1,263 @@
+/* The Calendar page's month grid (2026-12-24). The filter chips and the event
+   rows of the list beside it are in styles.css. */
+
+.cal-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cal-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.cal-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.cal-nav button {
+  min-width: 34px;
+  padding: 4px 10px;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+
+.cal-dow {
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+/* A day: a plain box, a button once it holds something. */
+.cal-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-height: 88px;
+  padding: 5px 6px;
+  font-size: 11.5px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.cal-cell.weekend {
+  background: var(--row-hover);
+}
+
+button.cal-cell:hover {
+  background: var(--panel-2);
+  filter: none;
+}
+
+button.cal-cell:active {
+  transform: none;
+}
+
+button.cal-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cal-cell.picked {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.cal-num {
+  align-self: flex-start;
+  min-width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-cell.past .cal-num,
+.cal-cell.other .cal-num {
+  color: var(--faint);
+}
+
+.cal-cell.other .cal-pill {
+  opacity: 0.55;
+}
+
+.cal-cell.today .cal-num {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.cal-pill {
+  display: block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-pill.earnings { background: var(--accent-soft); color: var(--accent-2); }
+.cal-pill.dividend { background: var(--amber-soft); color: var(--amber); }
+.cal-pill.macro { background: var(--cal-macro-soft); color: var(--cal-macro-ink); }
+.cal-pill.advisor { background: var(--cal-advisor-soft); color: var(--cal-advisor-ink); }
+.cal-pill.advisor.st-order { background: var(--accent-soft); color: var(--accent-2); }
+.cal-pill.advisor.st-followed { background: var(--green-soft); color: var(--green); }
+.cal-pill.advisor:is(.st-missed, .st-lapsed, .st-expired, .st-superseded, .st-reversed, .st-declined) {
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.cal-pill.more { color: var(--muted); }
+
+/* The list beside the grid. */
+.cal-side h3 {
+  margin: 0 0 10px;
+}
+
+.cal-side .row-split {
+  margin-bottom: 10px;
+}
+
+.cal-side .row-split h3 {
+  margin: 0;
+}
+
+.cal-side p {
+  font-size: 13px;
+  margin: 0;
+}
+
+.cal-side .cal-ev .t {
+  white-space: normal;
+}
+
+.cal-side .cal-ev {
+  padding: 6px 10px;
+}
+
+/* What comes next is a light list: the stripe says the kind, the words the
+   rest. The picked day's rows keep their tags. */
+.cal-coming .cal-ev {
+  padding: 3px 0 3px 10px;
+  background: none;
+  border-width: 0 0 0 3px;
+  border-radius: 0;
+}
+
+.cal-coming .cal-tag {
+  display: none;
+}
+
+.cal-coming + .cal-coming {
+  margin-top: 12px;
+}
+
+.cal-coming-day {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+@media (max-width: 1100px) {
+  .cal-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .cal-cols {
+    gap: 12px;
+  }
+
+  .cal-month {
+    padding: 12px 10px;
+  }
+
+  .cal-head {
+    margin-bottom: 8px;
+  }
+
+  .cal-grid {
+    border: 0;
+  }
+
+  .cal-dow {
+    border: 0;
+    padding: 2px 0;
+    text-align: center;
+  }
+
+  /* A phone's cell has room for the number and a dot per event. */
+  .cal-cell {
+    flex-flow: row wrap;
+    align-content: flex-start;
+    justify-content: center;
+    gap: 3px;
+    min-height: 46px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: var(--r-sm);
+  }
+
+  .cal-num {
+    flex: 0 0 100%;
+    align-self: auto;
+    display: flex;
+    justify-content: center;
+  }
+
+  .cal-cell.today .cal-num {
+    flex-basis: 22px;
+    margin: 0 calc(50% - 11px);
+  }
+
+  .cal-pill {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+
+  .cal-pill.earnings,
+  .cal-pill.advisor.st-order { background: var(--accent-2); }
+  .cal-pill.dividend { background: var(--amber); }
+  .cal-pill.macro { background: var(--cal-macro); }
+  .cal-pill.advisor { background: var(--cal-advisor); }
+  .cal-pill.advisor.st-followed { background: var(--green); }
+  .cal-pill.advisor:is(.st-missed, .st-lapsed, .st-expired, .st-superseded, .st-reversed, .st-declined),
+  .cal-pill.more { background: var(--faint); }
+}

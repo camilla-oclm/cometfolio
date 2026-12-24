@@ -59,7 +59,6 @@ export default function SplitOfferBox({
     <div className={`split-offer ${tone}`} onClick={(e) => e.stopPropagation()}>
       <div className="split-offer-line">
         <span className="split-offer-what">
-          <span aria-hidden>{offer.state === "offer" ? "✂" : "?"}</span>{" "}
           <strong>{offer.ticker}</strong> {splitOfferLine(offer)}
           {offer.state !== "offer" && <span className="muted"> · check</span>}
         </span>

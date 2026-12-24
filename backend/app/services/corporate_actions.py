@@ -400,6 +400,42 @@ def applied_splits(db: Session, txs: list[Transaction]) -> dict[str, list[Applie
     return out
 
 
+def price_on_book_count(
+    db: Session, ticker: str, day: date, close: float, listed: list[tuple[date, float]]
+) -> tuple[float, list[float], list[float]]:
+    """Yahoo's close of ``day`` as the price to type for a trade of that day:
+    (price, the ratios of the later splits taken back out of it, those left
+    in). ``listed`` are the splits Yahoo names around ``day`` and since; those
+    after it are already divided into ``close``.
+
+    A split the book was not rescaled for comes out: the broker's note for
+    that day shows the old share count and the old price, and the split is
+    offered once the trade is in. One already applied stays in: the other
+    trades are on the new count, and nothing would rescale this one. An
+    applied split Yahoo does not list is not in the close yet, so it goes in."""
+    trades = list(db.scalars(select(Transaction).where(Transaction.ticker == ticker)))
+    applied = [s for s in applied_splits(db, trades).get(ticker, []) if s.date > day]
+    undone: list[float] = []
+    kept: list[float] = []
+    for split_day, ratio in listed:
+        match = next(
+            (s for s in applied if _same_split(split_day, ratio, s.date, s.ratio)), None
+        )
+        if match is not None:
+            applied.remove(match)
+        if split_day <= day:
+            continue
+        if match is None:
+            close *= ratio
+            undone.append(ratio)
+        else:
+            kept.append(ratio)
+    for s in applied:
+        close /= s.ratio
+        kept.append(s.ratio)
+    return close, undone, kept
+
+
 # Listings quoted in a hundredth of their currency (pence, South African
 # cents, agorot): Yahoo lists their dividends in that unit, but takes them out
 # of the closes as if they were in pounds, a hundred times too little (every

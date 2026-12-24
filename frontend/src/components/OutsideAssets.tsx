@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { api, GoalReport, OtherAssetKind, OtherAssetRow } from "../api/client";
+import Icon from "./Icons";
 import { deleteWithUndo, useVisible } from "../hooks/useDeletes";
 import { fmtMoney, todayLocalISO } from "../format";
 import { KIND_ORDER, kindName, signedAmount, wealthParts } from "../goalAssets";
@@ -298,7 +299,7 @@ export default function OutsideAssets({ g, onChanged }: { g: GoalReport; onChang
         </div>
       )}
 
-      <Fold summary="＋ Add an asset or a debt" className="small">
+      <Fold summary="Add an asset or a debt" className="small">
         <AddAssetForm base={base} onSaved={onChanged} />
       </Fold>
     </div>
@@ -360,7 +361,7 @@ function AssetLine({
               aria-label={`Add a new value for ${row.name}`}
               onClick={() => setMode(mode === "value" ? null : "value")}
             >
-              ＋
+              +
             </button>
             <button
               type="button"
@@ -369,7 +370,7 @@ function AssetLine({
               aria-label={`Edit ${row.name}`}
               onClick={() => setMode(mode === "edit" ? null : "edit")}
             >
-              ✎
+              <Icon name="edit" inline />
             </button>
             <button
               type="button"
@@ -388,7 +389,7 @@ function AssetLine({
                 });
               }}
             >
-              ✕
+              <Icon name="close" inline />
             </button>
           </div>
         </td>
@@ -434,7 +435,7 @@ function AssetLine({
                         });
                       }}
                     >
-                      ✕
+                      <Icon name="close" inline />
                     </button>
                   </li>
                 ))}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { Fold, Hint, extendedKind, hasExtendedPrints } from "./ui";
+import { Fold, Hint, PageHead, extendedKind, hasExtendedPrints } from "./ui";
 
 describe("extendedKind", () => {
   it("keys on `extended`, which outlives the session", () => {
@@ -46,10 +46,10 @@ describe("hasExtendedPrints", () => {
 });
 
 describe("Hint and Fold (2026-09-09 mobile review F1 / F8)", () => {
-  it("renders a closed details with the ⓘ line as its summary and the copy inside", () => {
+  it("renders a closed details with the info line as its summary and the copy inside", () => {
     const html = renderToStaticMarkup(<Hint>Long explanation.</Hint>);
     expect(html).toContain('<details class="hint"><summary');
-    expect(html).toContain('ⓘ<span class="hint-label"> how it works</span>');
+    expect(html).toContain('<span class="hint-label"> how it works</span>');
     expect(html).toContain('<div class="hint-body">Long explanation.</div>');
     expect(html).not.toContain("<details open");
     expect(renderToStaticMarkup(<Hint label="what this does">x</Hint>)).toContain("what this does</span>");
@@ -65,5 +65,16 @@ describe("Hint and Fold (2026-09-09 mobile review F1 / F8)", () => {
       </Fold>
     );
     expect(open).toContain('<details class="fold small" open=""');
+  });
+});
+
+describe("PageHead", () => {
+  it("keeps the time apart from what stands before it", () => {
+    const html = renderToStaticMarkup(<PageHead title="Goal" sub="in USD" at={Date.now()} />);
+    // The style drops the time's leading dot only when the time comes first.
+    expect(html).toContain('<span>in USD</span><span class="as-of"');
+    expect(renderToStaticMarkup(<PageHead title="Watchlist" at={Date.now()} />)).toContain(
+      '<p class="page-sub"><span class="as-of"',
+    );
   });
 });

@@ -92,7 +92,7 @@ def test_call_linked_alert_does_not_block_a_manual_twin(db_session, stub_market)
     from app.schemas import AlertCreate
 
     linked = Alert(ticker="NVDA", rule=AlertRule.PRICE_BELOW, threshold=200.0,
-                   notes="⚓ advisor buy call", advice_call_id=7)
+                   notes="Advisor buy call", advice_call_id=7)
     db_session.add(linked)
     db_session.commit()
 

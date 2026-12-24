@@ -66,7 +66,7 @@ describe("NoteRow", () => {
     expect(html).toContain(">standing<");
     expect(html).toContain("hold through the print, the 10-Q is the tell");
     expect(html).toContain("rides every report");
-    expect(html).toContain("✕");
+    expect(html).toContain("Archive — out of every digest");
     const done = renderToStaticMarkup(
       <MemoryRouter>
         <NoteRow
@@ -80,7 +80,7 @@ describe("NoteRow", () => {
     expect(done).toContain("/advisor?report=104");
     expect(done).toContain("Restore");
     expect(done).toContain("Delete");
-    expect(done).not.toContain("✕");
+    expect(done).not.toContain("Archive — out of every digest");
   });
 });
 

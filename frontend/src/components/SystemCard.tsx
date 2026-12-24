@@ -103,7 +103,7 @@ export function SystemCardView({
   error?: string | null;
 }) {
   return (
-    <PhoneFold title="System">
+    <PhoneFold keep="settings.system" title="System">
       <Hint label="what this shows">
         The server as it stands: the deployed version, when it started, the background jobs&apos;
         last runs (prices and alerts every 15 minutes; the snapshot, the backup and the read of each

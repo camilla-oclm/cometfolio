@@ -1,0 +1,141 @@
+/* A holding's open row on the Portfolio page: facts on the left, its
+   transactions on the right. */
+
+/* Sticky-left, so the panel stays put (and readable) while the table scrolls
+   sideways; the table's cells are nowrap, this is prose. */
+.holding-open {
+  position: sticky;
+  left: 0;
+  max-width: min(1100px, calc(100vw - 72px));
+  white-space: normal;
+}
+
+.holding-details {
+  display: grid;
+  grid-template-columns: minmax(210px, 280px) minmax(0, 1fr);
+  gap: 12px 32px;
+  align-items: start;
+  padding: 8px 4px;
+}
+
+.holding-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  font-size: 13px;
+  align-items: center;
+}
+
+.holding-name {
+  font-size: 12px;
+}
+
+.holding-tx {
+  grid-row: span 3;
+  grid-column: 2;
+  min-width: 0;
+}
+
+.holding-tx h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.holding-tx .row-split button.ghost {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.holding-tx-form {
+  margin: 10px 0 4px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+
+.holding-tx-list {
+  list-style: none;
+  margin: 6px 0 4px;
+  padding: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.holding-tx-list li {
+  display: grid;
+  grid-template-columns: 92px 84px minmax(110px, 1fr) minmax(84px, auto) 84px auto;
+  gap: 10px;
+  align-items: center;
+  padding: 3px 0;
+  border-top: 1px solid var(--border-soft);
+}
+
+.holding-tx-list li:first-child {
+  border-top: none;
+}
+
+.holding-tx-list li.editing {
+  opacity: 0.5;
+}
+
+.holding-tx-list .badge {
+  justify-self: start;
+  font-size: 11px;
+  padding: 2px 8px;
+}
+
+.holding-tx-list .what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.holding-tx-list .amount,
+.holding-tx-list .result {
+  text-align: right;
+}
+
+.holding-tx-list .acts {
+  white-space: nowrap;
+}
+
+.holding-split {
+  grid-column: 1;
+}
+
+@media (max-width: 800px) {
+  .holding-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .holding-tx,
+  .holding-split {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  /* Two lines: what happened, then the amounts under it. */
+  .holding-tx-list li {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "when type amount acts" "what what result acts";
+    gap: 2px 8px;
+    padding: 6px 0;
+  }
+
+  .holding-tx-list .when { grid-area: when; }
+  .holding-tx-list .badge { grid-area: type; }
+  .holding-tx-list .what { grid-area: what; }
+  .holding-tx-list .amount { grid-area: amount; }
+  .holding-tx-list .result { grid-area: result; }
+  .holding-tx-list .acts { grid-area: acts; }
+}
+
+/* Research: the state that replaces "Add to watchlist". */
+.watch-on {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--green);
+}

@@ -276,7 +276,7 @@ def call_rule(action: str) -> AlertRule:
 
 def _call_notes(row) -> str:
     size = f" {row.size_hint}" if row.size_hint else ""
-    return f"⚓ advisor {row.action} call{size} · act by {row.act_by.isoformat()}"
+    return f"Advisor {row.action} call{size} · act by {row.act_by.isoformat()}"
 
 
 def sync_call_levels(db: Session, rows) -> dict[str, int]:
