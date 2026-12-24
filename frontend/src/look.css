@@ -2102,3 +2102,47 @@ a.tax-csv,
     grid-column: 1 / -1;
   }
 }
+
+/* ---------- panels that fold into rows (folds.css) ----------
+   Each row is a bar like any panel's; its body sits under it. */
+
+@media (min-width: 801px) {
+  .panel.fold-group {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .fold-group .phone-fold.folds,
+  .phone-fold.folds:has(> h3 > [aria-expanded="true"]) {
+    padding: 0;
+  }
+
+  .panel.phone-fold.folds > h3:first-child {
+    min-height: 34px;
+    margin: 0 !important;
+    padding: 0 12px;
+    border-bottom: 0;
+  }
+
+  .panel.phone-fold.folds:has(> h3 > [aria-expanded="true"]) > h3:first-child {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .phone-fold.folds .phone-fold-btn {
+    min-height: 34px;
+  }
+
+  .phone-fold.folds > .phone-fold-body:not([hidden]) {
+    padding: 10px 12px;
+  }
+
+  .fold-group .setting-line {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+
+  .page-head {
+    min-height: 32px;
+    margin-bottom: 8px;
+  }
+}
