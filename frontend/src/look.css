@@ -760,6 +760,7 @@ button:active {
 }
 
 .one-button .collapse-actions > button:not(.danger),
+.welcome-foot > button,
 .modal-actions > button:not(.ghost) {
   color: var(--on-accent);
   background: var(--btn-a);
@@ -767,6 +768,7 @@ button:active {
 }
 
 .one-button .collapse-actions > button:not(.danger):hover,
+.welcome-foot > button:hover,
 .modal-actions > button:not(.ghost):hover {
   background: var(--btn-a);
   border-color: var(--btn-a);

@@ -14,6 +14,7 @@ const Advisor = lazy(() => import("./pages/Advisor"));
 const Risk = lazy(() => import("./pages/Risk"));
 const Goal = lazy(() => import("./pages/Goal"));
 const Tax = lazy(() => import("./pages/Tax"));
+const Welcome = lazy(() => import("./pages/Welcome"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 
 /** Redirect old /analysis and /insights URLs, keeping ?ticker=… intact. */
@@ -39,6 +40,7 @@ export default function AppRoutes() {
       <Route path="/risk" element={<Risk />} />
       <Route path="/goal" element={<Goal />} />
       <Route path="/tax" element={<Tax />} />
+      <Route path="/welcome" element={<Welcome />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/analysis" element={<RedirectToResearch />} />
       <Route path="/insights" element={<RedirectToResearch />} />

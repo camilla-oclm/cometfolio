@@ -42,3 +42,14 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 ];
 
 export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+
+/** The page's name for the tab title and the phone's top bar. */
+export function pageLabel(pathname: string): string | undefined {
+  if (pathname.startsWith("/welcome")) return "Welcome"; // not in the menu
+  return NAV.find((n) => pathname.startsWith(n.to))?.label;
+}
+
+/** A new book's front door is the welcome page; every other page stays reachable. */
+export function opensOnWelcome(welcome: boolean, pathname: string): boolean {
+  return welcome && (pathname === "/" || pathname === "/dashboard");
+}

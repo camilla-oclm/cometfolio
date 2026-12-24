@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ClaudeStatus, PlanMeters } from "../api/client";
-import { ClaudeStatusLine } from "../pages/SettingsPage";
+import { ClaudeStatusLine } from "./ClaudeStatus";
 import {
   METERS_GUARD_OFF,
   METERS_SWEEP_PAUSED,

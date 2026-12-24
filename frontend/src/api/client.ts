@@ -553,6 +553,8 @@ export interface Settings {
   trade_slots_reset_day: string;
   /** The soft minimum per trade in the base currency (conduct checks); "" = off. */
   conduct_min_trade_amount: string;
+  /** Nothing is recorded yet and the welcome page was not closed: open on it. */
+  welcome: boolean;
   /** The Tax page's defaults: the effective tax currency (the base currency
    * until one is saved), whether it still follows the base, and the method. */
   tax_currency: string;
@@ -587,6 +589,7 @@ export interface ClaudeStatus {
 
 /** Partial update: omitted fields are unchanged; an empty key clears. */
 export interface SettingsUpdate {
+  welcome_done?: boolean;
   base_currency?: string;
   benchmark?: string;
   news_web_enabled?: boolean;

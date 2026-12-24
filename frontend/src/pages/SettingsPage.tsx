@@ -1,158 +1,16 @@
 import { FormEvent, useEffect, useState } from "react";
-import { useLocation } from "react-router";
-import { api, ClaudeStatus, Settings, SettingsUpdate } from "../api/client";
+import { Link, useLocation } from "react-router";
+import { api, Settings } from "../api/client";
 import { Field, ErrorNote, Hint, Spinner, PageHead } from "../components/ui";
 import ImportCsv from "../components/ImportCsv";
 import PhoneFold from "../components/PhoneFold";
 import ThemesCard from "../components/ThemesCard";
 import ThemeSwitch from "../components/ThemeSwitch";
-import { PlanMetersNotice } from "../components/PlanMeters";
+import { ClaudeNotice, ClaudeStatusLine, ClaudeStatusState, useClaudeStatus } from "../components/ClaudeStatus";
+import { BookBasics } from "../components/BookBasics";
+import { AlphaVantageForm, CardStatus, useSave } from "../components/settingsParts";
 import SystemCard from "../components/SystemCard";
-
-/** Per-card save helper: PUTs a partial update, reports state back up. */
-function useSave(onSaved: (s: Settings) => void) {
-  const [saving, setSaving] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function save(patch: SettingsUpdate, doneNote = "Saved ✓") {
-    setSaving(true);
-    setError(null);
-    setNote(null);
-    try {
-      onSaved(await api.updateSettings(patch));
-      setNote(doneNote);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return { save, saving, note, error };
-}
-
-function CardStatus({ note, error }: { note: string | null; error: string | null }) {
-  return (
-    <>
-      {error && <ErrorNote message={error} />}
-      {note && (
-        <div className="muted" role="status" style={{ fontSize: 12, marginTop: 8 }}>
-          {note}
-        </div>
-      )}
-    </>
-  );
-}
-
-function resetLabel(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return ` (resets ${d.toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })})`;
-}
-
-/** What the server's Claude Code CLI says about itself: installed, signed
- * in, plan, the plan meters (and whether they could be read) and today's
- * calls. Each read starts the CLI on the server, so it loads on its own after
- * the page; the AI card and the System card share this one call. */
-function useClaudeStatus() {
-  const [status, setStatus] = useState<ClaudeStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function load(refresh = false) {
-    setLoading(true);
-    setError(null);
-    try {
-      setStatus(await api.claudeStatus(refresh));
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  return { status, error, loading, load };
-}
-
-type ClaudeStatusState = ReturnType<typeof useClaudeStatus>;
-
-/** The AI card's status block. `pauseWhenUnreadable` is the saved switch,
- * which decides how the unreadable-meters notice reads. */
-export function ClaudeStatusLine({
-  status,
-  error = null,
-  loading = false,
-  onRefresh,
-  pauseWhenUnreadable,
-}: {
-  status: ClaudeStatus | null;
-  error?: string | null;
-  loading?: boolean;
-  onRefresh?: () => void;
-  pauseWhenUnreadable: boolean;
-}) {
-  if (error) return <ErrorNote message={error} />;
-  if (!status) return <Spinner label="Checking Claude Code…" />;
-  const problem = !status.installed
-    ? "Claude Code isn't installed on the computer that runs the app — install it, then sign in there with your own Claude plan."
-    : !status.logged_in
-      ? "Claude Code isn't signed in on the computer that runs the app — run `claude` in a terminal there and follow its sign-in."
-      : null;
-  const u = status.usage;
-  return (
-    <div style={{ fontSize: 13, marginTop: 8, marginBottom: 12 }}>
-      {problem ? (
-        <ErrorNote message={problem} />
-      ) : (
-        <div>
-          Claude Code {status.version} · signed in
-          {status.plan ? ` · ${status.plan} plan` : ""}
-        </div>
-      )}
-      <PlanMetersNotice status={status} pauseWhenUnreadable={pauseWhenUnreadable} />
-      {u && (
-        <div className="muted">
-          Plan used: 5-hour {u.session_pct}%{resetLabel(u.session_resets_at)}
-          {u.week_pct != null && (
-            <>
-              {" "}
-              · week {u.week_pct}%{resetLabel(u.week_resets_at)}
-            </>
-          )}
-        </div>
-      )}
-      <div className="muted">
-        Today: {status.today.calls} call{status.today.calls === 1 ? "" : "s"} · ≈$
-        {status.today.cost_usd.toFixed(2)} if it were API-billed (the plan charges nothing per
-        call)
-      </div>
-      {onRefresh && (
-        <button type="button" className="quiet-sm" disabled={loading} style={{ marginTop: 6 }} onClick={onRefresh}>
-          {loading ? "Refreshing…" : "Refresh"}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** What anyone switching the AI on should know first: it leans on a service
- * and on terms this app does not control. The installer's `cometfolio claude`
- * says the same (packaging/cometfolio). */
-export function ClaudeNotice() {
-  return (
-    <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>
-      This uses your own Claude plan through Claude Code, which you sign in to yourself; the app
-      never sees your login. Anthropic&apos;s terms don&apos;t say clearly whether an app may work this
-      way, so the AI features may change or be removed in a later version. Everything else works
-      without them. Not made or endorsed by Anthropic.
-    </p>
-  );
-}
+import { benchmarkName } from "../benchmarks";
 
 /** The AI: Claude Code on the owner's plan. The switch turns every model
  * call on or off; the thresholds pause the news sweep before the plan runs
@@ -305,16 +163,6 @@ function AlphaVantageCard({
   settings: Settings;
   onSaved: (s: Settings) => void;
 }) {
-  const [key, setKey] = useState("");
-  const { save, saving, note, error } = useSave(onSaved);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!key.trim()) return;
-    await save({ alphavantage_api_key: key.trim() });
-    setKey("");
-  }
-
   return (
     <PhoneFold keep="settings.earnings" title={<>Earnings calendar<span className="hide-sm"> (Alpha Vantage)</span></>} note={settings.alphavantage_configured ? "Set" : "Not set"}>
       <Hint label="what this does">
@@ -325,38 +173,7 @@ function AlphaVantageCard({
         date. The key is stored only in your local database and never shown
         again.
       </Hint>
-      <form onSubmit={submit}>
-        <div className="form-row">
-          <Field label={<>API key {settings.alphavantage_configured ? "(configured)" : "(not set)"}</>} style={{ flex: 1, minWidth: 220 }}>
-            <input
-              type="password"
-              autoComplete="off"
-              placeholder={
-                settings.alphavantage_configured
-                  ? "Configured — paste a new key to replace"
-                  : "Paste your Alpha Vantage API key"
-              }
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-            />
-          </Field>
-          <button type="submit" disabled={saving || !key.trim()}>
-            {saving ? "Saving…" : "Save"}
-          </button>
-          {settings.alphavantage_configured && (
-            <button
-              type="button"
-              className="danger"
-              disabled={saving}
-              title="Forget the stored API key (the cached calendar stays until it goes stale)"
-              onClick={() => save({ alphavantage_api_key: "" }, "Key cleared.")}
-            >
-              Clear key
-            </button>
-          )}
-        </div>
-      </form>
-      <CardStatus note={note} error={error} />
+      <AlphaVantageForm settings={settings} onSaved={onSaved} />
     </PhoneFold>
   );
 }
@@ -803,7 +620,20 @@ export default function SettingsPage() {
           <h3>Colour theme</h3>
           <ThemeSwitch />
         </div>
+        {settings && (
+          <PhoneFold
+            keep="settings.basics"
+            title="Currency and benchmark"
+            note={`${settings.base_currency} · ${benchmarkName(settings.benchmark)}`}
+          >
+            <BookBasics settings={settings} onSaved={setSettings} />
+          </PhoneFold>
+        )}
         <ImportCsv target={hash === "#import"} />
+        <div className="setting-line" title="The page a new book opens on: the first things to set up, on one screen.">
+          <h3>Welcome page</h3>
+          <Link to="/welcome">Open it again</Link>
+        </div>
       </div>
       {error ? (
         <div className="panel">

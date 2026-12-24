@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { NavLink, useLocation } from "react-router";
+import { Navigate, NavLink, useLocation } from "react-router";
 import AppRoutes from "./AppRoutes";
 import { api, AlertSummary, Settings } from "./api/client";
 import { fmtMoney, setBaseCurrency } from "./format";
@@ -11,8 +11,9 @@ import UndoToasts, { useDeleteLifecycle } from "./components/UndoToasts";
 import { shouldOpenSearch } from "./globalSearch";
 import { Field, Spinner } from "./components/ui";
 import { pageTitle } from "./txRules";
-import { baseChangeMessage } from "./cashLedger";
-import { NAV, NAV_GROUPS } from "./nav";
+import useBaseCurrency from "./hooks/useBaseCurrency";
+import { onSettingsSaved } from "./settingsEvent";
+import { NAV, NAV_GROUPS, opensOnWelcome, pageLabel } from "./nav";
 
 /** The phone's bottom tab bar: the four pages used most on the phone
  * (Research took News's place on 2026-12-23); the rest are in the More sheet. */
@@ -25,8 +26,7 @@ export default function App() {
   const [alertSummary, setAlertSummary] = useState<AlertSummary | null>(null);
   // Mobile nav drawer (the sidebar, slid in over a backdrop on small screens).
   const [menuOpen, setMenuOpen] = useState(false);
-  // The base-currency change waits for a yes (A8): what is not converted is named.
-  const [pendingBase, setPendingBase] = useState<{ to: string; message: string } | null>(null);
+  const currency = useBaseCurrency(settings?.base_currency ?? "USD");
   const location = useLocation();
   // Alert ids already shown as a browser notification this session.
   // Keyed by id + trigger time: a re-armed alert reuses its id but gets a new
@@ -58,7 +58,7 @@ export default function App() {
 
   // One tab title per page ("Watchlist · Portfolio"), from the NAV labels.
   useEffect(() => {
-    document.title = pageTitle(NAV.find((n) => location.pathname.startsWith(n.to))?.label);
+    document.title = pageTitle(pageLabel(location.pathname));
   }, [location.pathname]);
 
   // Escape closes the phone's More sheet, like every other overlay.
@@ -166,39 +166,27 @@ export default function App() {
           tax_currency: "USD",
           tax_currency_follows_base: true,
           tax_method: "average",
+          welcome: false,
         });
       });
   }, []);
 
-  async function askCurrency(ccy: string) {
-    if (!settings || ccy === settings.base_currency) return;
-    let items: { key: string; label: string; value: number }[] = [];
-    try {
-      items = (await api.baseCurrencyImpact()).items;
-    } catch {
-      // The list is only for the message; ask anyway.
-    }
-    setPendingBase({ to: ccy, message: baseChangeMessage(settings.base_currency, ccy, items) });
-  }
-
-  async function changeCurrency(ccy: string) {
-    try {
-      await api.updateSettings({ base_currency: ccy });
-    } finally {
-      // Every page's money values depend on the base currency — a full reload
-      // refreshes them all consistently. Reload even on failure so it re-reads
-      // the actual (unchanged) base and the select can't be left showing a
-      // currency the figures aren't in.
-      window.location.reload();
-    }
-  }
+  // A page that saves something the shell shows too says so.
+  useEffect(
+    () =>
+      onSettingsSaved((s) => {
+        setBaseCurrency(s.base_currency);
+        setSettings(s);
+      }),
+    [],
+  );
 
   if (!settings) return null;
 
   const unseen = alertSummary?.unseen ?? 0;
   // The phone's top bar names the page (review F5): every page opened on the
   // same brand bar and looked alike one scroll down.
-  const page = NAV.find((n) => location.pathname.startsWith(n.to))?.label ?? "Portfolio";
+  const page = pageLabel(location.pathname) ?? "Portfolio";
 
   return (
     <>
@@ -268,7 +256,7 @@ export default function App() {
           <Field label="Base currency" style={{ marginBottom: 10 }}>
             <select
               value={settings.base_currency}
-              onChange={(e) => askCurrency(e.target.value)}
+              onChange={(e) => void currency.ask(e.target.value)}
             >
               {settings.supported_currencies.map((c) => (
                 <option key={c} value={c}>
@@ -282,30 +270,10 @@ export default function App() {
           For research only — not financial advice.
         </div>
       </nav>
-      {pendingBase && (
-        <div className="modal-backdrop" onClick={() => setPendingBase(null)}>
-          <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Change the base currency"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p>{pendingBase.message}</p>
-            <div className="modal-actions">
-              <button type="button" className="ghost" onClick={() => setPendingBase(null)}>
-                Keep {settings.base_currency}
-              </button>
-              <button type="button" onClick={() => changeCurrency(pendingBase.to)}>
-                Change to {pendingBase.to}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {currency.dialog}
       <main className="main">
         <Suspense key={deleteEpoch} fallback={<Spinner label="Loading…" />}>
-          <AppRoutes />
+          {opensOnWelcome(settings.welcome, location.pathname) ? <Navigate to="/welcome" replace /> : <AppRoutes />}
         </Suspense>
       </main>
       <UndoToasts />

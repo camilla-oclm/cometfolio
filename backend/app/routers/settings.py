@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Setting
+from app.models import CashFlow, Setting, Transaction
 from app.services import llm_catalog, notify
 from app.services.fx import SUPPORTED_BASES
 
@@ -49,6 +49,9 @@ DEFAULTS = {
     # cost method, "average" (average cost, as Holdings) or "fifo".
     "tax_currency": "",
     "tax_method": "average",
+    # The welcome page was closed ("Open the dashboard"): it does not open by
+    # itself again, also with nothing recorded yet.
+    "welcome_done": "0",
 }
 
 TAX_METHODS = ("average", "fifo")
@@ -61,6 +64,11 @@ def get_setting(db: Session, key: str) -> str:
 
 def truthy(value: str) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def nothing_recorded(db: Session) -> bool:
+    """No trade and no cash flow yet: a new book."""
+    return db.query(Transaction.id).first() is None and db.query(CashFlow.id).first() is None
 
 
 def _set_setting(db: Session, key: str, value: str) -> None:
@@ -132,6 +140,9 @@ class SettingsOut(BaseModel):
     tax_currency: str = ""
     tax_currency_follows_base: bool = True
     tax_method: str = "average"
+    # The app opens on the welcome page: nothing is recorded yet and the page
+    # was not closed. An older book that never saw it is not sent there.
+    welcome: bool = False
 
 
 class SettingsUpdate(BaseModel):
@@ -164,6 +175,7 @@ class SettingsUpdate(BaseModel):
     tax_currency: str | None = Field(default=None, max_length=3)
     # "average" or "fifo"; empty = the default (average).
     tax_method: str | None = Field(default=None, max_length=10)
+    welcome_done: bool | None = None
 
 
 def _apply_model(db: Session, scope: str, value: str | None) -> None:
@@ -231,6 +243,7 @@ def _settings_out(db: Session) -> SettingsOut:
             if get_setting(db, "tax_method").strip().lower() in TAX_METHODS
             else DEFAULTS["tax_method"]
         ),
+        welcome=not truthy(get_setting(db, "welcome_done")) and nothing_recorded(db),
     )
 
 
@@ -381,6 +394,8 @@ def update_settings(payload: SettingsUpdate, db: Session = Depends(get_db)):
             raise HTTPException(422, f"tax_method must be one of {TAX_METHODS}")
         # The default is stored as no row, like every other cleared setting.
         _set_setting(db, "tax_method", "" if method == DEFAULTS["tax_method"] else method)
+    if payload.welcome_done is not None:
+        _set_setting(db, "welcome_done", "1" if payload.welcome_done else "")
     db.commit()
     return _settings_out(db)
 

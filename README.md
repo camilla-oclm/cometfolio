@@ -60,8 +60,8 @@ dist/install.sh
 ```
 
 It needs no root and installs into your home folder only, with its own copy of Python. It adds the app to your menu,
-keeps it running in the background, and asks whether you want the AI features. Then add a first trade on the Portfolio
-page, or import a CSV in Settings:
+keeps it running in the background, and asks whether you want the AI features. The app then opens on a welcome page:
+currency and benchmark, the optional parts below, and a first trade, typed in or from a CSV like this one:
 
 ```csv
 date,ticker,type,quantity,price,fees,notes
@@ -92,7 +92,7 @@ To run it on a Raspberry Pi and use it from your phone, follow [`deploy/README.m
 - **Earnings dates** need a free [Alpha Vantage](https://www.alphavantage.co) key.
 - **Discord messages** need a webhook address.
 
-All three are set on the Settings page and stored in the local database.
+All three are set on the Settings page (the first two on the welcome page as well) and stored in the local database.
 
 ## Before you run it
 

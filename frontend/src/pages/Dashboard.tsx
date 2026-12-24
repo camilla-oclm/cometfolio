@@ -23,6 +23,7 @@ import { PERIODS, windowHistory, windowPerformance, windowShadow } from "../char
 import ContributionPanel from "../components/ContributionPanel";
 import PeriodPills from "../components/PeriodPills";
 import { allocationRows } from "../allocation";
+import { BENCHMARKS, benchmarkName } from "../benchmarks";
 import { AsOf, EmptyState, ErrorNote, Hint, Spinner, StatCard } from "../components/ui";
 import {
   ACCENT,
@@ -37,14 +38,6 @@ import {
   WARM,
   X_LABEL,
 } from "../chartTheme";
-
-// Curated benchmark choices; the API accepts any Yahoo symbol.
-const BENCHMARKS: Record<string, string> = {
-  SPY: "S&P 500",
-  URTH: "MSCI World",
-  QQQ: "Nasdaq-100",
-  ACWI: "MSCI ACWI",
-};
 
 export default function Dashboard() {
   const phone = usePhone();
@@ -67,7 +60,7 @@ export default function Dashboard() {
   const [todayVersion, setTodayVersion] = useState(0);
 
   const benchmark = settings.data?.benchmark ?? "SPY";
-  const benchLabel = BENCHMARKS[benchmark] ?? benchmark;
+  const benchLabel = benchmarkName(benchmark);
   const [benchError, setBenchError] = useState<string | null>(null);
   const changeBenchmark = async (b: string) => {
     try {
@@ -126,7 +119,8 @@ export default function Dashboard() {
         <div className="panel">
           <EmptyState title="No holdings yet">
             Add your first buy on the <Link to="/portfolio">Portfolio</Link> page and
-            your dashboard will come to life.
+            your dashboard will come to life, or go back to the{" "}
+            <Link to="/welcome">welcome page</Link>.
           </EmptyState>
         </div>
       </>

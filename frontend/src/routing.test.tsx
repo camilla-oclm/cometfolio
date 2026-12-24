@@ -16,7 +16,7 @@ import { deletes } from "./pendingDeletes";
 for (const [file, name] of Object.entries({
   Dashboard: "dashboard", Portfolio: "portfolio", Watchlist: "watchlist", Research: "research",
   News: "news", CalendarPage: "calendar", Advisor: "advisor", Risk: "risk", Goal: "goal",
-  Tax: "tax", SettingsPage: "settings",
+  Tax: "tax", SettingsPage: "settings", Welcome: "welcome",
 })) {
   vi.doMock(`./pages/${file}`, () => ({ default: () => <p>page:{name}</p> }));
 }
@@ -70,6 +70,7 @@ describe("routes and redirects", () => {
     ["/portfolio?type=buy&q=ab", "/portfolio?type=buy&q=ab", "portfolio"],
     ["/tax", "/tax", "tax"],
     ["/settings", "/settings", "settings"],
+    ["/welcome", "/welcome", "welcome"],
   ])("%s lands on %s", async (from, to, page) => {
     await mount(from);
     expect(where()).toBe(to);
