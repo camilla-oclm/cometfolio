@@ -79,7 +79,9 @@ date,ticker,type,quantity,price,fees,notes
 | `cometfolio update` | Installs the latest version, once there are releases (`--from FILE` for one you built). If it does not start, the old version and your data are put back |
 | `cometfolio uninstall` | Removes the app and keeps your data (`--delete-data` removes both) |
 
-Your data is in `~/.local/share/cometfolio`, apart from the program. The app backs it up there once a day.
+Your data is in `~/.local/share/cometfolio`, apart from the program. The app backs it up there once a day and keeps the
+last 14 copies; an update saves one more first, and the last 3 of those are kept. Backups you make yourself stay until
+you delete them.
 
 ### On your phone
 

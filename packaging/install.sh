@@ -27,6 +27,7 @@ UV_VERSION="0.13.12"
 PYTHON_VERSION="3.13"
 FIRST_PORT=8642
 NEEDED_MB=1200
+KEEP_UPDATE_BACKUPS=3
 
 LIB="$HOME/.local/lib/cometfolio"
 BIN="$HOME/.local/bin/cometfolio"
@@ -324,13 +325,19 @@ go_live() {
   die "the update failed, and the version from before does not start either. Your data is safe in $DATA/backups/$saved"
 }
 
-# Keeps the running version and the one before it.
+# Keeps the running version and the one before it, and the copies of the data
+# from the last updates. Only called once the new version runs. The date in a
+# name is what counts, and a copy with a name of the user's own is left alone.
 prune() {
-  local dir
+  local dir old
   for dir in "$LIB"/versions/*/; do
     dir="${dir%/}"
     if [ "$dir" != "$TARGET" ] && [ "$dir" != "$1" ]; then rm -rf "$dir"; fi
   done
+  while IFS= read -r old; do
+    rm -f "$DATA/backups/$old"
+  done < <(find "$DATA/backups" -maxdepth 1 -type f -printf '%f\n' 2>/dev/null \
+    | grep -E '^preupdate-[0-9]{8}-[0-9]{6}\.db$' | sort | head -n "-$KEEP_UPDATE_BACKUPS")
 }
 
 finish() {
