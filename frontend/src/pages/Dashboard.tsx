@@ -428,9 +428,9 @@ function CashPanel({ report }: { report: CashReport }) {
       <>
         <h3>Cash positions</h3>
         <EmptyState icon="💶" title="No deposits recorded yet">
-          Import your broker statement on the <Link to="/portfolio">Portfolio</Link>{" "}
-          page (or add deposits on the <Link to="/goal">Goal</Link> page) and your
-          uninvested cash per currency appears here.
+          Import your broker statement in <Link to="/settings#import">Settings</Link> (or add
+          deposits on the <Link to="/goal">Goal</Link> page) and your uninvested cash per
+          currency appears here.
         </EmptyState>
       </>
     );

@@ -286,3 +286,14 @@ def test_earnings_detail_honest_when_absent(db_session):
         "article_id": None,
         "title": None,
     }
+
+
+def test_the_page_gets_whole_months(db_session):
+    seed(db_session, cache=None)
+    out = cal.build_calendar(db_session, months=True)
+    start, end = date.fromisoformat(out["start"]), date.fromisoformat(out["end"])
+    today = date.today()
+    assert start.day == 1 and start <= today - timedelta(days=cal.PAST_DAYS)
+    assert (end + timedelta(days=1)).day == 1 and end >= today + timedelta(days=cal.WINDOW_DAYS)
+    assert cal.whole_months(date(2024, 2, 9), date(2024, 12, 30)) == (date(2024, 2, 1), date(2024, 12, 31))
+    assert cal.whole_months(date(2024, 1, 31), date(2024, 2, 1)) == (date(2024, 1, 1), date(2024, 2, 29))

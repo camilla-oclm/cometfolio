@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { api, ClaudeStatus, Settings, SettingsUpdate } from "../api/client";
 import { Field, ErrorNote, Hint, Spinner } from "../components/ui";
+import ImportCsv from "../components/ImportCsv";
 import PhoneFold from "../components/PhoneFold";
 import ThemesCard from "../components/ThemesCard";
 import ThemeSwitch from "../components/ThemeSwitch";
@@ -779,6 +781,7 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const claude = useClaudeStatus();
+  const { hash } = useLocation();
 
   useEffect(() => {
     api
@@ -791,8 +794,8 @@ export default function SettingsPage() {
     <>
       <h1 className="page-title">Settings</h1>
       <p className="page-sub hide-sm">
-        Integrations, the adviser's rules, notifications and the server's state. Everything is off
-        until you enable it; the base currency lives in the menu.
+        Your broker's statement, integrations, the adviser's rules, notifications and the server's
+        state. Integrations are off until you enable them; the base currency lives in the menu.
       </p>
       <h2 className="section-title">Appearance</h2>
       <div className="panel mt">
@@ -803,6 +806,8 @@ export default function SettingsPage() {
         </p>
         <ThemeSwitch />
       </div>
+      <h2 className="section-title">Your data</h2>
+      <ImportCsv target={hash === "#import"} />
       {error ? (
         <div className="panel">
           <ErrorNote message={error} />

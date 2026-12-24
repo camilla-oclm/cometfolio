@@ -539,7 +539,10 @@
             <p class="kv"><span class="k">Transactions</span>The log shows each row's amount in the ticker's own
               currency with a P&amp;L chip: a sell carries its realized P&amp;L against the average cost it removed,
               a buy the price move since purchase (an entry-quality read, not accounting), a dividend nothing.
-              Import a Revolut or generic CSV; re-importing the same file won't double-count, also after Apply split, and cash rows (top-ups,
+              A holding's ▸ row lists its own transactions, newest first, and adds, edits and deletes them there
+              (<span class="term">Add transaction</span> in it is for that ticker); the form under the tables is for any
+              ticker, and the full list for all of them.
+              Import a Revolut or generic CSV in Settings, under <span class="term">Your data</span>; re-importing the same file won't double-count, also after Apply split, and cash rows (top-ups,
               withdrawals, rewards, interest) come in as cash flows, each with its kind. Slash dates are read in one
               order per file (day first when nothing in it settles that, with a warning), future rows are skipped, and a
               file written newest first is stored oldest first. The preview warns about a row nearly equal to a recorded
@@ -550,7 +553,16 @@
               <span class="term">RSU</span> grant brings shares at a vest price that sets the cost basis; it counts
               as invested capital in kind, but no cash leaves the ledger, and it can't fill an order, follow an
               advisor call or count in the conduct audit.</p>
-            <p class="kv"><span class="k">Apply split</span>In a row's ▸ panel: a ratio (2 = 2-for-1, 0.5 = 1-for-2
+            <p class="kv"><span class="k">The price it fills in</span>For a trade dated today, the market price; for an
+              earlier day, that day's closing price (a weekend or a holiday takes the session before it, and the label
+              names the day). It is what the share really closed at: Yahoo's dividend adjustment is not in it, and a
+              later split is taken back out (a share that closed at 200 and split 4-for-1 since fills in 200, not 50),
+              so it goes with the shares you bought then; the split is offered once the trade is in. When the book
+              already includes that split the price stays on the new count, like your other trades. The form says which
+              when there was a split. A price you typed is never replaced, nor is the one of a trade being edited or of
+              an order's fill. <span class="term">GET /api/portfolio/close/{ticker}?day=</span> answers it.</p>
+            <p class="kv"><span class="k">Apply split</span>In a row's ▸ panel, under
+              <span class="term">Apply a split by hand</span>: a ratio (2 = 2-for-1, 0.5 = 1-for-2
               reverse) and an effective date (today at the latest). One step rescales every stored per-share figure
               on the ticker — trades dated before the date, resting orders, price-level alerts, the watchlist's
               target, zone and invalidation, a discovery candidate's reference prices, and the scorecard's price
@@ -727,11 +739,16 @@
             </div>
             <p class="lead">Fetches recent articles per ticker and rates their sentiment. A nightly retention pass
               keeps the newest 30 deep-dive briefs per ticker and drops non-transcript articles older than a year.</p>
-            <p class="kv"><span class="k">Shows</span>A mood gauge across your holdings and watchlist, a
-              market-wide read (the <span class="term">MARKET</span> macro feed) and recent sentiment flips. Each
-              article gets a bullish / bearish / neutral rating with a one-line reason; a
-              <span class="term">Deep dive</span> writes one brief across all of a ticker's articles, opening on its
-              <span class="term">bottom line</span>. The <em>sweep</em> runs fetch → rate → deep dive for every
+            <p class="kv"><span class="k">Shows</span>One line of tickers (the market's own feed, your holdings, your
+              watchlist), each with an arrow for its current rating (↑ bullish, → neutral, ↓ bearish) and ⚡ when it has just
+              changed; another ticker can be typed at the end. Under it the picked ticker's news: the first lines of its
+              latest brief (<span class="term">Read the full brief</span> opens the rest and the older ones), then the
+              headlines by day, 15 at a time. A headline opens to the rating's one-line reason, the page text, the link and
+              <span class="term">Remove</span>. Beside them the mood across all your names, the market's, its history
+              and the recent changes. A <span class="term">Deep dive</span> writes one brief across all of a ticker's
+              articles, opening on its <span class="term">bottom line</span>;
+              <span class="term">Analyze sentiment</span> shows only when an article has no rating yet. The <em>sweep</em>
+              (its button and the time of the last one are beside the page's title, its details behind that time) runs fetch → rate → deep dive for every
               tracked ticker as one background job, up to 8 at a time; it skips the deep dive when a ticker has no
               new articles and pauses at the plan-usage guard (see Claude Code below). The list loads the newest 40
               articles with a short excerpt (more on "Show more"); the counts and the mood cover every stored
@@ -756,19 +773,19 @@
               <h3>Calendar</h3>
               <div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span><span class="chip"><i class="dot dot-ai"></i>AI</span></div>
             </div>
-            <p class="lead">60 days back and 60 ahead as an agenda — market events on your names, and the advisor's
-              calls on their act-by days.</p>
-            <p class="kv"><span class="k">Shows</span>Four kinds, colour-striped: <span class="term">earnings</span>
+            <p class="lead">A month at a time, from the month 60 days back to the one 60 days ahead: market events on
+              your names, and the advisor's calls on their act-by days.</p>
+            <p class="kv"><span class="k">Shows</span>Four kinds, each in its colour: <span class="term">earnings</span>
               (the Alpha Vantage calendar cache — held names tagged with their weight),
               <span class="term">dividends</span> (Yahoo's ex-div and payment dates, est.-tagged since that source is
               best effort), <span class="term">macro</span> (CPI, jobs report and FOMC days from a static table of the
               official schedules) and <span class="term">advisor</span> — one row per scorecard call: an open call on
               its <span class="term">act by</span> day ("MRK exit full position ⚓ 14.75 — last day to act"), a
               resolved one on the day it resolved, with the outcome. A date on a weekend shows on the Friday before,
-              labelled "(stated Sat 12 Sep)". Filter chips cut by kind, today is highlighted, quiet stretches
-              collapse. Everything renders from caches and the database — the page never waits on the network.</p>
-            <p class="kv"><span class="k">History</span>Past events sit under a collapsed
-              <span class="term">Earlier</span> line. A past earnings print opens a small card with the stored call
+              labelled "(stated Sat 12 Sep)". Filter chips cut by kind and today is highlighted. A day
+              names up to three events and counts the rest (on a phone, a dot per event); picking a day lists them in full
+              beside the month, where <span class="term">Coming up</span> stands otherwise. Weeks start on Monday. Everything renders from caches and the database — the page never waits on the network.</p>
+            <p class="kv"><span class="k">History</span>Past events stay on their days. A past earnings print opens a small card with the stored call
               transcript's one-time AI summary and a link to the full transcript in News. Report dates are kept
               after a print, so history builds up on its own.</p>
             <p class="note"><span class="k">Gotcha</span>Earnings dates cover US listings only (European names show
@@ -789,6 +806,9 @@
               counts, the nearest three per side); a plain-English signal summary; fundamentals, analyst consensus
               and price targets, recent news and a transparent 0–100 quality screen; and the sentiment panel — the
               rollup, its day-by-day trail and the latest deep-dive brief.</p>
+            <p class="kv"><span class="k">Add to watchlist</span>One press beside the price puts the ticker on the
+              Watchlist, without a target or a note (set them there); a ticker already on it shows a link to the list
+              instead.</p>
             <p class="kv"><span class="k">Finding a ticker</span>The ticker field here and in Add transaction, Add to
               watchlist and New alert is a combobox: your holdings and watchlist first (labelled), then Yahoo's matches
               by symbol <em>or company name</em> — "Adidas" offers <span class="term">ADS.DE</span>, each row with
@@ -1164,8 +1184,8 @@
               <h3>Settings</h3>
               <div class="chips"><span class="chip" style="color:var(--faint)">no live data</span></div>
             </div>
-            <p class="lead">The knobs everything else reads from, in three groups, and the server's own state in a
-              fourth.</p>
+            <p class="lead">The colour theme, your broker's statement, the knobs everything else reads from in three
+              groups, and the server's own state.</p>
             <p class="kv"><span class="k">Appearance</span>The <span class="term">Colour theme</span> card at the
               top has three buttons: <span class="term">System</span> (the default) follows your device, light by day
               and dark by night if that is how your device is set, and changes with it while the app is open;
@@ -1174,6 +1194,9 @@
               the page falls back to System. The charts redraw at once, with no reload. The
               <span class="term">share card</span> is an image people pass on, so it keeps its own dark look in
               both themes.</p>
+            <p class="kv"><span class="k">Your data</span><span class="term">Import broker statement</span>: pick a
+              CSV, check what was read, confirm the ticker symbols, import (the rules are under Portfolio,
+              Transactions). <span class="term">/settings#import</span> opens on it.</p>
             <p class="kv"><span class="k">Integrations</span>The <span class="term">AI (Claude Code)</span> card — the
               on/off switch, the sign-in status, the plan's 5-hour and weekly meters, today's calls with their
               API-equivalent cost, the two percentages at which the news sweep pauses, and

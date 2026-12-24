@@ -8,6 +8,7 @@ import { buildTechnicalChartOption } from "../components/technicalChart";
 import InsightsPanel from "../components/InsightsPanel";
 import SentimentPanel from "../components/SentimentPanel";
 import TickerInput from "../components/TickerInput";
+import WatchButton from "../components/WatchButton";
 import { fmtMoney } from "../format";
 import { resolveTicker } from "../tickerSuggest";
 
@@ -111,6 +112,7 @@ export default function Research() {
                       </span>
                     )}
                     <ToneBadge tone={shown.overall}>Overall: {shown.overall}</ToneBadge>
+                    <WatchButton ticker={shown.ticker} />
                   </div>
                 </div>
                 <div className="signal-list">

@@ -84,7 +84,7 @@ async function type(el: Element, value: string) {
 
 describe("B11: the trade form's quoted price", () => {
   async function form() {
-    const { TransactionForm } = await import("./pages/Portfolio");
+    const { default: TransactionForm } = await import("./components/TransactionForm");
     vi.useFakeTimers();
     await mount(<TransactionForm onSaved={() => {}} />);
     const ticker = host.querySelector("input")!;
@@ -247,15 +247,16 @@ describe("F2: the Dashboard and the News mood panel", () => {
   });
 
   it("the mood panel keeps the gauge while a sweep's end reloads it", async () => {
-    const { MoodPanel } = await import("./pages/News");
+    const { MoodPanel, useMood } = await import("./pages/News");
+    const Mood = (p: { reloadSignal: number }) => <MoodPanel mood={useMood(p.reloadSignal)} />;
     let reads = 0;
     const mood = {
       tickers: 2, label: null, avg_score: null, bullish: 0, neutral: 0, bearish: 0, unrated: 2,
       weighted_score: null, history: [], movers: [], flips: [], market: null, names: [],
     };
     stub("mood", () => (reads++ ? new Promise(() => {}) : Promise.resolve(mood)));
-    await mount(<MoodPanel reloadSignal={0} />);
-    await mount(<MoodPanel reloadSignal={1} />);
+    await mount(<Mood reloadSignal={0} />);
+    await mount(<Mood reloadSignal={1} />);
     expect(reads).toBe(2);
     expect(text()).toContain("2 tracked tickers");
   });

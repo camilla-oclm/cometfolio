@@ -9,6 +9,9 @@ import "./comfort.css";
 import "./income.css";
 import "./insight.css";
 import "./tax.css";
+import "./holding.css";
+import "./news.css";
+import "./calendar.css";
 import "./phone.css"; // last: the phone layout overrides the rest
 import { installTableFade } from "./tableFade";
 import { installTheme } from "./theme";

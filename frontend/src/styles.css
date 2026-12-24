@@ -463,37 +463,6 @@ a:hover {
   margin-top: 4px;
 }
 
-/* News article cards (review F19). */
-.article-card .article-title {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--text);
-  min-width: 0;
-}
-
-.article-card .article-title:hover {
-  color: var(--accent-2);
-}
-
-/* The brief's bottom line leads; the rest folds (review F18). */
-.brief-bottom {
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
-  border-radius: 6px;
-}
-
-.brief-bottom .brief-bottom-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-2);
-  margin-bottom: 4px;
-}
-
 .fold.small > summary {
   font-size: 12px;
   color: var(--muted);
@@ -723,6 +692,21 @@ textarea {
   font-size: 13px;
   outline: none;
   transition: border-color var(--ease), box-shadow var(--ease);
+}
+
+/* A date field is as tall as the fields beside it: the browser draws it in a
+   wider, taller font of its own, with an icon that is taller still. */
+input[type="date"],
+input[type="month"] {
+  font-family: inherit;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+input::-webkit-datetime-edit,
+input::-webkit-calendar-picker-indicator {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 input:focus,
@@ -1832,7 +1816,7 @@ body.no-scroll {
   }
 }
 
-/* ---------- Calendar tab (agenda) ---------- */
+/* ---------- Calendar tab: the filters and the event rows (the month grid is in calendar.css) ---------- */
 .cal-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1867,57 +1851,6 @@ body.no-scroll {
 .cal-dot.macro { background: var(--cal-macro); }
 .cal-dot.advisor { background: var(--cal-advisor); }
 
-.cal-panel { padding-top: 8px; }
-.cal-month {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 14px 0 8px;
-  font-size: 11px;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--muted);
-  opacity: 0.75;
-}
-.cal-month::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-.cal-day {
-  display: flex;
-  gap: 12px;
-  padding: 6px 0;
-}
-.cal-rail {
-  flex: 0 0 44px;
-  text-align: center;
-  padding-top: 6px;
-  border-radius: 10px;
-}
-.cal-rail .dow {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--muted);
-  opacity: 0.7;
-}
-.cal-rail .num {
-  font-size: 19px;
-  font-weight: 600;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.cal-day.today .cal-rail {
-  background: var(--accent-soft);
-  padding-bottom: 5px;
-}
-.cal-day.today .cal-rail .dow,
-.cal-day.today .cal-rail .num {
-  color: var(--accent-2);
-  opacity: 1;
-}
 .cal-events {
   flex: 1;
   min-width: 0;
@@ -1965,6 +1898,9 @@ body.no-scroll {
 }
 .cal-ev.advisor .cal-tag { background: var(--cal-advisor-soft); color: var(--cal-advisor-ink); }
 .cal-held {
+  display: inline-block;
+  margin-left: 6px;
+  white-space: nowrap;
   font-size: 9.5px;
   font-family: var(--mono, ui-monospace, monospace);
   color: var(--muted);
@@ -1973,47 +1909,6 @@ body.no-scroll {
   padding: 1px 4px;
   vertical-align: 1px;
 }
-.cal-gap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  opacity: 0.6;
-  font-size: 11px;
-  margin: 4px 0 4px 56px;
-}
-.cal-gap::before,
-.cal-gap::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-/* History: the collapsed "Earlier" line and the dimmed past days. */
-.cal-past-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  background: none;
-  border: none;
-  box-shadow: none;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 0 2px;
-  cursor: pointer;
-}
-.cal-past-toggle:hover { filter: none; color: var(--text); }
-.cal-past-toggle:active { transform: none; }
-.cal-past-toggle::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-.cal-day.past .cal-rail .dow,
-.cal-day.past .cal-rail .num { opacity: 0.55; }
 /* A past earnings print opens into the call-summary card. */
 .cal-ev.tap { cursor: pointer; }
 .cal-ev.tap:hover { border-color: var(--border-strong); }

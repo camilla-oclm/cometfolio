@@ -61,7 +61,7 @@ dist/install.sh
 
 It needs no root and installs into your home folder only, with its own copy of Python. It adds the app to your menu,
 keeps it running in the background, and asks whether you want the AI features. Then add a first trade on the Portfolio
-page, or import a CSV:
+page, or import a CSV in Settings:
 
 ```csv
 date,ticker,type,quantity,price,fees,notes

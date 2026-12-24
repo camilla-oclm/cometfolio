@@ -493,16 +493,6 @@
     border-bottom: 0;
   }
 
-  /* ---------- News ---------- */
-
-  .mood-flips > :nth-child(n + 5) {
-    display: none;
-  }
-
-  .article-card .fold {
-    margin: 0 0 -10px;
-  }
-
   /* ---------- Goal ---------- */
 
   .eta-log td,

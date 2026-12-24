@@ -16,8 +16,9 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Callable
+from zoneinfo import ZoneInfo
 
 import multitasking
 import pandas as pd
@@ -50,6 +51,7 @@ EMPTY_TTL = 60          # retry empty/failed fetches sooner
 # accumulating key shapes (ticker combos, start dates) can't grow unbounded.
 MAX_CACHE_ENTRIES = 512
 STALE_SWEEP_AGE = 60 * 60  # entries this old are dead under every TTL
+PAST_CLOSE_REACH_DAYS = 10  # how far back a day without a session looks
 
 # Yahoo suffix -> the exchange's time zone. A batch of minute bars comes back
 # in the zone most of its tickers share, so a date read from it as delivered
@@ -205,6 +207,51 @@ def get_history(ticker: str, period: str = "1y", interval: str = "1d") -> pd.Dat
         return df[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
 
     return _cached(f"hist:{ticker}:{period}:{interval}", HISTORY_TTL, load)
+
+
+def get_past_close(ticker: str, day: date) -> dict[str, Any] | None:
+    """What the share closed at on ``day`` or on the last session before it
+    (a weekend, a holiday), for a form about a past trade. Returns ``{"date",
+    "close", "splits": [(day, ratio)]}``, or None when Yahoo has no close in
+    the ten days up to ``day``.
+
+    The close is in the ticker's quote unit and without Yahoo's dividend
+    adjustment, but Yahoo always divides it by the splits that came later:
+    ``splits`` are the ones in the same answer (a few days before ``day`` up
+    to now), for corporate_actions.price_on_book_count to undo. The bar of
+    the exchange's own today is the session in progress, never a close."""
+    ticker = ticker.upper()
+
+    def load() -> dict[str, Any] | None:
+        try:
+            df = yf.Ticker(ticker).history(
+                start=(day - timedelta(days=PAST_CLOSE_REACH_DAYS)).isoformat(),
+                interval="1d", auto_adjust=False, actions=True,
+            )
+        except Exception as exc:
+            log.warning("past close fetch failed for %s: %s", ticker, exc)
+            return None
+        if df is None or df.empty or "Close" not in df.columns:
+            return None
+        last_fetch["history"] = time.time()
+        today = datetime.now(ZoneInfo(exchange_zone(ticker))).date()
+        closes = [
+            (pd.Timestamp(ts).date(), float(c)) for ts, c in df["Close"].dropna().items()
+        ]
+        closes = [(d, c) for d, c in closes if d <= day and d < today and c > 0]
+        if not closes:
+            return None
+        splits = df["Stock Splits"] if "Stock Splits" in df.columns else pd.Series(dtype=float)
+        return {
+            "date": closes[-1][0],
+            "close": closes[-1][1],
+            "splits": [
+                (pd.Timestamp(ts).date(), float(r)) for ts, r in splits.items()
+                if r and r > 0
+            ],
+        }
+
+    return _cached(f"pastclose:{ticker}:{day.isoformat()}", HISTORY_TTL, load)
 
 
 _reap_lock = threading.Lock()

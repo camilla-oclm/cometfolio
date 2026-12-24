@@ -69,6 +69,10 @@ def test_build_mood_breadth_weighting_and_market(db_session, stub_market):
     assert mood["weighted_score"] == pytest.approx((100 * 0.8 + 10 * -0.4) / 110, abs=0.001)
     assert mood["market"]["label"] == "neutral"
     assert mood["market"]["analyzed"] == 1
+    # The picker's names: holdings first, then the watchlist, never MARKET.
+    assert [(n["ticker"], n["held"], n["label"]) for n in mood["names"]] == [
+        ("AAA", True, "bullish"), ("BBB", True, "bearish"), ("WWW", False, None),
+    ]
 
 
 def test_snapshot_flips_feed(db_session):

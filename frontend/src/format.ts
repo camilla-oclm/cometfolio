@@ -157,6 +157,19 @@ export function fmtDayStamp(iso: string): string {
   });
 }
 
+/** "9 Sep" for a calendar day, YYYY-MM-DD ("9 Sep 2025" outside this year).
+ * Read as a local day: `new Date("2026-09-09")` is midnight UTC, the evening
+ * before for anyone west of it. */
+export function fmtDay(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  const thisYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    ...(thisYear ? {} : { year: "numeric" }),
+  });
+}
+
 /** "06:28" — a time of day. */
 export function fmtTime(d: Date): string {
   return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
