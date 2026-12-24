@@ -158,6 +158,8 @@ export default function Portfolio() {
   // The form above the holdings: opened by the button, by a row's Edit and by
   // an order's fill; brought into view, since those sit further down.
   const [adding, setAdding] = useState(false);
+  // The Transactions panel has a form of its own, above its list.
+  const [addingInList, setAddingInList] = useState(false);
   const editorRef = useRef<HTMLDivElement>(null);
   const editorOpen = adding || editing !== null || draft !== null;
   const closeEditor = () => {
@@ -577,17 +579,33 @@ export default function Portfolio() {
         note={allTx ? allTx.length : undefined}
         open={isFiltered(filter)}
         aside={
-          <a className="muted" style={{ fontSize: 12 }} href="/api/portfolio/export.csv" download>
-            Export CSV
-          </a>
+          <div className="tx-tools">
+            <button
+              type="button"
+              className={addingInList ? "ghost" : undefined}
+              aria-expanded={addingInList}
+              onClick={() => setAddingInList((v) => !v)}
+            >
+              {addingInList ? "Close" : "Add transaction"}
+            </button>
+            <a className="muted" style={{ fontSize: 12 }} href="/api/portfolio/export.csv" download>
+              Export CSV
+            </a>
+          </div>
         }
       >
+        {addingInList && (
+          <div className="holding-tx-form tx-list-form">
+            {/* Stays open for the next one, like the form at the top. */}
+            <TransactionForm onSaved={reloadAll} />
+          </div>
+        )}
         {actionError && <ErrorNote message={actionError} />}
         {transactions.error && <ErrorNote message={transactions.error} />}
         {!transactions.data ? (
           !transactions.error && <Spinner />
         ) : (allTx ?? []).length === 0 ? (
-          <EmptyState title="No transactions yet" />
+          !addingInList && <EmptyState title="No transactions yet" />
         ) : (
           <>
           <div className="tx-filter" role="group" aria-label="Filter the transactions">

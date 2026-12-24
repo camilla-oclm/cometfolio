@@ -358,3 +358,73 @@ describe("where things are", () => {
     expect(source("./styles.css")).toMatch(/\n\[hidden\] \{\s*display: none !important;\s*\}/);
   });
 });
+
+describe("adding a transaction where you are", () => {
+  const fill = async (form: Element) => {
+    await type(form.querySelector('input[placeholder="Shares"]')!, "2");
+    await type(form.querySelector('input[placeholder="Execution price"]')!, "10");
+    await click(form.querySelector('button[type="submit"]')!);
+  };
+
+  it("has a form of its own in the Transactions panel, also before the first one", async () => {
+    const { default: Portfolio } = await import("./pages/Portfolio");
+    stub("holdings", async () => []);
+    const read = stub("transactions", async () => []);
+    const create = stub("createTransaction", async () => ({}));
+    await mount(<Portfolio />, "/portfolio");
+    await click(button(/^Transactions/)); // the panel is a row until it is opened
+    expect(text()).toContain("No transactions yet");
+    const panel = [...host.querySelectorAll(".phone-fold")].find((p) => /^Transactions/.test(p.textContent!))!;
+    const inPanel = (re: RegExp) => [...panel.querySelectorAll("button")].find((b) => re.test(b.textContent!))!;
+    await click(inPanel(/^Add transaction$/));
+    expect(host.querySelectorAll("form .field input[type=date]")).toHaveLength(1); // not the one at the top as well
+    await type(panel.querySelector('input[placeholder^="e.g. AAPL"]')!, "aaa");
+    const before = read.mock.calls.length;
+    await fill(panel.querySelector(".tx-list-form form")!);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ ticker: "AAA", quantity: 2, price: 10 }));
+    expect(read.mock.calls.length).toBeGreaterThan(before);
+    expect(panel.querySelector(".tx-list-form")).not.toBeNull(); // open for the next one
+    await click(inPanel(/^Close$/));
+    expect(panel.querySelector(".tx-list-form")).toBeNull();
+  });
+
+  const watched = {
+    id: 7, ticker: "PPP", name: "Example Co", currency: "USD", price: 10, day_change_pct: 0, target_price: null,
+    to_target_pct: null, notes: "", zone_low: null, zone_high: null, to_zone_pct: null, invalidation: null,
+    next_event: null, next_event_date: null, trend: null, rsi14: null, vs_sma200_pct: null, articles_7d: 0,
+  };
+  async function openRow() {
+    const { default: Watchlist } = await import("./pages/Watchlist");
+    let held: string[] = [];
+    stub("watchlistQuotes", async () => [watched]);
+    stub("knownTickers", async () => ({ holdings: held, watchlist: ["PPP"] }));
+    const create = stub("createTransaction", async () => {
+      held = ["PPP"];
+      return {};
+    });
+    await mount(<Watchlist />, "/watchlist");
+    await click(host.querySelector("[aria-expanded].row-expander, td [aria-expanded]")!);
+    await click(button(/^Add transaction/));
+    return create;
+  }
+
+  it("records a trade from a watched name's row, then says where the name went", async () => {
+    const create = await openRow();
+    expect(host.querySelector('.holding-tx-form input[placeholder^="e.g. AAPL"]')).toBeNull(); // the ticker is known
+    await fill(host.querySelector(".holding-tx-form form")!);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ ticker: "PPP", type: "BUY", quantity: 2 }));
+    expect(host.querySelector(".recorded-note")!.textContent).toContain("Transaction recorded for PPP");
+    expect(host.querySelector(".recorded-note a")!.getAttribute("href")).toBe("/portfolio");
+    expect(text()).toContain("Now held (1)");
+    expect(host.querySelector(".holding-tx-form")).toBeNull();
+  });
+
+  it("can be cancelled without saying anything was recorded", async () => {
+    const create = await openRow();
+    await click(button(/^Cancel/));
+    expect(create).not.toHaveBeenCalled();
+    expect(host.querySelector(".holding-tx-form")).toBeNull();
+    expect(host.querySelector(".recorded-note")).toBeNull();
+    expect(button(/^Add transaction/)).toBeDefined();
+  });
+});

@@ -16,6 +16,7 @@ import {
 } from "../format";
 import CollapsePanel from "../components/CollapsePanel";
 import TickerInput from "../components/TickerInput";
+import TransactionForm from "../components/TransactionForm";
 import { deleteWithUndo, useVisible } from "../hooks/useDeletes";
 import ColumnChooser, { columnView, useColumnChoice, usePhoneColumns } from "../components/ColumnChooser";
 import { ColumnDef } from "../columnChoice";
@@ -179,6 +180,9 @@ export default function Watchlist() {
   // Inline editing of a row's target price or notes (Enter saves, Esc cancels).
   const [editing, setEditing] = useState<{ id: number; field: EditField } | null>(null);
   const [draft, setDraft] = useState("");
+  // The name a trade was just recorded for. A bought one leaves the table with
+  // its open row, so the page says where it went.
+  const [recorded, setRecorded] = useState<string | null>(null);
   // Errors from the target-bell arm/disarm calls (e.g. no live quote).
   const [bellError, setBellError] = useState<string | null>(null);
 
@@ -386,6 +390,11 @@ export default function Watchlist() {
           </div>
         </div>
         {bellError && <ErrorNote message={bellError} />}
+        {recorded && (
+          <div className="recorded-note" role="status">
+            Transaction recorded for <b>{recorded}</b>. <Link to="/portfolio">See it in Portfolio</Link>
+          </div>
+        )}
         {/* Full spinner only on the very first load — useFetch keeps the
             previous rows during a reload(), so every note/target/bell/remove
             action would otherwise blank the table for the whole quote fetch. */}
@@ -636,6 +645,11 @@ export default function Watchlist() {
                               reload={rows.reload}
                               onError={setBellError}
                               themes={themes}
+                              onAdding={() => setRecorded(null)}
+                              onRecorded={() => {
+                                setRecorded(r.ticker);
+                                known.reload();
+                              }}
                             />
                             <BriefPeek ticker={r.ticker} brief={briefs[r.ticker]} />
                           </div>
@@ -709,6 +723,8 @@ function RowDetails({
   reload,
   onError,
   themes,
+  onAdding,
+  onRecorded,
 }: {
   row: WatchlistRow;
   editing: { id: number; field: EditField } | null;
@@ -720,7 +736,10 @@ function RowDetails({
   reload: () => void;
   onError: (msg: string | null) => void;
   themes: ThemesState;
+  onAdding: () => void;
+  onRecorded: () => void;
 }) {
+  const [adding, setAdding] = useState(false);
   const isEditing = (field: EditField) =>
     editing?.id === r.id && editing.field === field;
   return (
@@ -831,18 +850,42 @@ function RowDetails({
           />
         </span>
       </div>
-      {/* The desktop remove column is hidden on phones — removal lives here. */}
-      <button
-        className="danger show-sm"
-        style={{ marginBottom: 10 }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onError(null);
-          removeWatchlistName(r, reload, onError);
-        }}
-      >
-        Remove from watchlist
-      </button>
+      <div className="row-details-acts">
+        {!adding && (
+          <button
+            type="button"
+            onClick={() => {
+              onAdding();
+              setAdding(true);
+            }}
+          >
+            Add transaction
+          </button>
+        )}
+        {/* The desktop remove column is hidden on phones — removal lives here. */}
+        <button
+          className="danger show-sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onError(null);
+            removeWatchlistName(r, reload, onError);
+          }}
+        >
+          Remove from watchlist
+        </button>
+      </div>
+      {adding && (
+        <div className="holding-tx-form">
+          <TransactionForm
+            forTicker={r.ticker}
+            onSaved={() => {
+              setAdding(false);
+              onRecorded();
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }

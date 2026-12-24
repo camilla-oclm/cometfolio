@@ -55,6 +55,30 @@
   background: var(--panel);
 }
 
+/* The Transactions panel: its own Add button beside the export, the form under them. */
+.tx-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tx-list-form {
+  margin: 0 0 12px;
+}
+
+/* A watched name's open row: its actions, and what a trade recorded there says. */
+.row-details-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.recorded-note {
+  margin: 4px 0 10px;
+  font-size: 13px;
+}
+
 .holding-tx-list {
   list-style: none;
   margin: 6px 0 4px;
