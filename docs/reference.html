@@ -1660,7 +1660,9 @@
           <div><dt>Database</dt><dd>One SQLite file, schema managed by Alembic migrations (applied when the
             service starts, after a copy named <code>preupgrade-…</code> was saved in <code>backups/</code>; if that copy
             fails, the app does not start and nothing is changed). It is <code>~/.local/share/cometfolio/portfolio.db</code> on an
-            installed copy, or wherever <code>PORTFOLIO_DATA_DIR</code> points. Pre-deploy snapshots are kept in <code>backups/</code> as a rollback point;
+            installed copy, or wherever <code>PORTFOLIO_DATA_DIR</code> points. There, <code>cometfolio update</code> saves a copy named
+            <code>preupdate-…</code> first and, once the new version runs, keeps the last three; copies made with
+            <code>cometfolio backup</code> are never deleted. On a server, pre-deploy snapshots are kept in <code>backups/</code> as a rollback point;
             <code>deploy/restore-on-pi.sh</code> puts one back, and takes a file from Settings → Download backup the
             same way once it is copied into <code>backups/</code>. The database, its <code>-wal</code> /
             <code>-shm</code> files and the backups are readable by the service's user only (files 600,

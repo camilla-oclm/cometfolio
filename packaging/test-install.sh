@@ -109,15 +109,23 @@ add_trade BBBB
 "$CF" restore "$SAVED" > "$LOG" 2>&1 || fail "restore"
 check "backup and restore" [ "$(trades)" = '"ticker":"AAAA" ' ]
 
+# Copies from four earlier updates, and one the user gave a name of their own.
+for n in 1 2 3 4; do echo old > "$DATA/backups/preupdate-2020010$n-120000.db"; done
+echo mine > "$DATA/backups/preupdate-keep-this.db"
+update_copies() { find "$DATA/backups" -name 'preupdate-2*.db' | wc -l; }
 variant 9.1.0 "true"
 SECONDS=0
 "$CF" update --from "$VARIANT" > "$LOG" 2>&1 || fail "update"
 ok "update (${SECONDS} s)"
 check "the new version answers, with the data" [ "$(version) $(trades)" = '9.1.0 "ticker":"AAAA" ' ]
+check "of the copies made before updates, the last three are kept" \
+  sh -c "[ $(update_copies) = 3 ] && [ ! -e $DATA/backups/preupdate-20200102-120000.db ] && [ -e $DATA/backups/preupdate-20200103-120000.db ]"
+check "the user's own backups are left alone" test -e "$DATA/backups/$SAVED" -a -e "$DATA/backups/preupdate-keep-this.db"
 
 variant 9.2.0 'echo "raise RuntimeError(\"broken on purpose\")" >> app/main.py'
 if "$CF" update --from "$VARIANT" > "$LOG" 2>&1; then fail "a broken update must report a failure"; fi
 check "a broken update is undone" [ "$(version) $(trades)" = '9.1.0 "ticker":"AAAA" ' ]
+check "and it deletes no copy" [ "$(update_copies)" = 4 ]
 
 # This one changes the database first and then breaks: the data must go back too.
 HEAD="$(find "$LIB/current/alembic/versions" -name '0*.py' -printf '%f\n' | sort | tail -n 1 | cut -d_ -f1)"
