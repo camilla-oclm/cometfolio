@@ -540,8 +540,11 @@
               currency with a P&amp;L chip: a sell carries its realized P&amp;L against the average cost it removed,
               a buy the price move since purchase (an entry-quality read, not accounting), a dividend nothing.
               A holding's ▸ row lists its own transactions, newest first, and adds, edits and deletes them there
-              (<span class="term">Add transaction</span> in it is for that ticker); the form under the tables is for any
-              ticker, and the full list for all of them.
+              (<span class="term">Add transaction</span> in it is for that ticker); <span class="term">Add
+              transaction</span> at the top of the page is for any ticker, and the full list for all of them.
+              Under the holdings, Open orders, Income, Playbook, Conduct and Transactions are rows that say their
+              state and open on a tap; this browser remembers which you left open, and Open orders opens by itself
+              when the market has traded through one.
               Import a Revolut or generic CSV in Settings, under <span class="term">Your data</span>; re-importing the same file won't double-count, also after Apply split, and cash rows (top-ups,
               withdrawals, rewards, interest) come in as cash flows, each with its kind. Slash dates are read in one
               order per file (day first when nothing in it settles that, with a warning), future rows are skipped, and a
@@ -614,7 +617,7 @@
               holding waiting for a split, with an unknown pence/pounds unit or paying in another currency has no
               estimate and says why. A currency with no stored rate yet is left out and named.</p>
             <p class="kv"><span class="k">Open orders</span>Resting limit / stop / market orders at the broker,
-              recorded by hand (the app has no link to a broker) or from a call's <span class="term">Placed</span> button, which
+              recorded by hand (the app has no link to a broker) or from a call's <span class="term">Placed</span> answer, which
               tags the order with the call ("answers call #12"). Limit and stop rows show the live distance to
               the trigger and say <span class="term">at trigger</span> once the market trades through it; a market order says <span class="term">opened</span> once the market has
               opened. Recording the matching transaction marks the single order that was already resting on the
@@ -868,7 +871,7 @@
               max position weight, sector caps, cash floor, themes to avoid. It leads every digest as
               <span class="term">INVESTOR POLICY</span>, and every lens must size within it, flag any breach and never
               recommend what it excludes. Empty means no stated mandate (and the adviser must not invent one).</p>
-            <p class="kv"><span class="k">Advise the adviser</span>Your own dated notes, from
+            <p class="kv"><span class="k">Notes to the adviser</span>Your own dated notes, from
               <span class="term">+ Add a note</span>, addressed to the whole portfolio, one ticker or one theme
               ("hold MRK through the print — the 10-Q is the tell"). Open notes ride an INVESTOR NOTES section in
               every digest, and the report must <em>acknowledge</em> each one — adopt it as a call or say why not. A
@@ -899,7 +902,7 @@
               time. The pool never reaches a lens — the promote step is yours.</p>
             <p class="kv"><span class="k">Today table</span>The call registry's live face: every open call, most
               urgent first — ticker · action · size · level (with where the price is now) ·
-              <span class="term">act by</span> · status · funding. Act by is the last day a trade still counts as
+              <span class="term">act by</span> · status · funding (when a call names one). Act by is the last day a trade still counts as
               following (14 days from the latest affirmation, never past a stated event); a date the call waits for
               ("after the print") is not a deadline, and a fill or an order recorded for the call counts after that day
               too. An exit or a sale with a partial size sells that part. The status chip counts the
@@ -907,9 +910,9 @@
               unacted</span>, and wears the latest CIO review's verdict (<span class="term">✓ reviewed 5 Sep</span>
               or <span class="term">desk disputes</span>, its line as the hover). <span class="term">Since
               call</span> shows the move from the close before the call day to the newest close, and an open trim or
-              exit nobody acted on wears a red <span class="term">unexecuted · cost so far −4.2%</span> marker while
-              the price keeps falling. Each row is an <span class="term">order ticket</span> ("SELL 5 MRK @ market",
-              "BUY 0.0746 CSCO limit 1,318.40") with four buttons: <span class="term">Placed</span> records the
+              exit nobody acted on says <span class="term">unexecuted</span> beside the move, in red while the price keeps
+              falling. Each row is an <span class="term">order ticket</span> ("SELL 5 MRK @ market",
+              "BUY 0.0746 CSCO limit 1,318.40") with one button, <span class="term">Answer</span>, that opens four choices: <span class="term">Placed</span> records the
               resting order, <span class="term">Filled</span> records the trade (it names the call, so a fill dated
               before the report that caught up with it still counts — marked "call" in the log),
               <span class="term">Declined</span> stores your reason (the call leaves the table and is scored on its
@@ -924,12 +927,12 @@
             <p class="kv"><span class="k">What changed</span>Every Moves report opens with a machine-made changelog
               against the previous Moves: calls added, changed (size, level or window moved, trim escalated to
               exit), stood down, dropped or reversed, plus how many were restated as they were — computed from the two
-              parsed bottom lines, never from the model's account of itself. The History picker carries the same
+              parsed bottom lines, never from the model's account of itself. The list of reports carries the same
               one-liner per report. Review and Journal reports carry no diff.</p>
             <p class="kv"><span class="k">Reading a report</span>Tabs CIO review · Moves · Journal, each with its
-              full dated history. A report opens on its call diff and <span class="term">Bottom line</span>; on a
-              phone the rest and "Data the model saw" unfold on <span class="term">Read the full report</span>.
-              <span class="term">Copy</span> copies the markdown; <span class="term">Delete</span> asks first.</p>
+              full dated history. A report opens on its call diff and <span class="term">Bottom line</span>; the rest and "Data the model saw" unfold on <span class="term">Read the full report</span>.
+              <span class="term">Write a new …</span> beside the tabs
+              writes the report of the open tab. <span class="term">Copy</span> copies the markdown; <span class="term">Delete</span> asks first.</p>
             <p class="kv"><span class="k">Scorecard · calls</span>Only bottom-line COMMITMENTS become calls —
               <span class="term">buy</span> / <span class="term">trim</span> / <span class="term">exit</span>. A watch
               line never creates one; an explicit <span class="term">hold</span> (or a watch on a name with a standing
@@ -1184,8 +1187,9 @@
               <h3>Settings</h3>
               <div class="chips"><span class="chip" style="color:var(--faint)">no live data</span></div>
             </div>
-            <p class="lead">The colour theme, your broker's statement, the knobs everything else reads from in three
-              groups, and the server's own state.</p>
+            <p class="lead">The colour theme, your broker's statement, the knobs everything else reads from, and the
+              server's own state: one row each, saying how it stands, that opens on a tap. This browser remembers
+              which rows you left open.</p>
             <p class="kv"><span class="k">Appearance</span>The <span class="term">Colour theme</span> card at the
               top has three buttons: <span class="term">System</span> (the default) follows your device, light by day
               and dark by night if that is how your device is set, and changes with it while the app is open;

@@ -328,6 +328,7 @@ describe("G27: the plan guard", () => {
         claude={{ status: null, error: null, loading: false, load: () => {} } as never}
       />,
     );
+    await click(button(/^AI \(Claude Code\)/)); // the card is a row until it is opened
     await type(host.querySelector('input[type="number"]')!, "");
     await click(button("Save"));
     expect(save).not.toHaveBeenCalled();

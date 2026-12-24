@@ -85,4 +85,32 @@ describe("PhoneFold", () => {
     show(true);
     expect(body().hidden).toBe(true);
   });
+
+  it("folds on a desktop too with `keep`, and remembers what the reader left", () => {
+    phone = false;
+    localStorage.clear();
+    const kept = (open = false) =>
+      act(() =>
+        root.render(
+          <PhoneFold title="Income" note="On" keep="test.income" open={open}>
+            <input />
+          </PhoneFold>
+        )
+      );
+    kept();
+    expect(button().getAttribute("aria-expanded")).toBe("false");
+    act(() => button().click());
+    expect(body().hidden).toBe(false);
+    // A later visit: another mount, same browser.
+    act(() => root.unmount());
+    root = createRoot(box);
+    kept();
+    expect(body().hidden).toBe(false);
+    act(() => button().click());
+    act(() => root.unmount());
+    root = createRoot(box);
+    kept(true); // what the reader chose wins over `open`
+    expect(body().hidden).toBe(true);
+    localStorage.clear();
+  });
 });

@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import Chart from "../components/Chart";
 import { Analysis, api } from "../api/client";
 import { useFetch } from "../hooks/useFetch";
-import { Field, EmptyState, ErrorNote, Pct, Spinner, ToneBadge } from "../components/ui";
+import { Field, EmptyState, ErrorNote, Pct, Spinner, ToneBadge, PageHead } from "../components/ui";
 import { buildTechnicalChartOption } from "../components/technicalChart";
 import InsightsPanel from "../components/InsightsPanel";
 import SentimentPanel from "../components/SentimentPanel";
@@ -61,10 +61,7 @@ export default function Research() {
 
   return (
     <>
-      <h1 className="page-title">Research</h1>
-      <p className="page-sub hide-sm">
-        Technical analysis, fundamentals, analyst view and news — in one place.
-      </p>
+      <PageHead title="Research" />
 
       <div className="panel">
         <form onSubmit={submit} className="form-row one-line-sm">

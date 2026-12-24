@@ -1,7 +1,7 @@
 import { researchPath } from "../globalSearch";
 import ConductPanel from "../components/ConductPanel";
 import PlaybookPanel from "../components/PlaybookPanel";
-import { FormEvent, Fragment, useMemo, useRef, useState } from "react";
+import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, Holding, OpenOrderRow, SplitOffer, SplitOffers, SplitResult, Transaction, TxType } from "../api/client";
 import DividendsToConfirm from "../components/DividendsPanel";
@@ -35,8 +35,7 @@ import {
   todayLocalISO,
   toneColor,
 } from "../format";
-import { AsOf, Field, EmptyState, ErrorNote, extendedKind, extendedTag, Fold, Hint, Pct, PriceCell, SortTh, Spinner } from "../components/ui";
-import CollapsePanel from "../components/CollapsePanel";
+import { PageHead, Field, EmptyState, ErrorNote, extendedKind, extendedTag, Fold, Hint, Pct, PriceCell, SortTh, Spinner } from "../components/ui";
 import HoldingTransactions from "../components/HoldingTransactions";
 import TickerDatalist from "../components/TickerDatalist";
 import TransactionForm from "../components/TransactionForm";
@@ -157,6 +156,19 @@ export default function Portfolio() {
   // A ✓-filled order handing its ticker/side/quantity to the add form —
   // the price is typed from the broker confirmation.
   const [draft, setDraft] = useState<(Partial<Transaction> & { orderId: number }) | null>(null);
+  // The form above the holdings: opened by the button, by a row's Edit and by
+  // an order's fill; brought into view, since those sit further down.
+  const [adding, setAdding] = useState(false);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const editorOpen = adding || editing !== null || draft !== null;
+  const closeEditor = () => {
+    setAdding(false);
+    setEditing(null);
+    setDraft(null);
+  };
+  useEffect(() => {
+    if (editing || draft) editorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [editing, draft]);
   const [expanded, setExpanded] = useState<string | null>(null);
   // Row-action failures (e.g. delete) — surfaced above the transactions table
   // instead of dying as an unhandled rejection.
@@ -211,10 +223,8 @@ export default function Portfolio() {
         title="Edit transaction"
         aria-label={`Edit the ${t.type} of ${t.ticker}`}
         onClick={() => {
+          setDraft(null);
           setEditing(t);
-          // The editor lives between Holdings and this table now — scroll
-          // to it, not to the page top.
-          document.querySelector(".tx-editor")?.scrollIntoView({ behavior: "smooth" });
         }}
       >
         <Icon name="edit" inline />
@@ -391,13 +401,44 @@ export default function Portfolio() {
 
   return (
     <>
-      <h1 className="page-title">Portfolio</h1>
-      <p className="page-sub">
-        <span className="hide-sm">
-          Record buys, sells, dividends and RSU grants; holdings update automatically.
-        </span>
-        <AsOf at={holdings.updatedAt} />
-      </p>
+      <PageHead title="Portfolio" at={holdings.updatedAt}>
+        <button type="button" onClick={() => setAdding(true)} disabled={editorOpen}>
+          Add transaction
+        </button>
+      </PageHead>
+
+      {editorOpen && (
+        <div className="panel tx-editor" ref={editorRef}>
+          <div className="row-split">
+            <h3>
+              {editing
+                ? `Edit ${editing.type} · ${editing.ticker}`
+                : draft
+                  ? `Record the fill · ${draft.type} ${draft.quantity} ${draft.ticker}`
+                  : "Add transaction"}
+            </h3>
+            <button type="button" className="ghost" onClick={closeEditor}>
+              Close
+            </button>
+          </div>
+          {draft && (
+            <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
+              Enter the price (and fees) from the broker confirmation and hit Add. That updates the
+              position, marks this order filled and links it.
+            </div>
+          )}
+          <TransactionForm
+            key={editing?.id ?? (draft ? `fill-${draft.orderId}` : "new")}
+            initial={editing}
+            draft={draft}
+            onSaved={() => {
+              // A new trade leaves the form open for the next one.
+              if (editing || draft) closeEditor();
+              reloadAll();
+            }}
+          />
+        </div>
+      )}
 
       <div className="panel">
         <div className="row-split">
@@ -425,7 +466,7 @@ export default function Portfolio() {
           !holdings.error && <Spinner />
         ) : holdings.data.length === 0 ? (
           <EmptyState title="No open positions">
-            Add a BUY transaction below to start tracking, or import your broker's statement in{" "}
+            Add your first buy with the button above, or import your broker's statement in{" "}
             <Link to="/settings#import">Settings</Link>.
           </EmptyState>
         ) : (
@@ -504,6 +545,7 @@ export default function Portfolio() {
 
       <DividendsToConfirm data={dividendSuggestions.data} onChanged={reloadAll} />
 
+      <div className="panel mt fold-group">
       <OpenOrdersPanel
         version={ordersVersion}
         onFilled={(o) => {
@@ -517,7 +559,6 @@ export default function Portfolio() {
             quantity: o.quantity,
             notes: `${o.order_type} order fill`,
           });
-          document.querySelector(".tx-editor")?.scrollIntoView({ behavior: "smooth" });
         }}
       />
 
@@ -533,41 +574,13 @@ export default function Portfolio() {
 
       <ConductPanel />
 
-      <CollapsePanel
-        className="mt tx-editor"
-        title={
-          editing
-            ? `Edit ${editing.type} · ${editing.ticker}`
-            : draft
-              ? `Record the fill · ${draft.type} ${draft.quantity} ${draft.ticker}`
-              : "Add transaction"
-        }
-        openWhen={!!editing || !!draft}
-      >
-        {draft && (
-          <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
-            Enter the price (and fees) from the broker confirmation and hit
-            Add. That updates the position, marks this order filled and links
-            it.
-          </div>
-        )}
-        <TransactionForm
-          key={editing?.id ?? (draft ? `fill-${draft.orderId}` : "new")}
-          initial={editing}
-          draft={draft}
-          onSaved={() => {
-            setEditing(null);
-            setDraft(null);
-            reloadAll();
-          }}
-          onCancel={editing ? () => setEditing(null) : draft ? () => setDraft(null) : undefined}
-        />
-      </CollapsePanel>
 
-      <CollapsePanel
-        className="mt"
-        title={`Transactions${allTx ? ` (${allTx.length})` : ""}`}
-        actions={
+      <PhoneFold
+        keep="portfolio.transactions"
+        title="Transactions"
+        note={allTx ? allTx.length : undefined}
+        open={isFiltered(filter)}
+        aside={
           <a className="muted" style={{ fontSize: 12 }} href="/api/portfolio/export.csv" download>
             Export CSV
           </a>
@@ -743,7 +756,8 @@ export default function Portfolio() {
           )}
           </>
         )}
-      </CollapsePanel>
+      </PhoneFold>
+      </div>
     </>
   );
 }
@@ -786,6 +800,7 @@ function OpenOrdersPanel({
   const rows = useVisible("order", orders.data ?? []);
   const open = rows.filter((o) => o.status === "open");
   const resolved = rows.filter((o) => o.status !== "open");
+  const crossed = open.filter((o) => o.crossed).length;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -845,10 +860,19 @@ function OpenOrdersPanel({
   return (
     <PhoneFold
       className="orders-panel"
+      keep="portfolio.orders"
       title="Open orders"
-      note={orders.data ? open.length || "none" : undefined}
+      note={
+        orders.data &&
+        (crossed ? (
+          <span style={{ color: "var(--amber)" }}>{crossed} at trigger</span>
+        ) : (
+          open.length || "none"
+        ))
+      }
       aside={<TradeSlotsChip slots={slots.data} />}
-      open={open.length > 0}
+      // Unfolded by itself only when an order wants an answer.
+      open={crossed > 0}
     >
       <Hint>
         Resting limit/stop/market orders at your broker — a market order executes at whatever
@@ -1027,7 +1051,7 @@ function OpenOrdersPanel({
                   <td style={{ whiteSpace: "nowrap" }}>
                     <button
                       type="button"
-                      className="quiet-sm"
+                      className="ghost"
                       onClick={() => onFilled?.(o)}
                       aria-label={`Record the fill of ${o.ticker}`}
                       title="Record the fill — opens the transaction form prefilled; saving it marks this order filled and links it"
@@ -1036,7 +1060,7 @@ function OpenOrdersPanel({
                     </button>{" "}
                     <button
                       type="button"
-                      className="quiet-sm"
+                      className="ghost"
                       onClick={() => {
                         if (window.confirm(`Mark ${describe(o)} as cancelled at the broker?`))
                           void act(() => api.updateOrder(o.id, { status: "cancelled" }));

@@ -9,7 +9,7 @@ import { useFetch } from "../hooks/useFetch";
 import { deleteWithUndo, useVisible } from "../hooks/useDeletes";
 import { useSort } from "../hooks/useSort";
 import { currencySymbol, fmtCompact, fmtMoney, fmtMonth, fmtPct, fmtPct1, fmtTime, todayLocalISO, toneColor } from "../format";
-import { AsOf, Field, ErrorNote, Fold, Hint, SortTh, Spinner, StatCard } from "../components/ui";
+import { PageHead, Field, ErrorNote, Fold, Hint, SortTh, Spinner, StatCard } from "../components/ui";
 import { exchangeLabel, groupFlows, kindLabel, tagFor } from "../cashLedger";
 import OutsideAssets from "../components/OutsideAssets";
 import { inView, inflationSentence } from "../goalAssets";
@@ -58,11 +58,7 @@ export default function Goal() {
 
   return (
     <>
-      <h1 className="page-title">Goal</h1>
-      <p className="page-sub">
-        <span className="hide-sm">Your path to financial independence, in {g.base_currency}.</span>
-        <AsOf at={goal.updatedAt} />
-      </p>
+      <PageHead title="Goal" sub={`in ${g.base_currency}`} at={goal.updatedAt} />
       {goal.error && <ErrorNote message={goal.error} />}
 
       {g.currency?.mismatch && (

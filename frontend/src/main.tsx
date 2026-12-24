@@ -10,6 +10,7 @@ import "./income.css";
 import "./insight.css";
 import "./tax.css";
 import "./holding.css";
+import "./folds.css";
 import "./news.css";
 import "./calendar.css";
 import "./phone.css"; // last: the phone layout overrides the rest

@@ -36,7 +36,7 @@ import {
   EmptyState,
   ErrorNote,
   extendedKind,
-  AsOf,
+  PageHead,
   Field,
   Fold,
   Pct,
@@ -290,13 +290,7 @@ export default function Watchlist() {
 
   return (
     <>
-      <h1 className="page-title">Watchlist</h1>
-      <p className="page-sub">
-        <span className="hide-sm">
-          Names you track — quotes, a technical read, the news, and your alerts.
-        </span>
-        <AsOf at={rows.updatedAt} />
-      </p>
+      <PageHead title="Watchlist" at={rows.updatedAt} />
 
       <CollapsePanel title="Add to watchlist">
         <form onSubmit={add}>

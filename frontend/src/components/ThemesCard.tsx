@@ -30,7 +30,7 @@ export default function ThemesCard() {
   const exposure = new Map((risk.data?.themes ?? []).map((t) => [t.id, t]));
 
   return (
-    <PhoneFold title={<>Themes<span className="hide-sm"> (your risk clusters)</span></>} note={visibleThemes?.length || "None"}>
+    <PhoneFold keep="settings.themes" title={<>Themes<span className="hide-sm"> (your risk clusters)</span></>} note={visibleThemes?.length || "None"}>
       <Hint label="what this does">
         Group tickers into your own themes — sector taxonomy can't see a
         cross-sector theme (photonics lands in Technology, defence in

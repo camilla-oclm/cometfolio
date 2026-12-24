@@ -57,6 +57,7 @@ export default function PlaybookPanel() {
   return (
     <PhoneFold
       className="playbook-panel"
+      keep="portfolio.playbook"
       title="Playbook"
       note={pb.data?.moves_at ? fmtDayStamp(pb.data.moves_at) : undefined}
       aside={

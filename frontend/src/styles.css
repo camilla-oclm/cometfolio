@@ -710,6 +710,12 @@ input[type="month"] {
   padding-bottom: 7px;
 }
 
+/* The same for a dropdown, whose line is a touch taller than an input's. */
+select {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
 input::-webkit-datetime-edit,
 input::-webkit-calendar-picker-indicator {
   padding-top: 0;
@@ -2416,17 +2422,6 @@ body.no-scroll {
 @media (max-width: 800px) {
   .today-status {
     white-space: normal;
-  }
-
-  /* The report opens on its bottom line on a phone (review F24); the rest
-     unfolds on "Read the full report". */
-  .report-rest:not(.open) {
-    display: none;
-  }
-
-  .report-toggle {
-    margin-top: 8px;
-    font-size: 13px;
   }
 
   /* Calendar rows wrap instead of truncating where it matters ("MRK exit

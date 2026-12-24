@@ -20,6 +20,7 @@ import {
   sampleCaveat,
   windowEndDay,
   sessionsLeft,
+  answerModes,
 } from "./CallRegistry";
 
 function call(over: Partial<AdviceCall> = {}): AdviceCall {
@@ -190,8 +191,8 @@ describe("TodayTable", () => {
     // unexecuted marker on the sell-side row nobody acted on (review U4).
     expect(html).toContain("-2.00%");
     expect(html).toContain(`from 30.00 · close ${fmtDay("2026-09-04")} → ${fmtDay("2026-09-04")}`);
-    expect(html).toContain("unexecuted · cost so far -2.00%");
     expect(html).toContain("cost-marker cost");
+    expect(html).toContain("unexecuted</span>");
     // The class hooks the phone card layout hangs on (2026-09-09): the
     // action badge top-right, the status chips in one wrapping row.
     expect(html).toContain('class="action-cell"');
@@ -232,7 +233,7 @@ describe("TodayRecap (the Dashboard's compact face, 2026-09-09)", () => {
 });
 
 describe("TodayTable act column", () => {
-  it("renders the order ticket and the Placed / Filled / Declined buttons only when the table can write", () => {
+  it("renders the order ticket and the Answer button only when the table can write", () => {
     const quotes = {
       MRK: { price: 28, currency: "USD", day_change_pct: 0, extended: null, to_level_pct: null, held_qty: 12.5, weight_pct: 8 },
     };
@@ -249,18 +250,21 @@ describe("TodayTable act column", () => {
       </MemoryRouter>
     );
     expect(writable).toContain("SELL 12.5 MRK @ market");
-    expect(writable).toContain(">Placed<");
-    expect(writable).toContain(">Filled<");
-    expect(writable).toContain(">Declined<");
-    // A call already answered by a resting order offers only Filled.
-    const ordered = renderToStaticMarkup(
-      <MemoryRouter>
-        <TodayTable today="2026-09-07" calls={[call({ followed: "order", order_id: 7 })]} quotes={quotes} onChanged={() => {}} />
-      </MemoryRouter>
-    );
-    expect(ordered).toContain(">Filled<");
-    expect(ordered).not.toContain(">Placed<");
-    expect(ordered).not.toContain(">Declined<");
+    // One button; which answer is picked in the form it opens.
+    expect(writable).toContain(">Answer<");
+    expect(writable).not.toContain(">Placed<");
+    expect(readOnly).not.toContain(">Answer<");
+  });
+});
+
+describe("answerModes", () => {
+  it("offers what the call still takes, the likeliest first", () => {
+    expect(answerModes(call())).toEqual(["placed", "filled", "declined", "disputed"]);
+    // A resting order answers it already: what is left is the fill.
+    expect(answerModes(call({ followed: "order", order_id: 7 }))).toEqual(["filled", "disputed"]);
+    // One dispute at a time; the call still stands to be acted on.
+    const awaiting = call({ disputed_at: "2026-09-07T10:00:00", dispute: "the 10-Q is the tell" });
+    expect(answerModes(awaiting)).toEqual(["placed", "filled", "declined"]);
   });
 });
 
@@ -416,7 +420,7 @@ describe("dispute (WP5b)", () => {
     expect(answered.text).toContain("by Moves #103: re-sized");
   });
 
-  it("renders the Dispute button, the awaiting line with Withdraw, and the answer with its report link", () => {
+  it("renders the awaiting line with Withdraw, and the answer with its report link", () => {
     const quotes = {
       MRK: { price: 28, currency: "USD", day_change_pct: 0, extended: null, to_level_pct: null, held_qty: 12.5, weight_pct: 8 },
     };
@@ -425,7 +429,6 @@ describe("dispute (WP5b)", () => {
         <TodayTable today="2026-09-07" calls={[call()]} quotes={quotes} onChanged={() => {}} />
       </MemoryRouter>
     );
-    expect(plain).toContain(">Dispute<");
     expect(plain).not.toContain("dispute-line");
 
     const awaiting = call({ disputed_at: "2026-09-07T10:00:00", dispute: "the 10-Q is the tell" });
@@ -434,10 +437,9 @@ describe("dispute (WP5b)", () => {
         <TodayTable today="2026-09-07" calls={[awaiting]} quotes={quotes} onChanged={() => {}} />
       </MemoryRouter>
     );
-    expect(pending).not.toContain(">Dispute<"); // one dispute at a time
     expect(pending).toContain("awaiting the next Moves");
     expect(pending).toContain("Withdraw dispute");
-    expect(pending).toContain(">Placed<"); // the call still stands to be acted on
+    expect(pending).toContain(">Answer<"); // the call still stands to be acted on
     const readOnly = renderToStaticMarkup(
       <MemoryRouter>
         <TodayTable today="2026-09-07" calls={[awaiting]} quotes={quotes} />

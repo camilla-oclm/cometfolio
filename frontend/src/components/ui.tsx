@@ -265,6 +265,31 @@ export function Field({
   );
 }
 
+/** A page's heading on one line: its name, what the figures rest on (`sub`,
+ * short) and when they were read, and its main action at the right. */
+export function PageHead({
+  title,
+  sub,
+  at,
+  children,
+}: {
+  title: string;
+  sub?: ReactNode;
+  at?: number | null;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="page-head">
+      <h1 className="page-title">{title}</h1>
+      <p className="page-sub">
+        {sub}
+        <AsOf at={at} />
+      </p>
+      {children && <div className="page-head-actions">{children}</div>}
+    </div>
+  );
+}
+
 /** A small "as of 14:05" after a page's subtitle: when its data was fetched
  * (the page reloads quietly when it comes back to the front, 2026-11-14 C2). */
 export function AsOf({ at }: { at: number | null | undefined }) {

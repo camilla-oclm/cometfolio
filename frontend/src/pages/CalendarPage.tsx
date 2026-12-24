@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, CalendarEvent, EarningsEventDetail } from "../api/client";
 import { useFetch } from "../hooks/useFetch";
-import { AsOf, ErrorNote, Spinner } from "../components/ui";
+import { PageHead, ErrorNote, Spinner } from "../components/ui";
 import MarkdownLite from "../components/MarkdownLite";
 import {
   addMonths,
@@ -217,13 +217,7 @@ export default function CalendarPage() {
 
   return (
     <>
-      <h1 className="page-title">Calendar</h1>
-      <p className="page-sub">
-        <span className="hide-sm">
-          Market events on your names, and the advisor's calls on the last day to act.
-        </span>
-        <AsOf at={feed.updatedAt} />
-      </p>
+      <PageHead title="Calendar" at={feed.updatedAt} />
 
       {feed.error && <ErrorNote message={feed.error} />}
 

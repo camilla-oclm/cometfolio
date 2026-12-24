@@ -1,11 +1,22 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { DividendSuggestions, IncomeReport, SplitOffer } from "../api/client";
 import { SURFACE } from "../chartTheme";
+import { fmtDay } from "../format";
 import DividendsToConfirm from "./DividendsPanel";
 import IncomePanel, { incomeChartOption } from "./IncomePanel";
 import SplitOfferBox from "./SplitOffer";
+
+// What a folding panel holds is checked here open; the folding has its own test.
+vi.mock("./PhoneFold", () => ({
+  default: (p: { title: unknown; children: unknown }) => (
+    <section>
+      <h3>{p.title as string}</h3>
+      {p.children as string}
+    </section>
+  ),
+}));
 
 const noop = () => {};
 
@@ -50,7 +61,7 @@ describe("Dividends to confirm", () => {
   it("lists each suggestion with its working, the amount, Confirm and Dismiss", () => {
     const html = renderToStaticMarkup(<DividendsToConfirm data={suggestions()} onChanged={noop} />);
     expect(html).toContain("Dividends to confirm (3)");
-    expect(html).toContain("ex-date 2026-08-20");
+    expect(html).toContain(`ex-date ${fmtDay("2026-08-20")}`);
     expect(html).toContain("10 × 0.55 USD per share");
     expect(html).toContain("$5.50");
     expect(html).toContain("£29.18");
@@ -78,8 +89,8 @@ describe("Dividends to confirm", () => {
     const html = renderToStaticMarkup(
       <DividendsToConfirm data={suggestions({ suggestions: many })} onChanged={noop} />
     );
-    expect(html.match(/>Confirm</g)).toHaveLength(5);
-    expect(html).toContain("Show 7 more");
+    expect(html.match(/>Confirm</g)).toHaveLength(3);
+    expect(html).toContain("Show 9 more");
   });
 });
 

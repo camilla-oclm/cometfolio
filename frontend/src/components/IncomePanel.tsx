@@ -205,7 +205,7 @@ export default function IncomePanel({
   };
 
   return (
-    <PhoneFold title="Income" note={report?.forward_12m != null ? `≈ ${fmtMoney(report.forward_12m, report.base_currency)} a year` : undefined} className="income-panel">
+    <PhoneFold keep="portfolio.income" title="Income" note={report?.forward_12m != null ? `≈ ${fmtMoney(report.forward_12m, report.base_currency)} a year` : undefined} className="income-panel">
       <Hint>
         Your recorded dividends (the DIVIDEND transactions) in {report?.base_currency ?? "the base currency"},
         each converted at the stored exchange rate of its own date. The chart shows the last 24 months

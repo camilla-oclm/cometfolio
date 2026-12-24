@@ -69,7 +69,7 @@ export default function ImportCsv({ target = false }: { target?: boolean }) {
 
   return (
     <div id="import" ref={boxRef}>
-      <PhoneFold title="Import broker statement" open={target}>
+      <PhoneFold keep={target ? "settings.import.visit" : "settings.import"} title="Import broker statement" note="CSV" open={target}>
         <div className="row-split">
           <div className="muted" style={{ fontSize: 12, flex: "1 1 260px" }}>
             Supports Revolut trading statements and generic CSVs

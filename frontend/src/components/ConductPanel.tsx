@@ -46,6 +46,7 @@ export default function ConductPanel() {
   return (
     <PhoneFold
       className="conduct-panel"
+      keep="portfolio.conduct"
       title="Conduct"
       note={
         data && (

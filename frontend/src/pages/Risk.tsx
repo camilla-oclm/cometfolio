@@ -8,7 +8,7 @@ import { ThemeDot } from "../components/Themes";
 import { useFetch } from "../hooks/useFetch";
 import { fmtNum, fmtPct, fmtPct1, themeColor } from "../format";
 import { annualizedLine } from "../riskRules";
-import { AsOf, EmptyState, ErrorNote, Spinner, StatCard } from "../components/ui";
+import { PageHead, EmptyState, ErrorNote, Spinner, StatCard } from "../components/ui";
 
 const BAR_COLORS = CATEGORICAL;
 
@@ -35,13 +35,16 @@ export default function Risk() {
 
   return (
     <>
-      <h1 className="page-title">Risk & Concentration</h1>
-      <p className="page-sub">
-        Based on {m.sample_days} trading days of your time-weighted returns
-        {m.benchmark ? ` · benchmark ${m.benchmark}` : ""} · risk-free rate assumed{" "}
-        {m.risk_free_rate_pct}%.
-        <AsOf at={risk.updatedAt} />
-      </p>
+      <PageHead
+        title="Risk"
+        at={risk.updatedAt}
+        sub={
+          <>
+            {m.sample_days} trading days of time-weighted returns
+            {m.benchmark ? ` · benchmark ${m.benchmark}` : ""} · risk-free rate {m.risk_free_rate_pct}%
+          </>
+        }
+      />
 
       <div className="grid stat-cards six">
         {/* The actual return leads; the annualized extrapolation is the
