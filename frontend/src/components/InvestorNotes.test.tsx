@@ -46,12 +46,12 @@ describe("noteState", () => {
           call_outcome: "none",
         })
       ).text
-    ).toBe("acknowledged by CIO review #103 and Moves · no call");
+    ).toBe("acknowledged by Risk review #103 and Moves · no call");
     expect(
       noteState(
         note({ ticker: null, acknowledged_report_id: 103, acknowledged_kind: "review", acknowledged_kinds: ["review"], standing: true })
       ).text
-    ).toBe("acknowledged by CIO review #103 · standing");
+    ).toBe("acknowledged by Risk review #103 · standing");
   });
 });
 

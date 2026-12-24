@@ -23,6 +23,7 @@ import { PERIODS, windowHistory, windowPerformance, windowShadow } from "../char
 import { AddCashFlow, AddCashFlowButton } from "../components/CashFlowForms";
 import ContributionPanel from "../components/ContributionPanel";
 import PeriodPills from "../components/PeriodPills";
+import { adviceLine } from "../adviceLine";
 import { allocationRows } from "../allocation";
 import { BENCHMARKS, benchmarkName } from "../benchmarks";
 import { AsOf, EmptyState, ErrorNote, Hint, Spinner, StatCard } from "../components/ui";
@@ -156,6 +157,7 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="page-actions">
+          <div className="page-btns">
           <button
             type="button"
             className="ghost"
@@ -172,6 +174,7 @@ export default function Dashboard() {
           >
             {refreshing ? "Refreshing…" : "Refresh"}
           </button>
+          </div>
           <div className="muted fetch-note">
             Last fetch {lastQuote} · auto ~15 min
           </div>
@@ -274,7 +277,7 @@ export default function Dashboard() {
       {/* Two columns on a desktop, one list on a phone (look.css). On the left
           what to do today: the standing calls, most urgent first (2026-09-06
           review, U1), the run and the brief; the full table with its tickets
-          and buttons lives on the Advisor page. On the right how the book did:
+          and buttons lives on the Adviser page. On the right how the book did:
           one period control, in the first panel, drives all three. */}
       <div className="dash-cols">
         <div className="dash-side">
@@ -320,7 +323,7 @@ export default function Dashboard() {
             <Hint label="how to read it">
               Time-weighted return: adding or withdrawing cash doesn't move these lines, only
               price action and dividends do. The dashed line is the book that followed every
-              advisor call at its stated size on the call day — "with advice vs without" on one
+              suggestion of the adviser, on the day it was made — with advice and without, on one
               axis.
             </Hint>
             {benchError && <ErrorNote message={`Benchmark change failed: ${benchError}`} />}
@@ -337,9 +340,9 @@ export default function Dashboard() {
             {shadow.data && shadow.data.calls > 0 && (
               <div
                 className="muted chart-foot"
-                title="The shadow book: your trade log plus one synthetic trade per call you did not act on, applied on the call day at the call's basis price and stated size — what following every call would have been worth, flows stripped like the other lines"
+                title={shadow.data.summary}
               >
-                Dashed line · {shadow.data.summary}
+                {adviceLine(shadow.data, benchLabel)}
               </div>
             )}
             {sharing && <ShareModal onClose={() => setSharing(false)} />}
@@ -671,8 +674,8 @@ function performanceChartOption(
     legend: legendWithLast({
       "Portfolio (TWR)": pct(lastOf(points.map((p) => p.portfolio))),
       [benchLabel]: pct(lastOf(points.map((p) => p.benchmark))),
-      "With advice (TWR)": shadow ? pct(lastOf(points.map((p) => shadow.get(p.date)))) : null,
-    }, phone ? { "Portfolio (TWR)": "Portfolio", "With advice (TWR)": "Advice" } : null),
+      "With the adviser": shadow ? pct(lastOf(points.map((p) => shadow.get(p.date)))) : null,
+    }, phone ? { "Portfolio (TWR)": "Portfolio", "With the adviser": "Adviser" } : null),
     grid: { left: 4, right: 48, top: 30, bottom: 22 },
     xAxis: dateAxis(points.map((p) => p.date)),
     yAxis: valueAxis((v) => `${v - 100 > 0 ? "+" : ""}${(v - 100).toFixed(0)}%`),
@@ -698,7 +701,7 @@ function performanceChartOption(
       ...(shadow && shadow.size > 0
         ? [
             {
-              name: "With advice (TWR)",
+              name: "With the adviser",
               type: "line",
               data: points.map((p) => shadow.get(p.date) ?? null),
               showSymbol: false,

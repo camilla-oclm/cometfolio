@@ -89,29 +89,29 @@ export function openStatus(
 ): { text: string; tone: "open" | "urgent" | "closed" | "order"; hint: string } {
   if (call.followed === "order")
     return {
-      text: "order resting",
+      text: "order placed",
       tone: "order",
-      hint: "A resting broker order stands behind this call — counted as acting, judged once it fills or is cancelled",
+      hint: "You have an order at your broker for this. It counts as done once it fills",
     };
   if (!call.act_by)
-    return { text: "open", tone: "open", hint: "No act-by date resolved for this call" };
+    return { text: "open", tone: "open", hint: "This suggestion has no last day" };
   const left = sessionsLeft(call.act_by, today);
   if (left < 0)
     return {
-      text: "window closed · unacted",
+      text: "too late · not done",
       tone: "closed",
-      hint: "The follow window ran out without a trade — the call still stands in the record and now counts as ignored",
+      hint: "The last day passed without a trade. The suggestion stays in the record as not followed",
     };
   if (left === 0)
     return {
       text: "act today",
       tone: "urgent",
-      hint: "Today is the last session a trade still counts as following this call",
+      hint: "Today is the last day a trade counts as following this suggestion",
     };
   return {
-    text: `${left} session${left === 1 ? "" : "s"} left`,
+    text: `${left} trading day${left === 1 ? "" : "s"} left`,
     tone: left <= 2 ? "urgent" : "open",
-    hint: "Trading days left in which a trade still counts as following this call",
+    hint: "Days the market is open until the last day to follow this suggestion",
   };
 }
 
@@ -190,14 +190,14 @@ export function nextCashText(cash: NextCash): string {
         : ` · on plan over ${cash.window_months} months`
       : "";
   const marks = cash.earmarks.length
-    ? " → earmarked: " +
+    ? " → meant for: " +
       cash.earmarks
         .map(
           (e, i) =>
             `${i ? "then " : ""}${e.ticker}${e.size_hint ? ` ${e.size_hint}` : ""}${e.act_by ? ` (by ${fmtDay(e.act_by)})` : ""}`
         )
         .join(", ")
-    : " → no buy-side call waiting for it";
+    : " → no suggestion to buy is waiting for it";
   return head + behind + marks;
 }
 
@@ -216,14 +216,14 @@ export function reviewBadge(
   const line = call.review_verdict_text ? ` — ${call.review_verdict_text}` : "";
   if (call.review_verdict === "dispute")
     return {
-      text: "desk disputes",
+      text: "review disagrees",
       tone: "urgent",
-      hint: `The CIO review${when} disputes this call and the Moves desk must answer it in its next report${line}`,
+      hint: `The Risk review${when} disagrees with this suggestion; the next Moves report must answer${line}`,
     };
   return {
     text: `✓ reviewed${when}`,
     tone: "open",
-    hint: `The CIO review${when} agrees with this call as it stands${line}`,
+    hint: `The Risk review${when} agrees with this suggestion${line}`,
   };
 }
 
@@ -253,18 +253,18 @@ export function disputeState(
       DISPUTE_OUTCOME_LABELS[call.dispute_outcome ?? ""] ?? call.dispute_outcome ?? "answered";
     return {
       answered: true,
-      text: `answered ${fmtStampDay(call.dispute_answered_at)} by Moves #${call.dispute_answered_report_id}: ${outcome}`,
+      text: `answered ${fmtStampDay(call.dispute_answered_at)} in Moves report #${call.dispute_answered_report_id}: ${outcome}`,
       hint: "The Moves report answered your dispute under its '## Investor disputes' heading; what it did with the call (kept / re-sized / stood down / withdrawn) is read from the record, not from its words",
     };
   }
   if (call.disputed_at) {
-    const awaiting = call.status === "open" ? " · awaiting the next Moves" : "";
+    const awaiting = call.status === "open" ? " · the next Moves report answers" : "";
     return {
       answered: false,
-      text: `disputed ${fmtStampDay(call.disputed_at)} — “${call.dispute}”${awaiting}`,
+      text: `you disagreed on ${fmtStampDay(call.disputed_at)}: “${call.dispute}”${awaiting}`,
       hint: call.status === "open"
-        ? "Your dispute rides the digest as INVESTOR DISPUTES; the next Moves report must answer it — the One Button runs that lens the same day"
-        : "You disputed this call before it resolved — kept for the record",
+        ? "Your words go into the next Moves report, which must answer them. One Button writes that report"
+        : "You disagreed before this was closed. Kept for the record",
     };
   }
   return null;
@@ -275,7 +275,7 @@ export function disputeState(
  * dispute on record. */
 export function disputesLine(o: ScorecardOverall): string | null {
   if (!o.disputes_raised) return null;
-  return `You disputed ${plural(o.disputes_raised, "call")} · ${o.disputes_answered} answered · the adviser changed ${o.disputes_changed}`;
+  return `You disagreed with ${plural(o.disputes_raised, "suggestion")} · ${o.disputes_answered} answered · the adviser changed ${o.disputes_changed}`;
 }
 
 /** The dispute's state line under a call row: the words while awaiting
@@ -310,7 +310,7 @@ export function DisputeLine({ call, onChanged }: { call: AdviceCall; onChanged?:
             type="button"
             className="ghost"
             disabled={busy}
-            title="Take the dispute back — the adviser is no longer asked to answer it"
+            title="Take it back: the adviser is no longer asked to answer"
             onClick={async () => {
               setBusy(true);
               setError(null);
@@ -324,7 +324,7 @@ export function DisputeLine({ call, onChanged }: { call: AdviceCall; onChanged?:
               }
             }}
           >
-            {busy ? "Withdrawing…" : "Withdraw dispute"}
+            {busy ? "Taking back…" : "Take it back"}
           </button>
         </>
       )}
@@ -333,7 +333,7 @@ export function DisputeLine({ call, onChanged }: { call: AdviceCall; onChanged?:
            the verdict already reads on the state line, and the answer was
            taking most of a phone screen on every visit. */
         <details className="dispute-fold">
-          <summary title="The Moves desk's answer to your dispute, in its own words">the desk's answer</summary>
+          <summary title="The adviser's answer, in its own words">the adviser's answer</summary>
           <div className="dispute-answer">
             <span className="muted small">You: “{call.dispute}”</span>
             <div style={{ marginTop: 3 }}>{call.dispute_answer}</div>
@@ -347,10 +347,10 @@ export function DisputeLine({ call, onChanged }: { call: AdviceCall; onChanged?:
 
 function levelHint(call: AdviceCall): string {
   if (call.never_offered)
-    return "The market never traded at the call's own anchor while the follow window ran — the setup didn't trigger, so the call counts in neither the followed nor the ignored bucket (its direction is still graded)";
+    return "The share never traded at this price before the last day, so the suggestion counts neither as followed nor as ignored";
   if (call.level_offered)
-    return "The stated anchor printed within the follow window — the setup triggered";
-  return "The call anchors to this level from the name's own support/resistance — the market hasn't traded there yet; an alert on it pings when it does";
+    return "The share traded at this price in time";
+  return "The price the adviser would act at. It has not been reached yet; an alert tells you when it is";
 }
 
 function LevelCell({ call, quote }: { call: AdviceCall; quote?: TodayQuote }) {
@@ -359,12 +359,12 @@ function LevelCell({ call, quote }: { call: AdviceCall; quote?: TodayQuote }) {
     <div title={levelHint(call)}>
       {call.level.toLocaleString(undefined, { maximumFractionDigits: 2 })}
       {call.never_offered
-        ? " · never offered"
+        ? " · price not reached"
         : call.level_offered
-          ? " ✓ offered"
+          ? " ✓ reached"
           : ""}
       {quote?.price != null && quote.to_level_pct != null && (
-        <div className="muted small" title="Where the price is now, and the move it would take to reach the anchor">
+        <div className="muted small" title="The price now, and how far it has to move to get there">
           now {fmtNum(quote.price)} ({fmtPct(quote.to_level_pct)})
         </div>
       )}
@@ -391,12 +391,12 @@ export function costMarker(
   if (ret == null) return null;
   if (ret < 0)
     return {
-      text: `unexecuted · cost so far ${fmtPct(ret)}`,
+      text: `not done · cost so far ${fmtPct(ret)}`,
       tone: "cost",
       hint: "Nothing was sold and the position kept falling after the call — what not acting has cost so far, measured from the close before the call day",
     };
   return {
-    text: `unexecuted · up ${fmtPct(ret)} since the call`,
+    text: `not done · up ${fmtPct(ret)} since`,
     tone: "up",
     hint: "Nothing was sold and the price has risen since the call — not acting has cost nothing so far",
   };
@@ -437,7 +437,7 @@ function SinceCallCell({ call }: { call: AdviceCall }) {
       {marker && (
         <span className={`cost-marker ${marker.tone}`} title={marker.hint}>
           {" "}
-          unexecuted
+          not done
         </span>
       )}
       <div className="muted small" title="Price basis: the close the move runs from, and the close it runs to">
@@ -550,15 +550,15 @@ export function sampleCaveat(o: ScorecardOverall, today: string = todayLocalISO(
 
 /** The answers a call takes, and what each does. */
 const ANSWER: Record<ActMode, { label: string; hint: string }> = {
-  placed: { label: "Placed", hint: "Record the resting order you placed at the broker for this call" },
-  filled: { label: "Filled", hint: "Record the executed trade — the call reads as followed" },
+  placed: { label: "Order placed", hint: "You gave your broker the order; it has not gone through yet" },
+  filled: { label: "Filled", hint: "The trade is done: record it" },
   declined: {
     label: "Declined",
-    hint: "Pass on this call, with a reason — it leaves this table and the adviser stops re-pitching it",
+    hint: "You pass, with a reason. It leaves this list and the adviser stops repeating it",
   },
   disputed: {
-    label: "Dispute",
-    hint: "Disagree with this call and get an answer from the next Moves report — the call stays open",
+    label: "Disagree",
+    hint: "Say why, and the next Moves report must answer. The suggestion stays open",
   },
 };
 
@@ -608,14 +608,14 @@ export function TodayTable({
           <tr>
             <th>Ticker</th>
             <th>Action</th>
-            <th className="hide-sm">Size</th>
-            <th className="hide-sm">Level</th>
-            <th className="hide-sm">Since call</th>
-            <th className="hide-sm">{resolved ? "Resolved" : "Act by"}</th>
+            <th className="hide-sm">How much</th>
+            <th className="hide-sm">At price</th>
+            <th className="hide-sm">Price since</th>
+            <th className="hide-sm">{resolved ? "Closed" : "Last day"}</th>
             <th>Status</th>
             {funded && <th className="hide-sm">Funding</th>}
             {canAct && (
-              <th className="hide-sm" title="The call as an order, and your answer to it">
+              <th className="hide-sm" title="The order to give your broker, and your answer">
                 Order
               </th>
             )}
@@ -640,7 +640,7 @@ export function TodayTable({
             // table). In the Act column on desktop, under the status on a phone.
             const modes = canAct ? answerModes(c) : [];
             const ticketLine = ticket ? (
-              <span className="ticket small" title={ticket.hint || "The call as the order the broker would take"}>
+              <span className="ticket small" title={ticket.hint || "The order to give your broker"}>
                 {ticket.text}
               </span>
             ) : met ? (
@@ -652,7 +652,7 @@ export function TodayTable({
                 className={`ghost answer${form ? " active" : ""}`}
                 aria-expanded={form !== null}
                 title="Record the order you placed, the trade you made, or why you passed or disagree"
-                onClick={() => setActing(form ? null : { id: c.id, mode: modes[0] })}
+                onClick={() => setActing(form ? null : { id: c.id, mode: met && modes.includes("declined") ? "declined" : modes[0] })}
               >
                 Answer
               </button>
@@ -696,7 +696,7 @@ export function TodayTable({
                         {marker && (
                           <span className={`cost-marker ${marker.tone}`} title={marker.hint}>
                             {" "}
-                            unexecuted
+                            not done
                           </span>
                         )}
                       </div>
@@ -722,7 +722,7 @@ export function TodayTable({
                         <span className="muted">—</span>
                       )
                     ) : c.act_by ? (
-                      <span title="The last day a trade still counts as following the call — 14 days from its latest affirmation, never past a stated event">
+                      <span title="The last day a trade counts as following this: 14 days after the adviser last repeated it">
                         {fmtDeadline(c.act_by)}
                       </span>
                     ) : (
@@ -851,7 +851,7 @@ export function TodayRecap({
             key={c.id}
             to="/advisor"
             className="today-recap-chip"
-            title={`${hint} — open the Advisor page for the ticket and the buttons`}
+            title={`${hint} — open the Adviser page to answer`}
           >
             <strong>{c.ticker}</strong>
             <span className={`action ${actionTone(c.action)}`}>{c.action}</span>
@@ -894,7 +894,7 @@ export function TodayPanel({
     if (hideWhenEmpty) return null;
     return (
       <div className="panel today-panel">
-        {today.error ? <ErrorNote message={today.error} /> : <Spinner label="Loading calls…" />}
+        {today.error ? <ErrorNote message={today.error} /> : <Spinner label="Loading suggestions…" />}
       </div>
     );
   }
@@ -914,21 +914,21 @@ export function TodayPanel({
         )}
       </div>
       <div className="panel-sub">
-        {n === 0 ? "No standing calls" : `${n} standing call${n === 1 ? "" : "s"}, most urgent first`}
+        {n === 0 ? "No open suggestions" : `${n} open suggestion${n === 1 ? "" : "s"} from the adviser, most urgent first`}
         {linkToAdvisor && (
           <>
             {" · "}
-            <Link to="/advisor" title="The full table, with the tickets and the buttons">
-              Advisor →
+            <Link to="/advisor" title="The full list, where you can answer">
+              Adviser →
             </Link>
           </>
         )}
       </div>
       {n === 0 ? (
         <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>
-          Nothing to act on — the next report with a committed bottom line opens the book.
+          Nothing to do now. New suggestions come with the next report.
           {data.remaining_unextracted > 0 &&
-            ` ${data.remaining_unextracted} stored report${data.remaining_unextracted === 1 ? "" : "s"} still await extraction on the Advisor page.`}
+            ` ${data.remaining_unextracted} older report${data.remaining_unextracted === 1 ? "" : "s"} can still be read for suggestions on the Adviser page.`}
         </div>
       ) : compact ? (
         <TodayRecap calls={data.calls} quotes={data.quotes} />
@@ -940,18 +940,17 @@ export function TodayPanel({
           {data.next_cash && (
             <div
               className="next-cash muted"
-              title="Your deposit plan from the Goal page, tied to the buy-side calls most urgent first — the Moves desk reads the same figures and says what the next deposit buys first"
+              title="Your monthly plan from the Goal page, and the suggested purchases it could pay for, most urgent first"
             >
               {nextCashText(data.next_cash)}
             </div>
           )}
-          <Hint label="act by and the answers">
-            Act by is the last day a trade still counts as following the call (14 days from
-            its latest affirmation, never past a stated event). Placed records the resting
-            order, Filled the executed trade, Declined your reason for passing (the call leaves
-            this table and the adviser stops re-pitching it until new evidence), Dispute your
-            disagreement (the call stays and the next Moves report must answer). Prices from
-            the quote cache{data.as_of ? `; returns as of the ${fmtDay(data.as_of)} close.` : "."}
+          <Hint label="what the words mean">
+            Each row is something the adviser suggests. "At price" is the price it would act at.
+            "Price since" is how far the share has moved since the suggestion. "Last day" is the last
+            day a trade counts as following it. With Answer you say what you did: Order placed, Filled
+            (the trade is done), Declined (you pass, with a reason; it leaves this list) or Disagree
+            (it stays, and the next Moves report must answer you). Prices are the latest the app has{data.as_of ? `; returns as of the ${fmtDay(data.as_of)} close.` : "."}
           </Hint>
         </>
       )}

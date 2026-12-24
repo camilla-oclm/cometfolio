@@ -122,8 +122,8 @@ export function orderTicket(call: AdviceCall, quote?: TodayQuote): OrderTicket {
       quantity = size.value < weight ? (held * (weight - size.value)) / (weight * (1 - size.value / 100)) : 0;
       hint =
         quantity > 0
-          ? `you hold ${fmtQty(held)} (${weight.toFixed(1)}% of the book) · to ${size.value}% ≈ sell ${fmtQty(quantity)}`
-          : `you hold ${fmtQty(held)} (${weight.toFixed(1)}% of the book) — already at or under ${size.value}%`;
+          ? `you hold ${fmtQty(held)} (${weight.toFixed(1)}% of your holdings) · to ${size.value}% ≈ sell ${fmtQty(quantity)}`
+          : `you hold ${fmtQty(held)} (${weight.toFixed(1)}% of your holdings) — already at or under ${size.value}%`;
       if (quantity <= 0) quantity = null;
     } else if (size.kind === "fraction" && size.value != null) {
       quantity = held * size.value;
@@ -195,8 +195,8 @@ export function TradeSlotsChip({ slots }: { slots: TradeSlots | null | undefined
       className={`today-status ${tone}`}
       title={`Commission-free trades this allowance period (since ${fmtDay(slots.period_start)}): ${slots.used} used by recorded trades${slots.resting ? `, ${slots.resting} resting order${slots.resting === 1 ? "" : "s"} would use one more each on filling` : ""}; the allowance renews on ${fmtDay(slots.renews_on)}. Set the budget in Settings.`}
     >
-      Trade slots: {slots.used} of {slots.budget} used
-      {slots.resting > 0 && ` · ${slots.resting} resting`} · {slots.remaining} free · renews{" "}
+      Free trades: {slots.used} of {slots.budget} used
+      {slots.resting > 0 && ` · ${slots.resting} waiting`} · {slots.remaining} free · renews{" "}
       {fmtDay(slots.renews_on)}
     </span>
   );
@@ -227,7 +227,7 @@ export const DECLINE_REASONS = [
   "disagree with the case",
   "waiting for the event",
   "position is fine as is",
-  "too small for a trade slot",
+  "too small to use a free trade",
 ];
 
 export type ActMode = "placed" | "filled" | "declined" | "disputed";
@@ -250,6 +250,7 @@ export function ActForm({
   onCancel: () => void;
 }) {
   const ticket = orderTicket(call, quote);
+  const met = alreadyMet(call, quote);
   const today = todayLocalISO();
   const [orderType, setOrderType] = useState<"limit" | "stop" | "market">(ticket.order_type);
   const [quantity, setQuantity] = useState(ticket.quantity != null ? String(ticket.quantity) : "");
@@ -348,35 +349,44 @@ export function ActForm({
 
   return (
     <form className="act-form" onSubmit={submit} onClick={stop}>
+      {met && <div style={{ marginBottom: 6 }}>{met.hint}.</div>}
       <div className="muted small" style={{ marginBottom: 6 }}>
         {mode === "placed" && (
           <>
-            Record the order you placed at the broker for this call — it rests in{" "}
-            <strong>Open orders</strong>, the advisor sees it, and the call counts as acted on once it
-            fills. Ticket: <strong>{ticket.text}</strong>
-            {ticket.hint && <> · {ticket.hint}</>}
+            Record the order you gave your broker. It goes to <strong>Open orders</strong> on Portfolio, and
+            counts as done once it fills.
+            {!met && (
+              <>
+                {" "}
+                Suggested order: <strong>{ticket.text}</strong>
+                {ticket.hint && <> · {ticket.hint}</>}
+              </>
+            )}
           </>
         )}
         {mode === "filled" && (
           <>
-            Record the executed trade — enter the fill price from the broker confirmation. This
-            updates the position{call.order_id != null ? ", marks the resting order filled" : ""} and
-            the call reads as followed. Ticket: <strong>{ticket.text}</strong>
-            {ticket.hint && <> · {ticket.hint}</>}
+            Record the trade, with the price from your broker&apos;s confirmation. Your holdings follow
+            {call.order_id != null ? ", and the open order is marked filled" : ""}.
+            {!met && (
+              <>
+                {" "}
+                Suggested order: <strong>{ticket.text}</strong>
+                {ticket.hint && <> · {ticket.hint}</>}
+              </>
+            )}
           </>
         )}
         {mode === "declined" && (
           <>
-            Say why — the reason goes on the record and into every report, and the adviser is told
-            not to re-pitch this call unless new evidence appears (a ≥10% move, a sentiment flip, an
-            earnings print, the anchor offered).
+            Say why. The adviser reads your reason and does not repeat this unless something changes: a price
+            move of 10% or more, a turn in the news, new results, or the price it was waiting for.
           </>
         )}
         {mode === "disputed" && (
           <>
-            Disagree without closing the call: your words ride the next digest as an investor
-            dispute, and the next Moves report must answer — keep the call with its evidence, re-size
-            it, or withdraw it. The call stays open and keeps scoring meanwhile.
+            Say what you disagree with. The next Moves report must answer: keep the suggestion and say why,
+            change the amount, or take it back. Until then it stays open.
           </>
         )}
       </div>
@@ -402,7 +412,7 @@ export function ActForm({
             </div>
           )}
           <div className="form-row" style={{ marginTop: 6 }}>
-            <Field label={mode === "declined" ? "Reason" : "What you dispute"} style={{ flex: 1, minWidth: 200 }}>
+            <Field label={mode === "declined" ? "Reason" : "Why you disagree"} style={{ flex: 1, minWidth: 200 }}>
               <input
                 autoFocus
                 required
@@ -417,7 +427,7 @@ export function ActForm({
               />
             </Field>
             <button type="submit" disabled={saving || !reason.trim()}>
-              {saving ? "Saving…" : mode === "declined" ? "Decline" : "Dispute"}
+              {saving ? "Saving…" : mode === "declined" ? "Decline" : "Send"}
             </button>
             <button type="button" className="ghost" onClick={onCancel}>
               Cancel

@@ -6,6 +6,7 @@ import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { adviceLine } from "./adviceLine";
 import { AdviceCall, Analysis, api, GoalReport, TodayQuote, Transaction, WatchlistRow } from "./api/client";
 import { windowLabel } from "./contribution";
 import { DELETED_KEPT, deletedTransactions, forgetDeleted, rememberDeleted, restorable } from "./deletedTransactions";
@@ -302,5 +303,33 @@ describe("small readings", () => {
     const lines = (option.series[0] as { markLine: { data: { label: { show?: boolean } }[] } }).markLine.data;
     expect(lines.map((l) => l.label.show !== false)).toEqual([true, false, true]);
     expect(option.title.map((t) => t.text)).toEqual(["Volume", "RSI(14)", "MACD"]);
+  });
+});
+
+describe("the dashed line in one sentence", () => {
+  const book = (over = {}) => ({
+    since: "2024-09-25", shadow_pct: -12.8, actual_pct: -9.8, benchmark_pct: -4.5, calls: 9,
+    applied: [{}, {}] as never, ...over,
+  });
+
+  it("says who did better, by how much, and what it counts", () => {
+    const line = adviceLine(book(), "S&P 500");
+    expect(line).toContain("would have left you 3.0 points worse off (-12.8% instead of -9.8%; S&P 500 -4.5%)");
+    expect(line).toContain("Counts the 2 of 9 suggestions that name an amount to trade.");
+    expect(adviceLine(book({ shadow_pct: 1, actual_pct: 0.5, benchmark_pct: null }), "x")).toContain("0.5 points better off (+1.0% instead of +0.5%)");
+    expect(adviceLine(book({ shadow_pct: 1, actual_pct: 1 }), "x")).toContain("made no difference");
+    expect(adviceLine(book({ shadow_pct: null }), "x")).toContain("Too early to compare");
+  });
+});
+
+describe("the words", () => {
+  it("speaks of one adviser, and of suggestions instead of calls, where a reader looks first", async () => {
+    const { NAV } = await import("./nav");
+    expect(NAV.find((n) => n.to === "/advisor")!.label).toBe("Adviser");
+    const { openStatus } = await import("./components/CallRegistry");
+    const at = (act_by: string | null, followed = "no") => openStatus({ act_by, followed } as AdviceCall, "2024-03-06").text;
+    expect([at("2024-03-08"), at("2024-03-06"), at("2024-03-01"), at("2024-03-08", "order")]).toEqual([
+      "2 trading days left", "act today", "too late · not done", "order placed",
+    ]);
   });
 });

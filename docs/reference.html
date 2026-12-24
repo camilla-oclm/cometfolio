@@ -379,18 +379,18 @@
         <h2>How it all fits together</h2>
         <p class="section-lead">The app tracks a real brokerage portfolio: you record trades, it values
           them live, and it layers analytics on top — performance, risk, a savings goal, news sentiment, and
-          an AI advisor. Two rules explain most surprises.</p>
+          an AI adviser. Two rules explain most surprises.</p>
         <div class="rules">
           <div class="rule">
             <span class="num">Rule 1</span>
             <h3>The AI interprets, it never recomputes</h3>
-            <p>Every number the advisor discusses is calculated by the app first; the model only reads and
+            <p>Every number the adviser discusses is calculated by the app first; the model only reads and
               reasons over a text digest. If a figure looks wrong, the cause is in the data or a quote — not the model.</p>
           </div>
           <div class="rule">
             <span class="num">Rule 2</span>
             <h3>Anything that spends the Claude plan is on-demand</h3>
-            <p>News ratings, the brief, advisor reports and discovery scans run only when you press a button
+            <p>News ratings, the brief, adviser reports and discovery scans run only when you press a button
               (or the One Button). The one background AI job is a one-time summary of each new earnings
               transcript. Every call shares your plan's 5-hour and weekly limits with your own Claude use.</p>
           </div>
@@ -403,11 +403,19 @@
         <h2>The pages</h2>
         <p class="section-lead">Each page below lists what it's for, the key things it shows, and its
           gotchas. The chips mark what a page depends on — the fastest way to guess why something's blank.</p>
+        <p class="section-lead"><strong>Words.</strong> The pages use plain words; this reference and the code keep the
+          exact ones. A <em>suggestion</em> on screen is a <em>call</em> here, its <em>last day</em> is
+          <em>act by</em>, <em>at price</em> is its <em>level</em> or <em>anchor</em> (<em>price not reached</em>:
+          never offered), <em>not done</em> is <em>unexecuted</em>, <em>disagree</em> is a <em>dispute</em>,
+          <em>buy at</em> is the <em>zone</em> and <em>give up below</em> the <em>invalidation</em>. The dashed line of
+          the performance chart is the <em>shadow book</em>, <em>New ideas</em> is <em>discovery</em>, <em>How good the
+          advice was</em> the <em>scorecard</em>, and a <em>lens</em> is one of the adviser's three reports: Risk review,
+          Moves and Journal.</p>
         <p class="section-lead">On a phone a bottom <span class="term">tab bar</span> holds Dashboard ·
-          Portfolio · Advisor · Research, and <span class="term">More</span> opens a sheet from the bottom with the other pages
+          Portfolio · Adviser · Research, and <span class="term">More</span> opens a sheet from the bottom with the other pages
           and the base currency (tap More again, the page behind it or Escape to close it). Panel explanations sit behind an
           <span class="term">ⓘ</span>, long lists fold, and long panels are closed rows that show their state: every
-          Settings card, Income, Playbook and an empty Open orders on Portfolio, and Conduct on Goal. A swipe that starts on a
+          Settings card, Income, the Adviser's view and an empty Open orders on Portfolio, and Trading habits on Goal. A swipe that starts on a
           chart scrolls the page; on Research a pinch or the slider zooms the chart. The phone layout lives in
           <code>frontend/src/phone.css</code>; tables that would scroll sideways become cards, and every stamp reads the same way
           ("Tue 8 Sep, 15:47"). Alerts live on the Watchlist page; Research opens from any ticker. A page that comes back to the front after five minutes reloads quietly (nothing flickers, typed text stays) and shows an "as of" time. A table that scrolls sideways fades its edge and keeps its actions column pinned. On a touch screen every button, text input and dropdown is at least 40 px tall. Both themes meet WCAG AA contrast (4.5:1 for text, 3:1 for borders, focus rings and the gain/loss colours).</p>
@@ -453,7 +461,7 @@
               over it, red above the cap). A small <span class="term">Allocation</span> panel shows the split by theme (the part in no theme as its own row), or by sector when there are no themes; it reads the same report as the Risk page. Two charts: performance vs a benchmark (time-weighted, so deposits
               don't move the line) and the holdings, without cash, against what was paid for them and what was deposited.
               <span class="term">What do these mean?</span> at the top explains every figure in plain words. The performance chart also draws a dashed
-              <span class="term">shadow book</span> line: your trades plus one synthetic trade per advisor call
+              <span class="term">shadow book</span> line: your trades plus one synthetic trade per adviser call
               you did not act on, applied on the call day at the call's basis price and stated size (an unsized
               or foreign-currency size is listed as not applied), its shares paid the stored dividends, so "with advice vs
               without" reads on one axis
@@ -462,11 +470,11 @@
               One period control, on the performance chart, drives all three panels there. A window of about 1536 × 864
               holds the whole page. On a phone it is one list: the figures, then Today, the One Button and the
               brief, then the charts, each with its own period buttons.</p>
-            <p class="kv"><span class="k">Today</span>A recap under the figures: one line per standing advisor call,
+            <p class="kv"><span class="k">Today</span>A recap under the figures: one line per standing adviser call,
               most urgent first — ticker · action · size · status, where the status counts the trading sessions left to
-              <span class="term">act by</span> ("3 sessions left", "act today", amber inside two sessions), says
-              <span class="term">order resting</span> when a broker order already answers the call, or
-              <span class="term">window closed · unacted</span>. Every line opens the Advisor page's full Today table. Hidden until the first call is
+              <span class="term">act by</span> ("3 trading days left", "act today", amber inside two days), says
+              <span class="term">order placed</span> when a broker order already answers the call, or
+              <span class="term">too late · not done</span>. Every line opens the Adviser page's full Today table. Hidden until the first call is
               ever recorded (<span class="term">GET /api/advisor/today</span>).</p>
             <p class="kv"><span class="k">Share card</span>The <span class="term">Share</span> button renders a PNG card (1M / YTD / 1Y / all)
               for the Android share sheet. Two tiers: <span class="term">% only</span> (the default — TWR vs the
@@ -489,15 +497,15 @@
               Saturday and Sunday, which reads Friday's tape, sums up the week and closes with "Watch next week:").
               Before the open and on a holiday it names the last session's date instead of "today".
               Written from stored material — the MARKET sweep, your holdings' last-48h headlines by sector, the
-              advisor's latest bottom line — in sector-level prose, never ticker by ticker, ending with one "watch
+              adviser's latest bottom line — in sector-level prose, never ticker by ticker, ending with one "watch
               today" line. The One Button writes it after the sweep unless today's is under 4h old (an older one
               is replaced); the card's button always rewrites. On a weekend the day-change tile reads
               <span class="term">Last session</span>.</p>
             <p class="kv"><span class="k">One Button</span>Runs everything in order as one background job — news
-              sweep (with the MARKET read) → daily brief → discovery scan → the three advisor lenses — with live
+              sweep (with the MARKET read) → daily brief → discovery scan → the three adviser lenses — with live
               progress and a Stop that lands after the current step. Steps with nothing new are skipped with a
               visible note and no spend: the brief while today's is under 4h old, discovery within a week of its
-              last successful scan (the Advisor page's Scan button runs it any time), and a lens with nothing
+              last successful scan (the Adviser page's Scan button runs it any time), and a lens with nothing
               material since its report. A new trading day always counts as material; a weekend press after
               Friday's report skips; a trade, a dispute or note, a sentiment flip on a held name or a big move
               wakes a lens on any day; dividends never do. Each skip says why ("Nothing material since &lt;day&gt;
@@ -556,7 +564,7 @@
               left (another page of the app, <span class="term">pagehide</span>, the tab turning hidden — those two use a
               keepalive request). Undo sends nothing. Totals follow when it is sent. If the delete fails, the row comes
               back and the error shows. Deleting alerts, cash flows, watchlist names, notes and themes works the same;
-              reports, the advisor's Decline and Dispute and "cancelled at the broker" keep their question.</p>
+              reports, the adviser's Decline and Dispute and "cancelled at the broker" keep their question.</p>
             <p class="kv"><span class="k">Transactions</span>The log shows each row's amount in the ticker's own
               currency with a P&amp;L chip: a sell carries its realized P&amp;L against the average cost it removed,
               a buy the price move since purchase (an entry-quality read, not accounting), a dividend nothing.
@@ -564,7 +572,7 @@
               (<span class="term">Add transaction</span> in it is for that ticker); <span class="term">Add
               transaction</span> at the top of the page and in the Transactions panel is for any ticker, and that
               panel lists them all.
-              Under the holdings, Open orders, Income, Playbook and Transactions are rows that say their
+              Under the holdings, Open orders, Income, the Adviser's view and Transactions are rows that say their
               state and open on a tap; this browser remembers which you left open, and Open orders opens by itself
               when the market has traded through one.
               Import a Revolut or generic CSV in Settings, under <span class="term">Your data</span>; re-importing the same file won't double-count, also after Apply split, and cash rows (top-ups,
@@ -579,7 +587,7 @@
               export keeps every digit, carries the cash rows (<span class="term">DEPOSIT</span>, <span class="term">WITHDRAWAL</span>, <span class="term">INTEREST</span>, <span class="term">REWARD</span>, <span class="term">EXCHANGE</span>; the signed amount in <span class="term">price</span>, a <span class="term">currency</span> column, a <span class="term">pair</span> label shared by an exchange's two rows) and re-imports as duplicates; into an empty database it rebuilds both ledgers. A transaction's currency there is informational: the ticker's stored quote currency, else its suffix. A hand-made CSV may use decimal commas: one comma and no dot is a decimal when the part before it is 0 or the part after it is not exactly three digits (<code>0,125</code>, <code>1,2345</code>, <code>12,5</code>), and a thousands separator before exactly three digits or when there are several (<code>1,234</code> is 1234); the preview warns about a quantity of 1000 or more written that way and shows how to write a decimal (<code>1.234</code>). An
               <span class="term">RSU</span> grant brings shares at a vest price that sets the cost basis; it counts
               as invested capital in kind, but no cash leaves the ledger, and it can't fill an order, follow an
-              advisor call or count in the conduct audit.</p>
+              adviser call or count in the conduct audit.</p>
             <p class="kv"><span class="k">The price it fills in</span>For a trade dated today, the market price; for an
               earlier day, that day's closing price (a weekend or a holiday takes the session before it, and the label
               names the day). It is what the share really closed at: Yahoo's dividend adjustment is not in it, and a
@@ -648,10 +656,10 @@
               trade's date, on that ticker and side, as filled and links it; ✓ opens the transaction form prefilled so you type just the fill price, and
               links exactly that order. Deleting a fill reopens its order unless it was cancelled; correcting a trade's
               ticker or type reopens it and matches the trade again. A filled order with no transaction shows
-              an amber warning. The advisor sees every resting order (an OPEN ORDERS digest section with earmarked
+              an amber warning. The adviser sees every resting order (an OPEN ORDERS digest section with earmarked
               cash), and the scorecard counts an order-backed call as acted on, held out of the followed / ignored
               math until it fills or is cancelled. The header carries the trade-slot counter.</p>
-            <p class="kv"><span class="k">Playbook</span>One line per holding: the adviser's current
+            <p class="kv"><span class="k">Adviser's view of each share</span>One line per holding: the adviser's current
               <span class="term">stance</span> (the action word of the latest Moves bottom line on the name — add /
               trim / exit / hold / watch — with the line as the hover; "—" when it wasn't named), the
               <span class="term">level</span> that would change it (the open call's price anchor, else the watchlist's
@@ -681,15 +689,15 @@
               from the 200-day average), your target with the distance to it and a "notify at target" bell, and a
               sentiment dot. Merged columns sort by their second figure: Price / Day by the day's move, Target / To
               target by the distance to it, Zone / Invalidation by the distance to the zone. The entry plan sits in
-              <span class="term">Zone</span> (the price you would buy at, "520", or a range, "520–545"; its bell is an
+              <span class="term">Buy at</span> (the price you would buy at, "520", or a range, "520–545"; its bell is an
               ordinary alert at the top of it, which follows when the zone is edited — a green dot while the price is inside it,
-              else the % move to its nearest edge) over <span class="term">Invalidation</span> (the level that voids
+              else the % move to its nearest edge) over <span class="term">Give up below</span> (the level that voids
               the thesis — red once breached). The ▸ row holds the <span class="term">Notes</span>, the news
               freshness, the sentiment in words (with "new" on a flip), the <span class="term">Next event</span> (your dated
               catalyst, else the calendar's next report), a peek at the latest brief and
               <span class="term">Add transaction</span>, which records a trade of that name. The plan fields and the notes
               are click-to-edit and ride into every
-              advisor digest, so the Moves lens anchors entries inside the zone and treats a breached invalidation as
+              adviser digest, so the Moves lens anchors entries inside the zone and treats a breached invalidation as
               a pass. A name that becomes held moves to a collapsed <span class="term">Now held</span> line; its row
               stays, because the Playbook still reads its zone and invalidation, until you remove it. Removing it, like
               deleting an alert, shows "Deleted … · Undo" for 10 seconds before the delete is sent. A
@@ -733,13 +741,13 @@
               the position's average cost, taken at the time of each check (a later buy moves the trigger). Only for a
               name you hold; once it is no longer held the alert stays armed and cannot fire, and its row says so. The
               row shows the average cost and the trigger price. Repeat and regular session can be switched on a
-              user-made alert from its row (on a phone, in an <span class="term">Options</span> fold under its status, so the list stays short); the watchlist bell and the advisor's anchors keep both off.</p>
+              user-made alert from its row (on a phone, in an <span class="term">Options</span> fold under its status, so the list stays short); the watchlist bell and the adviser's anchors keep both off.</p>
             <p class="kv"><span class="k">Discord</span>A push that fails is sent again by each 15-minute check,
               marked "(delayed)" with the time the alert fired, until it gets through, 5 tries have been made or
               24 hours have passed (only the background check retries; opening the page never does). An alert
               that fired while the push was off or had no webhook is not sent later. Re-arming starts the push
               afresh. Many alerts at once go out as several messages.</p>
-            <p class="kv"><span class="k">Advisor anchors</span>Every open advisor call anchored to a price level
+            <p class="kv"><span class="k">Adviser anchors</span>Every open adviser call anchored to a price level
               carries one armed alert on that level while its follow window runs — a buy waits for the price to fall
               to its support, a trim or exit for the rally into its resistance. They sync after each report and once
               a day: a call that moves its level re-tunes its alert, and a call that closes, lapses or loses its
@@ -794,12 +802,12 @@
               <div class="chips"><span class="chip"><i class="dot dot-price"></i>Prices</span><span class="chip"><i class="dot dot-ai"></i>AI</span></div>
             </div>
             <p class="lead">A month at a time, from the month 60 days back to the one 60 days ahead: market events on
-              your names, and the advisor's calls on their act-by days.</p>
+              your names, and the adviser's calls on their act-by days.</p>
             <p class="kv"><span class="k">Shows</span>Four kinds, each in its colour: <span class="term">earnings</span>
               (the Alpha Vantage calendar cache — held names tagged with their weight),
               <span class="term">dividends</span> (Yahoo's ex-div and payment dates, est.-tagged since that source is
               best effort), <span class="term">macro</span> (CPI, jobs report and FOMC days from a static table of the
-              official schedules) and <span class="term">advisor</span> — one row per scorecard call: an open call on
+              official schedules) and <span class="term">adviser</span> — one row per scorecard call: an open call on
               its <span class="term">act by</span> day ("MRK exit full position at 14.75 — last day to act"), a
               resolved one on the day it resolved, with the outcome. A date on a weekend shows on the Friday before,
               labelled "(stated Sat 12 Sep)". Filter chips cut by kind and today is highlighted. Without the Alpha Vantage
@@ -846,7 +854,7 @@
 
           <article class="card" id="p-advisor">
             <div class="card-head">
-              <h3>Advisor <span style="font-weight:400;color:var(--faint);font-size:0.8em">+ Discovery</span></h3>
+              <h3>Adviser <span style="font-weight:400;color:var(--faint);font-size:0.8em">+ Discovery</span></h3>
               <div class="chips">
                 <span class="chip"><i class="dot dot-ai"></i>AI</span>
                 <span class="chip"><i class="dot dot-web"></i>Web</span>
@@ -854,7 +862,7 @@
             </div>
             <p class="lead">One deep AI reasoning pass over a digest of everything the app computes. The page runs
               Today → the latest report → the lens buttons → your notes → the Scorecard → Discovery.</p>
-            <p class="kv"><span class="k">Lenses</span>Three angles. The <strong>CIO review</strong> is the risk
+            <p class="kv"><span class="k">Lenses</span>Three angles. The <strong>Risk review</strong> is the risk
               desk, with a built-in pre-mortem: its bottom line gives agree / dispute / watch verdicts on the
               standing calls and never issues sized orders, so it is not extracted into calls.
               <strong>Moves</strong> is one capital-allocation report — reductions and entries as a single ranked
@@ -882,7 +890,7 @@
               stays quarterly. The per-lens buttons here always generate, asking "nothing changed — run anyway?"
               first when <span class="term">GET /api/advisor/material</span> says the report would be a repeat.</p>
             <p class="kv"><span class="k">Ask</span>API-only, no panel: <span class="term">POST /api/advisor/ask</span>
-              (for scripts and chat bots) answers one free-form question in the advisor's voice over the review
+              (for scripts and chat bots) answers one free-form question in the adviser's voice over the review
               digest, the lenses' latest bottom lines and the recent exchanges. Answers never enter the scorecard.
               It has its own model pick (Settings → Ask).</p>
             <p class="kv"><span class="k">Investor policy</span>A free-text mandate in Settings — risk tolerance,
@@ -924,8 +932,8 @@
               following (14 days from the latest affirmation, never past a stated event); a date the call waits for
               ("after the print") is not a deadline, and a fill or an order recorded for the call counts after that day
               too. An exit or a sale with a partial size sells that part. The status chip counts the
-              sessions left, says <span class="term">order resting</span> or <span class="term">window closed ·
-              unacted</span>, and wears the latest CIO review's verdict (<span class="term">✓ reviewed 5 Sep</span>
+              sessions left, says <span class="term">order placed</span> or <span class="term">window closed ·
+              unacted</span>, and wears the latest Risk review's verdict (<span class="term">✓ reviewed 5 Sep</span>
               or <span class="term">desk disputes</span>, its line as the hover). <span class="term">Since
               call</span> shows the move from the close before the call day to the newest close, and an open trim or
               exit nobody acted on says <span class="term">unexecuted</span> beside the move, in red while the price keeps
@@ -935,7 +943,7 @@
               before the report that caught up with it still counts — marked "call" in the log),
               <span class="term">Declined</span> stores your reason (the call leaves the table and is scored on its
               own; <span class="term">Reconsider</span> on the Resolved list undoes it), and
-              <span class="term">Dispute</span> disagrees without closing it (the next Moves report must answer under
+              <span class="term">Disagree</span> disagrees without closing it (the next Moves report must answer under
               "## Investor disputes"; the row reads awaiting → answered: kept / re-sized / stood down / withdrawn,
               the desk's paragraph folded). A dispute that names a level or zone ("85", "83–87", "mid 80s") gives the
               desk a number it may anchor to. Under the table, once the Goal page has a plan, a
@@ -947,7 +955,7 @@
               exit), stood down, dropped or reversed, plus how many were restated as they were — computed from the two
               parsed bottom lines, never from the model's account of itself. The list of reports carries the same
               one-liner per report. Review and Journal reports carry no diff.</p>
-            <p class="kv"><span class="k">Reading a report</span>Tabs CIO review · Moves · Journal, each with its
+            <p class="kv"><span class="k">Reading a report</span>Tabs Risk review · Moves · Journal, each with its
               full dated history. A report opens on its call diff and <span class="term">Bottom line</span>; the rest and "Data the model saw" unfold on <span class="term">Read the full report</span>.
               <span class="term">Write a new …</span> beside the tabs
               writes the report of the open tab. <span class="term">Copy</span> copies the markdown; <span class="term">Delete</span> asks first.</p>
@@ -1051,9 +1059,9 @@
               amounts; on a busier day each withdrawal pairs with the deposit in another currency worth the same
               within 3% at that day's stored rate (the closest pairs first; no stored rate, no pairing), and the
               rest stay as they are. The offer shows how far apart the two are.</p>
-            <p class="kv"><span class="k">Conduct</span>The journal's audit, checked live on the last 90 days of
+            <p class="kv"><span class="k">Trading habits</span>The journal's audit, checked live on the last 90 days of
               trades: <span class="term">round trips</span> (a buy within 30 days of selling the name),
-              <span class="term">small adds</span> (buys under the Settings → Conduct minimum; off when unset),
+              <span class="term">small adds</span> (buys under the smallest trade set in Settings; off when unset),
               <span class="term">chasing</span> (a buy after a ≥10% rise over five sessions), the
               <span class="term">disposition effect</span> (winners sold while losers sit below cost),
               <span class="term">churn</span> (three or more adds to one name) and <span class="term">fee drag</span>
@@ -1081,7 +1089,7 @@
               and subtracted. Today's figure converts at today's rate, a past day on the chart at that day's rate (like
               the cash); a currency with no stored rate is left out and named, never counted at 1:1. Total wealth shows
               as holdings + cash + outside. They count in the Goal only: the Dashboard, returns, risk, the share card and
-              the advisor's report stay broker-only, though the report's deposit plan is this page's own
+              the adviser's report stay broker-only, though the report's deposit plan is this page's own
               (<span class="term">broker_wealth</span> in the payload is that
               figure), and P&amp;L vs net deposits stays the broker's. A new value is neither a deposit nor a return: the
               pace and the plan checks ignore it and Plan vs actual shows it on its own line
@@ -1241,14 +1249,14 @@
               <span class="term">Pause the sweep when the meters can't be read</span> (off by default). When the
               meters can't be read the card says so in amber: <em>Plan meters can't be read: the guard is off</em>,
               or <em>the sweep is paused</em> with that switch on; the
-              <span class="term">News web search</span> switch; <span class="term">Models &amp; reasoning</span> —
-              Haiku / Sonnet / Opus and a reasoning level per feature (News, Advisor, Ask); and the Alpha Vantage
+              <span class="term">News web search</span> switch; <span class="term">Which Claude model does what</span> —
+              Haiku / Sonnet / Opus and a reasoning level per feature (News, Adviser, Ask); and the Alpha Vantage
               key.</p>
-            <p class="kv"><span class="k">The adviser's rules</span>The investor policy, trade slots (free trades
-              per period and the renewal day), the conduct card's soft minimum per trade, the
+            <p class="kv"><span class="k">The adviser's rules</span><span class="term">Your rules for the adviser</span> (the investor policy), <span class="term">Free trades at
+              your broker</span> (how many per period, and the renewal day), the <span class="term">Smallest trade</span> worth making, the
               <span class="term">Themes</span> card (one block per theme: its share against its cap, its tickers as
-              chips — × takes one out, "+ ticker" adds or moves one — and a pencil for rename, cap and delete) and core
-              holdings.</p>
+              chips — × takes one out, "+ ticker" adds or moves one — and a pencil for rename, cap and delete) and
+              <span class="term">Shares the adviser leaves alone</span> (core holdings).</p>
             <p class="kv"><span class="k">Notifications</span>The Discord webhook for alert pushes, with a toggle
               and a test button. The same toggle covers the One Button message: one when a run finishes or fails,
               with the time it took and the names of the steps that failed (why they failed stays on the One Button
@@ -1267,7 +1275,7 @@
               and webhook included, so keep it private. To put one back, copy it
               into the data folder's <code>backups/</code> and run <code>cometfolio restore NAME</code> (on a copy deployed
               by hand: <code>deploy/restore-on-pi.sh</code>).</p>
-            <p class="note"><span class="k">Gotcha</span>News, Advisor and Discovery go dark until the AI switch
+            <p class="note"><span class="k">Gotcha</span>News, Adviser and Discovery go dark until the AI switch
               is on <em>and</em> Claude Code is installed and signed in on the server (the AI card's status line
               says which); news search also needs its own switch. The base currency is picked in the sidebar, the
               benchmark on the Dashboard or Risk page.</p>
@@ -1299,7 +1307,7 @@
             <h3>Benchmark</h3>
             <p>A saved setting (default <span class="term">SPY</span>; also URTH, QQQ, ACWI), switched from the
               Dashboard or Risk page. Used everywhere returns are compared — the performance chart, beta and
-              correlation, the scorecard's benchmark-relative twin and the advisor's journal.</p>
+              correlation, the scorecard's benchmark-relative twin and the adviser's journal.</p>
           </article>
           <article class="card concept">
             <h3>The sentiment pipeline</h3>
@@ -1311,7 +1319,7 @@
               <span class="term">MARKET</span> is a reserved pseudo-ticker that runs the same pipeline on macro news.</p>
           </article>
           <article class="card concept">
-            <h3>The advisor digest</h3>
+            <h3>The adviser digest</h3>
             <p>A deterministic text snapshot of holdings, P&amp;L, risk, goal, trades, watchlist and news. The
               model reads it and reasons; it never recomputes. Every digest also carries the previous same-kind
               report's bottom line and a computed WHAT CHANGED block — the model is told to spend its depth on the
@@ -1368,11 +1376,11 @@
           </article>
           <article class="card">
             <div class="card-head"><h3>Claude Code</h3><div class="chips"><span class="chip"><i class="dot dot-web"></i>Web</span><span class="chip"><i class="dot dot-ai"></i>AI</span></div></div>
-            <p class="lead">Your own Claude plan runs every AI feature (News, the brief, Discovery, the Advisor,
+            <p class="lead">Your own Claude plan runs every AI feature (News, the brief, Discovery, the Adviser,
               Ask); free news feeds do the searching.</p>
             <p class="kv"><span class="k">Notes</span>Each call runs the official <code>claude</code> program on the
               server, signed in with your plan — no key in the app, no tools, no saved transcript. Defaults: News on
-              Haiku, the Advisor on Sonnet, Ask on Opus. Calls share your plan's 5-hour and weekly limits with your
+              Haiku, the Adviser on Sonnet, Ask on Opus. Calls share your plan's 5-hour and weekly limits with your
               own Claude use, so the news sweep reads the meters (at most a minute old) and pauses at the Settings
               thresholds (default 80% / 85%; 0 means never pause); a re-run resumes. The meters are read from the wording of
               <code>claude /usage</code>; when they can't be read (an update changed it) the AI card, the One Button
@@ -1457,7 +1465,7 @@
                   <span class="term">price_store_fills</span></td>
               </tr>
               <tr>
-                <td>News / Advisor / Discovery buttons greyed out</td>
+                <td>News / Adviser / Discovery buttons greyed out</td>
                 <td>The AI switch is off, or Claude Code isn't installed / signed in on the server (or, for
                   News and Discovery, news web search is off).</td>
                 <td><span class="where">Settings</span> — the AI (Claude Code) card's switch and status line;
@@ -1529,7 +1537,7 @@
               <tr>
                 <td>Discovery pool is empty</td>
                 <td>No scan has been run. Consequence ideas also need market news to have been swept.</td>
-                <td><span class="where">Advisor</span> — Scan for candidates</td>
+                <td><span class="where">Adviser</span> — Scan for candidates</td>
               </tr>
               <tr>
                 <td>An alert didn't fire the instant price crossed</td>
@@ -1667,7 +1675,7 @@
             research text (<code>has_rationale</code> says whether there is one); <code>?full=true</code> includes it,
             and <code>GET /api/discovery/{id}</code> answers one candidate in full. <code>GET /api/backup/download</code>
             answers only a same-origin browser request (<code>Sec-Fetch-Site: same-origin</code>), 403 otherwise,
-            409 while another download runs. The Advisor page's four reads (<code>/scorecard</code>,
+            409 while another download runs. The Adviser page's four reads (<code>/scorecard</code>,
             <code>/today</code>, <code>/recap</code>, <code>/shadow</code>) share one build of the scored record for at
             most 10 seconds; any write, or a new day, makes the next read build afresh.</dd></div>
         </dl>

@@ -139,7 +139,7 @@ const WATCHLIST_COLUMNS: ColumnDef[] = [
   { key: "rsi", label: "RSI(14)" },
   { key: "vs200", label: "vs 200-day" },
   { key: "target", label: "Target" },
-  { key: "zone", label: "Zone and invalidation" },
+  { key: "zone", label: "Buy at and give up below" },
   { key: "sent", label: "Sentiment" },
 ];
 
@@ -444,7 +444,7 @@ export default function Watchlist() {
                   {show("rsi") && <SortTh label="RSI(14)" k="rsi14" sort={sort} num className={cls("rsi")} />}
                   {show("vs200") && <SortTh label="vs 200-day" k="vs_sma200_pct" sort={sort} num className={cls("vs200")} />}
                   {show("target") && <SortTh className={cls("target")} label={<>Target<br />To target</>} k={MERGED_SORT_KEYS.targetGap} sort={sort} num />}
-                  {show("zone") && <SortTh label={<>Zone<br />Invalidation</>} k={MERGED_SORT_KEYS.zoneGap} sort={sort} className={cls("zone")} />}
+                  {show("zone") && <SortTh label={<>Buy at<br />Give up below</>} k={MERGED_SORT_KEYS.zoneGap} sort={sort} className={cls("zone")} />}
                   {show("sent") && <SortTh label="Sent." k="sentiment_avg" sort={sort} className={cls("sent")} />}
                   <th className="hide-sm pin-last"></th>
                 </tr>
@@ -570,7 +570,7 @@ export default function Watchlist() {
                       <td className={cls("zone", "zone-cell")}>
                         <div
                           style={{ cursor: "text" }}
-                          title="The buy zone (click to edit as low-high; empty clears it)"
+                          title="The price you would buy at, or a range like 500-520 (click to edit; empty clears it)"
                           onClick={(e) => {
                             e.stopPropagation();
                             if (!(editing?.id === r.id && editing.field === "zone")) beginEdit(r, "zone");
@@ -591,7 +591,7 @@ export default function Watchlist() {
                         <div
                           className="price-sub"
                           style={{ cursor: "text" }}
-                          title="The level below which the thesis is void (click to edit; empty clears it)"
+                          title="Below this price you would no longer want it (click to edit; empty clears it)"
                           onClick={(e) => {
                             e.stopPropagation();
                             if (!(editing?.id === r.id && editing.field === "invalidation"))
@@ -687,8 +687,8 @@ export default function Watchlist() {
         {nowHeld.length > 0 && (
           <Fold summary={`Now held (${nowHeld.length}) — bought since being watched`} className="small">
             <div className="muted" style={{ fontSize: 12, margin: "4px 0 6px" }}>
-              These names sit in the Portfolio now. The watchlist row is kept for the Playbook's zone
-              and invalidation; remove it once its notes are no longer needed.
+              You hold these now. The row is kept for its notes and prices; remove it once you no longer
+              need them.
             </div>
             {nowHeld.map((r) => (
               <div key={r.id} className="row-split" style={{ padding: "4px 0", fontSize: 13 }}>
@@ -955,7 +955,7 @@ function TargetBell({
   const armed = r.alert_id != null && r.alert_triggered_at == null;
   const fired = r.alert_id != null && r.alert_triggered_at != null;
   const title = fired
-    ? `Target alert fired — click to re-arm at ${fmtMoney(r.target_price, r.currency)}`
+    ? `The target was reached. Press to be told again at ${fmtMoney(r.target_price, r.currency)}`
     : armed
       ? `Alerting when price ${r.alert_rule === "PRICE_BELOW" ? "≤" : "≥"} ` +
         `${fmtMoney(r.target_price, r.currency)} — click to turn off`
@@ -1054,14 +1054,14 @@ export function ZoneCell({ row: r }: { row: WatchlistRow }) {
   if (!text) return <span className="muted">—</span>;
   if (r.in_zone)
     return (
-      <span title="The price is inside the buy zone now">
+      <span title="The price is where you would buy now">
         <span style={{ color: "var(--green)" }}>●</span> {text}
       </span>
     );
   if (r.to_zone_pct == null) return <>{text}</>;
   const below = r.to_zone_pct < 0;
   return (
-    <span title={below ? "The zone sits below the price — the dip hasn't come" : "The price is already under the zone"}>
+    <span title={below ? "The price is still above what you would pay" : "The price is already below it"}>
       {text}{" "}
       <span className="muted" style={{ fontSize: 11 }}>
         ({fmtPct1(r.to_zone_pct)})
@@ -1076,7 +1076,7 @@ export function InvalidationCell({ row: r }: { row: WatchlistRow }) {
   return (
     <span
       style={r.invalidated ? { color: "var(--red)", fontWeight: 600 } : undefined}
-      title={r.invalidated ? "Breached — the thesis is void until you reset it" : "The thesis is void below this level"}
+      title={r.invalidated ? "The price is below the level you would give up at" : "Below this price you would no longer want it"}
     >
       {r.invalidated ? "below " : "<"}
       {fmtNum(r.invalidation)}

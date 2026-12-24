@@ -24,7 +24,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Desk",
     items: [
-      { to: "/advisor", label: "Advisor", icon: "advisor" },
+      { to: "/advisor", label: "Adviser", icon: "advisor" },
       { to: "/news", label: "News", icon: "news" },
       { to: "/calendar", label: "Calendar", icon: "calendar" },
       { to: "/research", label: "Research", icon: "research" },

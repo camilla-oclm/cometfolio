@@ -32,7 +32,7 @@ const FILTERS: { key: string; label: string }[] = [
   { key: "earnings", label: "Earnings" },
   { key: "dividend", label: "Dividends" },
   { key: "macro", label: "Macro" },
-  { key: "advisor", label: "Advisor" },
+  { key: "advisor", label: "Adviser" },
 ];
 
 const KIND_HINT: Record<string, string> = {
@@ -40,7 +40,7 @@ const KIND_HINT: Record<string, string> = {
   dividend: "From Yahoo's dividend fields — best-effort, so it carries an est. tag",
   macro: "Official release schedule (BLS / Federal Reserve), maintained in the app",
   advisor:
-    "A standing call from the scorecard, on the last day a trade still counts as following it — or on the day it resolved, with the outcome. Tap to open the Advisor",
+    "A suggestion of the adviser, on the last day to follow it, or on the day it was closed. Tap to open the Adviser page",
 };
 
 /** Events a day's cell spells out; the rest are counted. */

@@ -50,13 +50,13 @@ export function ClaudeCard({
   return (
     <PhoneFold keep="settings.ai" title="AI (Claude Code)" note={settings.llm_enabled ? "On" : "Off"} open={claude.status?.logged_in === false}>
       <Hint label="what this does">
-        News ratings and deep dives, the brief, discovery, the advisor and Ask run on your own
+        News ratings and deep dives, the brief, discovery, the adviser and Ask run on your own
         Claude plan through Claude Code on the computer that runs the app (no key here). Claude calls share
         your plan&apos;s 5-hour and weekly limits with your own Claude use, so the news sweep
         pauses at the thresholds below (0 = never). When a Claude Code update changes how it
         reports the meters they can&apos;t be read, and the sweep then runs without that guard
         unless &quot;Pause the sweep when the meters can&apos;t be read&quot; is on. The
-        advisor&apos;s digest holds your positions: on a personal plan, keep claude.ai →
+        adviser&apos;s questions hold your positions: on a personal plan, keep claude.ai →
         Settings → Privacy → &quot;Help improve Claude&quot; off.
       </Hint>
       <ClaudeNotice />
@@ -164,9 +164,9 @@ function AlphaVantageCard({
   onSaved: (s: Settings) => void;
 }) {
   return (
-    <PhoneFold keep="settings.earnings" title={<>Earnings calendar<span className="hide-sm"> (Alpha Vantage)</span></>} note={settings.alphavantage_configured ? "Set" : "Not set"}>
+    <PhoneFold keep="settings.earnings" title={<>Earnings dates<span className="hide-sm"> (Alpha Vantage key)</span></>} note={settings.alphavantage_configured ? "Set" : "Not set"}>
       <Hint label="what this does">
-        Feeds known report dates into the advisor digests and the
+        Feeds known report dates into the adviser digests and the
         holdings/watchlist rows — one free API call per day for the whole
         calendar (the free tier allows 25/day). Claim a free key at
         alphavantage.co. US listings only; European names simply carry no
@@ -237,10 +237,10 @@ function ModelCard({
   const { save, saving, note, error } = useSave(onSaved);
   const models = Object.keys(settings.supported_models);
   return (
-    <PhoneFold keep="settings.models" title="Models & reasoning">
+    <PhoneFold keep="settings.models" title="Which Claude model does what">
       <Hint label="what this does">
         The Claude model and thinking effort for each feature — News (sentiment, deep dive,
-        the sweep, the brief, discovery), the Advisor reports and Ask the advisor can run on
+        the sweep, the brief, discovery), the Adviser reports and Ask the adviser can run on
         different models. Higher reasoning is slower but deeper and uses more of your plan.
         Saved as you change them.
       </Hint>
@@ -255,7 +255,7 @@ function ModelCard({
         onThink={(v) => save({ news_think: v })}
       />
       <ModelRow
-        label="Advisor"
+        label="Adviser"
         model={settings.advisor_model}
         think={settings.advisor_think}
         models={models}
@@ -298,10 +298,10 @@ function CoreHoldingsCard({
   }
 
   return (
-    <PhoneFold keep="settings.core" title={<>Core holdings<span className="hide-sm"> (advice-exempt)</span></>} note={settings.core_holdings.trim() || "None"}>
+    <PhoneFold keep="settings.core" title="Shares the adviser leaves alone" note={settings.core_holdings.trim() || "None"}>
       <Hint label="what this does">
         Deliberate long-term positions you manage yourself — e.g. BTC-USD.
-        They stay in every dashboard, risk figure and advisor digest (the
+        They stay in every dashboard, risk figure and adviser digest (the
         adviser must see your whole book), but every lens is told to weigh
         them as context only: no buy/trim/exit calls on them, and they stay
         out of report bottom lines. Comma-separated tickers; empty means
@@ -346,11 +346,11 @@ function InvestorPolicyCard({
   }
 
   return (
-    <PhoneFold keep="settings.policy" title={<>Investor policy<span className="hide-sm"> (the adviser's mandate)</span></>} note={settings.investor_policy.trim() ? "Set" : "Not set"}>
+    <PhoneFold keep="settings.policy" title="Your rules for the adviser" note={settings.investor_policy.trim() ? "Set" : "Not set"}>
       <Hint label="what this does">
         Your standing mandate in your own words — risk tolerance, max single
         position weight, sector caps, cash floor, themes to avoid. It leads
-        every advisor digest as INVESTOR POLICY, and the lenses are told to
+        every adviser digest as INVESTOR POLICY, and the lenses are told to
         size within it and flag any breach explicitly instead of re-guessing
         your risk appetite each run. Empty means no stated mandate.
       </Hint>
@@ -395,13 +395,13 @@ function TradeSlotsCard({
   }
 
   return (
-    <PhoneFold keep="settings.slots" title={<>Trade slots<span className="hide-sm"> (the broker's free-trade allowance)</span></>} note={settings.trade_slots_per_month ? `${settings.trade_slots_per_month} a month` : "Off"}>
+    <PhoneFold keep="settings.slots" title="Free trades at your broker" note={settings.trade_slots_per_month ? `${settings.trade_slots_per_month} a month` : "Off"}>
       <Hint label="what this does">
         How many commission-free trades your broker gives you per period, and
         the day of the month the allowance renews. The app counts the
         period's recorded buys and sells against it (resting orders count as
         one more each when they fill) and shows the counter on the Today
-        panel and the Open orders panel; every advisor digest carries the same
+        panel and the Open orders panel; every adviser digest carries the same
         line, so the lenses size and batch within the free slots instead of
         guessing. Leave the budget empty to turn the counter off.
       </Hint>
@@ -458,18 +458,18 @@ function ConductCard({
   }
 
   return (
-    <PhoneFold keep="settings.conduct" title={<>Conduct<span className="hide-sm"> (the journal's audit, checked live)</span></>} note={settings.conduct_min_trade_amount ? `min. ${settings.conduct_min_trade_amount}` : "No minimum"}>
+    <PhoneFold keep="settings.conduct" title={<>Smallest trade<span className="hide-sm"> worth making</span></>} note={settings.conduct_min_trade_amount ? `min. ${settings.conduct_min_trade_amount}` : "No minimum"}>
       <Hint label="what this does">
-        The Goal page's Conduct card checks the last 90 days of trades
+        The Trading habits row on Goal checks the last 90 days of trades
         for round trips, chasing, the disposition effect, churn and fee drag
         on its own. The one habit it needs a number for is small adds: set
         the soft minimum per trade (in your base currency) and a buy under
-        it is flagged — on the card, on the Placed / Filled form before you
+        it is flagged — on that row, on the Placed / Filled form before you
         write, and in the Moves and Journal digests. Empty turns that check off.
       </Hint>
       <form onSubmit={submit}>
         <div className="form-row">
-          <Field label="Soft minimum per trade">
+          <Field label="Smallest trade">
             <input
               type="number"
               min="0"
@@ -528,7 +528,7 @@ function DiscordCard({
   }
 
   return (
-    <PhoneFold keep="settings.discord" title="Discord alert notifications" note={settings.discord_alerts_enabled && settings.discord_configured ? "On" : "Off"}>
+    <PhoneFold keep="settings.discord" title="Alerts to Discord" note={settings.discord_alerts_enabled && settings.discord_configured ? "On" : "Off"}>
       <Hint label="what this does">
         Pushes price/move alerts to a Discord channel the moment they trigger,
         even with no browser open, and one message when a One Button run

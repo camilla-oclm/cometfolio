@@ -232,7 +232,7 @@ export default function OutsideAssets({ g, onChanged }: { g: GoalReport; onChang
         before a day is what counts that day, so the chart steps up or down on each new value. A debt is the amount you
         owe, typed as a positive number, and is subtracted. Foreign currencies are converted at today's rate (on the
         chart, at the rate of each day). Adding or changing a value is not a deposit and not a return: the plan's pace
-        and the market part of the gap leave it out. The Dashboard, returns, risk, the share card and the advisor's
+        and the market part of the gap leave it out. The Dashboard, returns, risk, the share card and the adviser's
         report only see the broker.
       </Hint>
 

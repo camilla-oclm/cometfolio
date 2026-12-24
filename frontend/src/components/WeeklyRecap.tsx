@@ -37,7 +37,7 @@ export function RecapBody({ data }: { data: RecapResponse }) {
             <div key={`${i.call_id}-${i.event}`} className="recap-item">
               <span className="day">{fmtDay(i.day)}</span>
               <span>
-                <Link to="/advisor" title="Open the Advisor page">
+                <Link to="/advisor" title="Open the Adviser page">
                   <strong>{i.ticker}</strong>
                 </Link>{" "}
                 <span className={`badge ${actionTone(i.action)}`}>{i.action}</span>{" "}

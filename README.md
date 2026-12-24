@@ -7,7 +7,7 @@ It runs on your own computer or a Raspberry Pi. Your trades stay in one SQLite f
 
 <p align="center">
   <img src="docs/images/phone-dashboard.png" alt="The dashboard on a phone" width="260">
-  <img src="docs/images/phone-advisor.png" alt="The adviser's open calls on a phone" width="260">
+  <img src="docs/images/phone-advisor.png" alt="The adviser's open suggestions on a phone" width="260">
   <img src="docs/images/phone-research.png" alt="Researching a stock on a phone" width="260">
 </p>
 
@@ -25,7 +25,7 @@ It runs on your own computer or a Raspberry Pi. Your trades stay in one SQLite f
 | **Watchlist** | Names you follow with a target, an entry zone and an exit level, and alerts on price, on the day's move or against your own cost. Alerts can go to Discord. |
 | **Research** | One stock in depth: a chart with averages, bands, RSI and MACD, support and resistance, fundamentals, analysts, news and its mood. |
 | **News** | Free news feeds, a mood rating per article, and one brief per stock across all of its articles. |
-| **Advisor** | A risk review, one ranked list of trims and buys, and a quarterly letter. Every call is stored and scored. |
+| **Adviser** | A risk review, one ranked list of trims and buys, and a quarterly letter. Every suggestion is stored and scored. |
 | **Risk** | Volatility, drawdown, beta, concentration, and your own themes against the caps you set. |
 | **Goal** | A target, a deposit plan that can step up over time, plan against actual, and three projections. |
 | **Tax** | A yearly summary of sales, dividends and fees by average cost or first in, first out, with a CSV. |

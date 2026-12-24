@@ -21,7 +21,7 @@ import { parseServerDate } from "../format";
  * carried the note; what the record then shows is read back on the row. */
 
 const KIND_LABELS: Record<string, string> = {
-  review: "CIO review",
+  review: "Risk review",
   moves: "Moves",
   journal: "Journal",
 };

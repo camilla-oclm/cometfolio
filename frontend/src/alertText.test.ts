@@ -27,7 +27,7 @@ describe("alert wording", () => {
     expect(alertOptionWords({ repeat: true, session_only: false })).toEqual(["repeats"]);
     expect(alertOptionWords({ repeat: true, session_only: true })).toEqual([
       "repeats",
-      "regular session",
+      "market hours only",
     ]);
   });
 
@@ -40,7 +40,7 @@ describe("alert wording", () => {
 
   it("says a cost alert on a name no longer held cannot fire", () => {
     expect(costTriggerText({ held: false, avg_cost: null, trigger_price: null }, "USD")).toBe(
-      "not held now, so it can't fire",
+      "not held now, so it is off",
     );
   });
 

@@ -706,9 +706,9 @@ export default function Portfolio() {
                         <span
                           className="mark"
                           style={{ marginLeft: 6 }}
-                          title={`Recorded from the advisor's call #${t.advice_call_id} — the scorecard reads it as acting on that call`}
+                          title="You did this on a suggestion of the adviser"
                         >
-                          call
+                          adviser
                         </span>
                       )}
                     </td>
@@ -894,7 +894,7 @@ function OpenOrdersPanel({
     >
       <Hint>
         Resting limit/stop/market orders at your broker — a market order executes at whatever
-        the next open trades at. The advisor sees these in every digest, and a call backed by
+        the next open trades at. The adviser sees these in every digest, and a call backed by
         one counts as acted on. Recording the matching transaction marks the order filled by
         itself.
         {slots.data &&
@@ -1042,7 +1042,7 @@ function OpenOrdersPanel({
                             : null,
                         `placed ${o.placed_at}`,
                         o.notes || null,
-                        o.advice_call_id != null ? `answers call #${o.advice_call_id}` : null,
+                        o.advice_call_id != null ? "suggested by the adviser" : null,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -1064,9 +1064,9 @@ function OpenOrdersPanel({
                   <td className="hide-sm muted" style={{ fontSize: 12 }}>
                     {o.notes}
                     {o.advice_call_id != null && (
-                      <span title="Placed from the advisor's call — the scorecard reads it as acting on that call">
+                      <span title="You placed it on a suggestion of the adviser">
                         {" "}
-                        · answers call #{o.advice_call_id}
+                        · suggested by the adviser
                       </span>
                     )}
                   </td>

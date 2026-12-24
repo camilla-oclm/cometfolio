@@ -68,7 +68,7 @@ export default function DailyBriefCard({
       </div>
       {!brief && (
         <div className="panel-sub">
-          The broad tape and your sectors, in one read — no ticker lists. Runs with the One Button, or on demand here.
+          The market and your sectors today, in one short text. One Button writes it, or the button above.
         </div>
       )}
       {genError && <ErrorNote message={genError} />}

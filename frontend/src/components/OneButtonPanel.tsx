@@ -217,7 +217,7 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       title={
         ready === false
           ? "Turn on News web search and AI (Claude Code) in Settings first"
-          : "Sweep news, write the daily brief, research candidates and write the advisor reports (lenses with nothing material are skipped)"
+          : "Reads the news on your shares, writes the daily brief and the adviser's reports. What has nothing new is skipped"
       }
       onClick={start}
     >
@@ -255,18 +255,11 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
         </p>
       )}
       <Hint>
-          News sweep → daily brief → discovery (weekly) → the three advisor lenses, in
-          order; a step with nothing new is skipped with its reason.
-          Skips are savings, not failures: the brief while today's is under 4h old,
-          discovery within a week of a scan (the Advisor page's Scan button runs it any
-          time), and a lens re-pressed the same market day with nothing new since its
-          report — a new trading day always runs the lenses; a weekend after Friday's
-          report skips them unless a trade, a dispute, a note, a sentiment flip or a big
-          move happened. A quiet lens still says what stands ("open: MRK exit (2 sessions
-          left) …"). It runs on your Claude plan with up to 8 tickers in flight, and the
-          news sweep pauses at the plan-usage thresholds set in Settings. A failed step is
-          recorded and skipped over, not fatal. It's slow and keeps running even if you
-          leave the page.
+          Reads the latest news on your shares, writes the daily brief, looks for new ideas once a
+          week, and writes the adviser's three reports. A step with nothing new is skipped, and the
+          list says why. It uses your Claude plan and stops the news part at the limits you set in
+          Settings. It takes a while and goes on if you leave the page; a step that fails does not
+          stop the others.
       </Hint>
 
       {error && <ErrorNote message={error} />}

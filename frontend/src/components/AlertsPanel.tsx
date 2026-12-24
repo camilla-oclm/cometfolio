@@ -42,7 +42,7 @@ export function AlertSwitches({
           className={`ghost alert-option${r.repeat ? " on" : ""}`}
           type="button"
           aria-pressed={r.repeat}
-          title="Fire again at the next session after firing"
+          title="Tell me again the next trading day"
           onClick={(e) => {
             e.stopPropagation();
             onChange({ repeat: !r.repeat });
@@ -55,13 +55,13 @@ export function AlertSwitches({
         className={`ghost alert-option${r.session_only ? " on" : ""}`}
         type="button"
         aria-pressed={r.session_only}
-        title="Ignore pre-market and after-hours prints"
+        title="Ignore prices from before the market opens and after it closes"
         onClick={(e) => {
           e.stopPropagation();
           onChange({ session_only: !r.session_only });
         }}
       >
-        Regular session
+        Market hours only
       </button>
     </>
   );
@@ -194,7 +194,7 @@ export default function AlertsPanel() {
                 }
               }}
             >
-              Re-arm
+              Set again
             </button>
           )}{" "}
           <button
@@ -294,7 +294,7 @@ export default function AlertsPanel() {
               />
             </Field>
             {DAY_RULES.includes(rule) && (
-              <Field label="Repeat every session">
+              <Field label="Repeat every trading day">
                 <input
                   type="checkbox"
                   checked={repeat}
@@ -302,7 +302,7 @@ export default function AlertsPanel() {
                 />
               </Field>
             )}
-            <Field label="Regular session only">
+            <Field label="Market hours only">
               <input
                 type="checkbox"
                 checked={sessionOnly}
@@ -316,9 +316,9 @@ export default function AlertsPanel() {
         </form>
         {error && <ErrorNote message={error} />}
         <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-          Alerts fire once, then wait until you re-arm them; a day-move alert
-          set to repeat fires again at the next session instead. "Regular
-          session only" ignores pre-market and after-hours prints.{" "}
+          An alert tells you once, then stays off until you set it again. One on a day's move
+          can repeat every trading day. "Market hours only" ignores prices from before the market
+          opens and after it closes.{" "}
           {notifPerm === "default" && (
             <span className="notif-ask">
               <button
@@ -345,13 +345,11 @@ export default function AlertsPanel() {
           </button>
         </div>
         <Hint>
-          A price alert fires when a quote crosses your level, a day-move alert when a name
-          moves that much in a session, a from-my-cost alert when the price is that far above
-          or below your average cost (it follows the cost as you buy and sell) — checked every
-          15 minutes in the background and while the app is open, pushed to Discord when that
-          is on. Each fires once, then waits until you re-arm it, unless it repeats (day-move
-          alerts only: it fires again at the next session). “call” marks the anchor alerts the advisor arms on its own calls; “target” marks
-          one tied to a watchlist target.
+          An alert can watch a price, a move within one day, or the distance from your average
+          cost (it follows the cost as you buy and sell). Checked every 15 minutes, also with the
+          app closed, and sent to Discord when that is on. Each tells you once, then stays off until
+          you set it again, unless it repeats. “adviser” marks a price the adviser is waiting for;
+          “target” marks one from your watchlist.
         </Hint>
         {rowError && <ErrorNote message={rowError} />}
         {rows.error && <ErrorNote message={rows.error} />}
@@ -398,10 +396,10 @@ export default function AlertsPanel() {
                       )}
                       {r.advice_call_id != null && (
                         <span
-                          title="Watches an advisor call's anchor level — armed by the scorecard while the call stands, retired when it closes (re-armed by the next sync if deleted while the call is open)"
+                          title="Set by the app: the price the adviser is waiting for. It goes when the suggestion closes"
                           className="mark"
                         >
-                          call
+                          adviser
                         </span>
                       )}
                       {alertConditionText(r.rule, r.threshold, r.currency)}
@@ -428,16 +426,16 @@ export default function AlertsPanel() {
                     <td className="status-cell">
                       {r.triggered_at ? (
                         <ToneBadge tone={triggerTone(r.rule)}>
-                          {!r.seen_at && "● "}Fired{" "}
+                          {!r.seen_at && "● "}Went off{" "}
                           {fmtDayStamp(r.triggered_at)}
                           {r.triggered_price != null &&
                             ` @ ${fmtMoney(r.triggered_price, r.currency)}`}
                         </ToneBadge>
                       ) : (
-                        <span style={{ color: "var(--muted)" }}>Armed</span>
+                        <span style={{ color: "var(--muted)" }}>On</span>
                       )}
                       {r.triggered_at && r.repeat && (
-                        <div className="alert-sub">Comes back at the next session</div>
+                        <div className="alert-sub">On again the next trading day</div>
                       )}
                       {/* Phones: the actions sit under the status, in reach without a
                           sideways scroll (review C1); the last column is for wide screens. */}
