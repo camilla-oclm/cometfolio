@@ -254,6 +254,50 @@ class BodyLimitMiddleware:
 app.add_middleware(BodyLimitMiddleware)
 
 
+# ---------- who may open it from the phone ----------
+
+# Both are written by `cometfolio phone` and removed by `cometfolio phone off`:
+# this computer's name in the owner's Tailscale network, and their account.
+PHONE_HOST_ENV = "PORTFOLIO_PHONE_HOST"
+PHONE_USER_ENV = "PORTFOLIO_PHONE_USER"
+FORWARDED_HEADERS = ("x-forwarded-host", "x-forwarded-for", "x-forwarded-proto", "forwarded")
+
+
+class PhoneOwnerMiddleware:
+    """With $PORTFOLIO_PHONE_USER set, a request that came through
+    `tailscale serve` is answered for that Tailscale account only. A Tailscale
+    network can hold other people's devices, and the app has no login.
+
+    Such a request is known by its X-Forwarded headers: serve sets them
+    itself, always. The Host says nothing, because serve passes on what the
+    device sent, and any device can call itself "localhost". Serve also drops
+    a Tailscale-User-Login the device sent and writes the real one; a tagged
+    device or the open internet (Funnel) has none, and is refused. Programs on
+    this computer reach the app without any of these headers, as before."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        owner = os.environ.get(PHONE_USER_ENV, "").strip().lower()
+        if owner and scope["type"] in ("http", "websocket"):
+            headers = Headers(scope=scope)
+            login = headers.get("tailscale-user-login", "").strip().lower()
+            if login != owner and any(name in headers for name in FORWARDED_HEADERS):
+                if scope["type"] == "http":
+                    refused = JSONResponse(
+                        {"detail": "Only the Tailscale account that owns this app can open it."}, status_code=403
+                    )
+                    await refused(scope, receive, send)
+                else:
+                    await send({"type": "websocket.close", "code": 1008})
+                return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(PhoneOwnerMiddleware)
+
+
 # ---------- the trusted-host check (2026-11-14 review B7) ----------
 
 ALLOWED_HOSTS_ENV = "PORTFOLIO_ALLOWED_HOSTS"
@@ -300,6 +344,8 @@ class AllowedHostsMiddleware:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] in ("http", "websocket"):
             allowed = _allowed_hosts(os.environ.get(ALLOWED_HOSTS_ENV, LOCAL_HOSTS))
+            if allowed:  # an empty list already allows every host
+                allowed |= _allowed_hosts(os.environ.get(PHONE_HOST_ENV, ""))
             host = _host_name(Headers(scope=scope).get("host", ""))
             if allowed and host not in allowed:
                 if scope["type"] == "http":

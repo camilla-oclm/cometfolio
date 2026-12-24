@@ -1498,6 +1498,17 @@
                   <code>daemon-reload</code> and restart (<code>deploy/README.md</code>)</td>
               </tr>
               <tr>
+                <td>The phone shows "Invalid host header" on an installed copy</td>
+                <td>The computer got another name in Tailscale after <code>cometfolio phone</code> was run.</td>
+                <td><span class="where">Computer</span> — run <code>cometfolio phone</code> again</td>
+              </tr>
+              <tr>
+                <td>The phone shows "Only the Tailscale account that owns this app can open it"</td>
+                <td>The phone is signed in to Tailscale with another account than the computer, or it has a tag there
+                  (a tagged device belongs to no account).</td>
+                <td><span class="where">Phone</span> — the account in the Tailscale app</td>
+              </tr>
+              <tr>
                 <td>Download backup answers 403</td>
                 <td>It was not asked from the app's own page (a link opened from elsewhere, a typed address, curl):
                   the file holds the stored key and webhook, so only a same-origin request gets it.</td>
@@ -1625,6 +1636,14 @@
             <code>127.0.0.1</code>, <code>localhost</code>): any other Host gets a 400 before anything runs, and a
             wrong list locks the app out (the way back is in <code>deploy/README.md</code>). The unit file is
             installed by hand; a deploy says when the installed one differs.</dd></div>
+          <div><dt>The phone, on an installed copy</dt><dd><code>cometfolio phone</code> has Tailscale pass
+            <code>https://</code> the computer's name, on the app's own port, on to the app, and prints that address as
+            a code for the camera. <code>cometfolio phone off</code> stops it, and so do an uninstall and a change of
+            port. The command saves <code>PORTFOLIO_PHONE_HOST</code> (the name, allowed beside
+            <code>PORTFOLIO_ALLOWED_HOSTS</code>) and <code>PORTFOLIO_PHONE_USER</code> (the owner's Tailscale account)
+            in <code>~/.config/cometfolio/cometfolio.env</code>. With an account set, a request that Tailscale passed on
+            is answered for that account only; any other gets a 403, whatever name or account it claims. Requests from
+            the computer itself need no account. <code>cometfolio status</code> says whether it is on.</dd></div>
           <div><dt>Development</dt><dd>On the laptop: <code>./run.sh</code> on
             ports <code>8000</code> / <code>5173</code>, with its own copy of the database (pulled with
             <code>deploy/pull-db-from-pi.sh</code>) — so testing never touches the live data. <code>run.sh</code>
