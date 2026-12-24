@@ -438,16 +438,18 @@
               you did not act on, applied on the call day at the call's basis price and stated size (an unsized
               or foreign-currency size is listed as not applied), its shares paid the stored dividends, so "with advice vs
               without" reads on one axis
-              (<span class="term">GET /api/advisor/shadow</span>). On a phone four tiles come first — value, today,
-              total P&amp;L, XIRR — with the rest in a row of chips, then Today, the One Button and the brief.</p>
-            <p class="kv"><span class="k">Today</span>A recap at the top: one chip per standing advisor call,
-              most urgent first — ticker · action · status, where the status counts the trading sessions left to
+              (<span class="term">GET /api/advisor/shadow</span>). The eight figures stand in one strip; under it, on the
+              left what to do (Today, the One Button, the brief, the allocation) and on the right how the book did.
+              One period control, on the performance chart, drives all three panels there. A window of about 1536 × 864
+              holds the whole page. On a phone it is one list: the figures, then Today, the One Button and the
+              brief, then the charts, each with its own period buttons.</p>
+            <p class="kv"><span class="k">Today</span>A recap under the figures: one line per standing advisor call,
+              most urgent first — ticker · action · size · status, where the status counts the trading sessions left to
               <span class="term">act by</span> ("3 sessions left", "act today", amber inside two sessions), says
               <span class="term">order resting</span> when a broker order already answers the call, or
-              <span class="term">window closed · unacted</span>. The header carries the trade-slot counter once a
-              budget is set. Every chip opens the Advisor page's full Today table. Hidden until the first call is
+              <span class="term">window closed · unacted</span>. Every line opens the Advisor page's full Today table. Hidden until the first call is
               ever recorded (<span class="term">GET /api/advisor/today</span>).</p>
-            <p class="kv"><span class="k">Share card</span>The 📤 button renders a PNG card (1M / YTD / 1Y / all)
+            <p class="kv"><span class="k">Share card</span>The <span class="term">Share</span> button renders a PNG card (1M / YTD / 1Y / all)
               for the Android share sheet. Two tiers: <span class="term">% only</span> (the default — TWR vs the
               benchmark, the indexed curve, sector weights and per-period return bars, built from an allowlist of
               ratios so no amount, share count or currency axis can appear) and <span class="term">amounts visible</span>
@@ -1213,7 +1215,7 @@
             <p class="kv"><span class="k">The adviser's rules</span>The investor policy, trade slots (free trades
               per period and the renewal day), the conduct card's soft minimum per trade, the
               <span class="term">Themes</span> card (one block per theme: its share against its cap, its tickers as
-              chips — × takes one out, "+ ticker" adds or moves one — and ✎ for rename, cap and delete) and core
+              chips — × takes one out, "+ ticker" adds or moves one — and a pencil for rename, cap and delete) and core
               holdings.</p>
             <p class="kv"><span class="k">Notifications</span>The Discord webhook for alert pushes, with a toggle
               and a test button. The same toggle covers the One Button message: one when a run finishes or fails,

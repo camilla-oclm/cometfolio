@@ -384,3 +384,8 @@
     width: 100%;
   }
 }
+
+/* Research: the signals keep off the buttons that wrap above them. */
+.row-split + .signal-list {
+  margin-top: 10px;
+}

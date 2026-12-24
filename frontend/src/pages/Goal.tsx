@@ -197,7 +197,7 @@ export default function Goal() {
                   className="bar-fill"
                   style={{
                     width: `${Math.min(g.progress_pct, 100)}%`,
-                    background: "linear-gradient(90deg,#6366f1,#22d3ee)",
+                    background: "var(--accent)",
                   }}
                 />
               </div>
@@ -1271,7 +1271,7 @@ function MilestoneBlock({ ms }: { ms: NonNullable<GoalReport["milestone"]> }) {
           className="bar-fill"
           style={{
             width: `${Math.min(ms.progress_pct, 100)}%`,
-            background: "linear-gradient(90deg,#22d3ee,#6366f1)",
+            background: "var(--accent)",
           }}
         />
       </div>

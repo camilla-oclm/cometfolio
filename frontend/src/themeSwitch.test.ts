@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DARK_TOKENS, DOWN, INK, UP, resolveChartColors, readToken, sliceColor } from "./chartTheme";
 import {
   THEME_KEY,
+  THEME_META,
   applyTheme,
   currentChoice,
   installTheme,
@@ -95,10 +96,10 @@ describe("applying it", () => {
     expect(applyTheme("system")).toBe("light");
     expect(page.attrs["data-theme"]).toBe("light");
     expect(page.style.colorScheme).toBe("light");
-    expect(page.meta.content).toBe("#f3f5fa");
+    expect(page.meta.content).toBe(THEME_META.light);
     applyTheme("dark");
     expect(page.attrs["data-theme"]).toBe("dark");
-    expect(page.meta.content).toBe("#0d1117");
+    expect(page.meta.content).toBe(THEME_META.dark);
   });
 
   it("setChoice stores the choice and signals the change (the charts' redraw trigger)", () => {

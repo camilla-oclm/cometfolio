@@ -282,7 +282,8 @@ export function PageHead({
     <div className="page-head">
       <h1 className="page-title">{title}</h1>
       <p className="page-sub">
-        {sub}
+        {/* An element of its own: the time's leading dot goes only when it stands first. */}
+        {sub && <span>{sub}</span>}
         <AsOf at={at} />
       </p>
       {children && <div className="page-head-actions">{children}</div>}

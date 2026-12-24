@@ -1,10 +1,11 @@
-/* Visual system with two themes (2026-07-29 revamp; light theme added in
-   stage 13). Everything hangs off the tokens below: surfaces are a
-   four-step ladder (bg -> panel -> panel-2 -> raised) with a matching
-   two-step border hierarchy, the indigo accent family carries every
-   interactive state, and digits are tabular everywhere: this is a finance
-   app, columns of numbers must not wobble. Class names are stable; pages
-   style themselves with these primitives.
+/* Visual system with two themes: the Desk look (2026-12-24), a modern trading
+   desk. Everything hangs off the tokens below: truly neutral surfaces in four
+   close steps (bg -> panel -> panel-2 -> raised), hairline borders, almost
+   square corners, one ice-blue accent for the active state, focus and your
+   own line, and green and red for gain and loss. Digits are tabular
+   everywhere: columns of numbers must not wobble. This file holds the tokens
+   and the base rules, folds.css the compact structure, phone.css the phone
+   layout, and look.css, loaded last, the look itself.
 
    Dark is the base (:root). The light set is the :root[data-theme="light"]
    block right after it: the same names, other values. theme.ts (and the

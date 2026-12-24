@@ -264,7 +264,7 @@ type SeriesLike = {
  * in the SERIES colour, never in lineStyle.color, and the app registers no
  * palette, so those fell back to ECharts' default blue / green / yellow /
  * red by series order. On the Goal projection the green Optimistic line had
- * a blue dot, the indigo Expected line a green one (seen on a phone,
+ * a blue dot, the blue Expected line a green one (seen on a phone,
  * 2026-11-02); every line chart in the app had the same mismatch. The Chart
  * wrapper runs every option through this. An explicit `color` or
  * `itemStyle.color` stays as written; markLine styles and non-line series
