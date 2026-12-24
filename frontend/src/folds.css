@@ -299,7 +299,8 @@
 .report-pick {
   max-width: 100%;
   margin-bottom: 8px;
-  padding: 5px 8px;
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
 
 .report-rest:not(.open) {
