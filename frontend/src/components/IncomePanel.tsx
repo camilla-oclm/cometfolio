@@ -18,7 +18,8 @@ export function incomeChartOption(report: IncomeReport, mode: "months" | "years"
     tooltip: {
       ...TOOLTIP,
       trigger: "axis",
-      axisPointer: { type: "shadow" },
+      // At once: a band still gliding sits on another month than the label names.
+      axisPointer: { type: "shadow", animation: false },
       formatter: (ps: unknown) => {
         const arr = (Array.isArray(ps) ? ps : [ps]) as {
           dataIndex: number;

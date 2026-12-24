@@ -1,5 +1,4 @@
 import { researchPath } from "../globalSearch";
-import ConductPanel from "../components/ConductPanel";
 import PlaybookPanel from "../components/PlaybookPanel";
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -571,9 +570,6 @@ export default function Portfolio() {
       />
 
       <PlaybookPanel />
-
-      <ConductPanel />
-
 
       <PhoneFold
         keep="portfolio.transactions"

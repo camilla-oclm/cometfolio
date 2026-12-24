@@ -460,7 +460,7 @@ function ConductCard({
   return (
     <PhoneFold keep="settings.conduct" title={<>Conduct<span className="hide-sm"> (the journal's audit, checked live)</span></>} note={settings.conduct_min_trade_amount ? `min. ${settings.conduct_min_trade_amount}` : "No minimum"}>
       <Hint label="what this does">
-        The Portfolio page's Conduct card checks the last 90 days of trades
+        The Goal page's Conduct card checks the last 90 days of trades
         for round trips, chasing, the disposition effect, churn and fee drag
         on its own. The one habit it needs a number for is small adds: set
         the soft minimum per trade (in your base currency) and a buy under

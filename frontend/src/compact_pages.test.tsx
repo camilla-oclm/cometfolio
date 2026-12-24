@@ -2,6 +2,7 @@
 // The 2026-12-24 rework: a holding's own transactions, the closing price of a
 // past day in the trade form, the month grid, the News list, Research's
 // "Add to watchlist" and the import's new place.
+import { readFileSync } from "node:fs";
 import { act, ReactElement } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -293,5 +294,67 @@ describe("the statement import", () => {
     const { default: Portfolio } = await import("./pages/Portfolio");
     await mount(<Portfolio />, "/portfolio");
     expect(host.querySelector('input[type="file"]')).toBeNull();
+  });
+});
+
+describe("adding a cash flow", () => {
+  const cash = (over = {}) => ({
+    has_flows: true, base_currency: "USD", total_base: 500, total_free_base: 500,
+    positions: [{ currency: "USD", balance: 500, balance_base: 500, flows_in: 500, flows_out: 0, invested: 0,
+      proceeds: 0, dividends: 0, reserved: 0, free: 500, incoming: 0 }],
+    ...over,
+  });
+
+  async function panel(report: object, onChanged = vi.fn()) {
+    const { CashPanel } = await import("./pages/Dashboard");
+    await mount(<CashPanel report={report as never} onChanged={onChanged} />);
+    return onChanged;
+  }
+
+  it("is a button on the Dashboard's cash panel that opens the form in place", async () => {
+    const add = stub("addCashFlow", async () => ({}));
+    const changed = await panel(cash());
+    expect(host.querySelector("form")).toBeNull();
+    await click(button(/^Add cash flow/));
+    await type(host.querySelector('input[placeholder="e.g. 500"]')!, "250");
+    await click(host.querySelector('button[type="submit"]')!);
+    expect(add).toHaveBeenCalledWith(expect.objectContaining({ amount: 250, kind: "deposit", currency: "USD" }));
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('[role="status"]')!.textContent).toMatch(/^Added: deposit of \$250\.00 on /);
+    expect(host.querySelector("form")).not.toBeNull(); // ready for the next one
+    await click(button(/^Close/));
+    expect(host.querySelector("form")).toBeNull();
+  });
+
+  it("is there before the first deposit too", async () => {
+    await panel(cash({ has_flows: false, positions: [] }));
+    expect(text()).toContain("No deposits recorded yet");
+    await click(button(/^Add cash flow/));
+    expect(host.querySelector("form")).not.toBeNull();
+  });
+
+  it("says nothing was added when the save fails", async () => {
+    stub("addCashFlow", async () => Promise.reject(new Error("offline")));
+    const changed = await panel(cash());
+    await click(button(/^Add cash flow/));
+    await type(host.querySelector('input[placeholder="e.g. 500"]')!, "250");
+    await click(host.querySelector('button[type="submit"]')!);
+    expect(text()).toContain("offline");
+    expect(text()).not.toContain("Added:");
+    expect(changed).not.toHaveBeenCalled();
+  });
+});
+
+describe("where things are", () => {
+  const source = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
+
+  it("has the Conduct card on Goal, not on Portfolio", () => {
+    expect(source("./pages/Goal.tsx")).toContain("<ConductPanel />");
+    expect(source("./pages/Portfolio.tsx")).not.toContain("ConductPanel");
+  });
+
+  // A folded panel is `hidden`; Income's grid layout kept it on screen.
+  it("keeps what is hidden out of sight whatever its layout says", () => {
+    expect(source("./styles.css")).toMatch(/\n\[hidden\] \{\s*display: none !important;\s*\}/);
   });
 });

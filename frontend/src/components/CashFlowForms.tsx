@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { api } from "../api/client";
 import { kindLabel, signedAmount, FlowLine } from "../cashLedger";
-import { todayLocalISO } from "../format";
+import { fmtMoney, todayLocalISO } from "../format";
 import { Field, ErrorNote } from "../components/ui";
 
 type FormKind = "deposit" | "withdrawal" | "interest" | "reward" | "exchange";
@@ -33,10 +33,36 @@ function CurrencyInput({
   );
 }
 
-/** The "Add a cash flow" form: a deposit, a withdrawal, interest, a reward,
+/** The button for a panel's heading bar that opens the form under it (the
+ * Dashboard's Cash positions and the Goal page's deposits). */
+export function AddCashFlowButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className={open ? "ghost" : undefined} aria-expanded={open} onClick={onToggle}>
+      {open ? "Close" : "Add cash flow"}
+    </button>
+  );
+}
+
+/** The form with what counts as money put in. It stays open after a save, for
+ * the next one, and says what was added. */
+export function AddCashFlow({ onSaved, baseCurrency }: { onSaved: () => void; baseCurrency: string }) {
+  return (
+    <div className="cash-add">
+      <CashFlowForm onSaved={onSaved} baseCurrency={baseCurrency} />
+      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
+        Broker statements import their cash rows by themselves. Only deposits and withdrawals count as
+        money put in; interest and rewards are income, and an exchange only moves money between
+        currencies.
+      </div>
+    </div>
+  );
+}
+
+/** The "Add cash flow" form: a deposit, a withdrawal, interest, a reward,
  * or an exchange (two amounts in two currencies, saved as one entry). */
 export function CashFlowForm({ onSaved, baseCurrency }: { onSaved: () => void; baseCurrency: string }) {
   const today = todayLocalISO();
+  const [added, setAdded] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [kind, setKind] = useState<FormKind>("deposit");
   const [amount, setAmount] = useState("");
@@ -52,6 +78,7 @@ export function CashFlowForm({ onSaved, baseCurrency }: { onSaved: () => void; b
     e.preventDefault();
     if (saving) return; // guard against a double-click recording the entry twice
     setError(null);
+    setAdded(null);
     setSaving(true);
     try {
       const n = Math.abs(Number(amount));
@@ -74,6 +101,11 @@ export function CashFlowForm({ onSaved, baseCurrency }: { onSaved: () => void; b
           kind,
         });
       }
+      setAdded(
+        kind === "exchange"
+          ? `Added: exchange of ${fmtMoney(n, currency)} to ${fmtMoney(Math.abs(Number(toAmount)), toCurrency)} on ${date}.`
+          : `Added: ${kindLabel(kind).toLowerCase()} of ${fmtMoney(kind === "interest" ? Number(amount) : n, currency)} on ${date}.`,
+      );
       setAmount("");
       setToAmount("");
       setNotes("");
@@ -161,6 +193,11 @@ export function CashFlowForm({ onSaved, baseCurrency }: { onSaved: () => void; b
       {exchange && (
         <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
           One entry, two currencies: it moves cash between them and never counts as a deposit or a withdrawal.
+        </div>
+      )}
+      {added && (
+        <div role="status" style={{ fontSize: 12, marginTop: 6 }}>
+          {added}
         </div>
       )}
       {error && <ErrorNote message={error} />}

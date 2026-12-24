@@ -13,7 +13,8 @@ import { PageHead, Field, ErrorNote, Fold, Hint, SortTh, Spinner, StatCard } fro
 import { exchangeLabel, groupFlows, kindLabel, tagFor } from "../cashLedger";
 import OutsideAssets from "../components/OutsideAssets";
 import { inView, inflationSentence } from "../goalAssets";
-import { CashFlowEditForm, CashFlowForm } from "../components/CashFlowForms";
+import { AddCashFlow, AddCashFlowButton, CashFlowEditForm } from "../components/CashFlowForms";
+import ConductPanel from "../components/ConductPanel";
 import ExchangeOffers from "../components/ExchangeOffers";
 
 const RECENT_FLOWS = 5;
@@ -23,6 +24,7 @@ export default function Goal() {
   const flows = useFetch(() => api.cashflows(), []);
   const offers = useFetch(() => api.pairCandidates(), []);
   const [editing, setEditing] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
   // Plan vs actual series (2026-09-14): its own read — it replays the value
   // history, which the page's summary read does not need.
   const track = useFetch(() => api.goalTrack(), []);
@@ -297,19 +299,15 @@ export default function Goal() {
       <OutsideAssets g={g} onChanged={reloadAll} />
 
       <div className="panel mt">
-        <h3>Deposits & withdrawals</h3>
+        <div className="row-split">
+          <h3>Deposits & withdrawals</h3>
+          <AddCashFlowButton open={adding} onToggle={() => setAdding((v) => !v)} />
+        </div>
+        {adding && <AddCashFlow onSaved={reloadAll} baseCurrency={g.base_currency} />}
         <div className="panel-sub">
           Deposited {fmtMoney(g.cash_flows.deposited)} · withdrawn {fmtMoney(g.cash_flows.withdrawn)}
           <span className="muted"> · interest, rewards and exchanges not counted</span>
         </div>
-        <Fold summary="Add a cash flow" className="small">
-          <CashFlowForm onSaved={reloadAll} baseCurrency={g.base_currency} />
-          <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
-            Broker statements import their cash rows here by themselves. Only deposits and withdrawals
-            count as money put in; interest and rewards are income, and an exchange only moves money
-            between currencies.
-          </div>
-        </Fold>
         {flowError && <ErrorNote message={flowError} />}
         {flows.error && <ErrorNote message={`Cash flows failed to load: ${flows.error}`} />}
         {offers.data && <ExchangeOffers offers={offers.data} onChanged={reloadAll} onError={setFlowError} />}
@@ -431,6 +429,8 @@ export default function Goal() {
           </div>
         )}
       </div>
+
+      <ConductPanel />
     </>
   );
 }

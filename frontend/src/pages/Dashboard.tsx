@@ -20,6 +20,7 @@ import { TodayPanel } from "../components/CallRegistry";
 import DailyBriefCard from "../components/DailyBriefCard";
 import { ShareModal } from "../components/ShareCard";
 import { PERIODS, windowHistory, windowPerformance, windowShadow } from "../chartWindow";
+import { AddCashFlow, AddCashFlowButton } from "../components/CashFlowForms";
 import ContributionPanel from "../components/ContributionPanel";
 import PeriodPills from "../components/PeriodPills";
 import { allocationRows } from "../allocation";
@@ -362,7 +363,7 @@ export default function Dashboard() {
 
           <div className="panel cash-panel">
             {cash.error && <ErrorNote message={cash.error} />}
-            {cash.data ? <CashPanel report={cash.data} /> : !cash.error && <Spinner />}
+            {cash.data ? <CashPanel report={cash.data} onChanged={reloadAll} /> : !cash.error && <Spinner />}
           </div>
         </div>
       </div>
@@ -436,20 +437,8 @@ function ThemeTile({ themes }: { themes: ThemeExposure[] }) {
   );
 }
 
-function CashPanel({ report }: { report: CashReport }) {
-  if (!report.has_flows) {
-    return (
-      <>
-        <h3>Cash positions</h3>
-        <EmptyState title="No deposits recorded yet">
-          Import your broker statement in <Link to="/settings#import">Settings</Link> (or add
-          deposits on the <Link to="/goal">Goal</Link> page) and your uninvested cash per
-          currency appears here.
-        </EmptyState>
-      </>
-    );
-  }
-
+export function CashPanel({ report, onChanged }: { report: CashReport; onChanged: () => void }) {
+  const [adding, setAdding] = useState(false);
   const anyNegative = report.positions.some((p) => p.balance < 0);
 
   const breakdown = (p: (typeof report.positions)[number]) => {
@@ -466,74 +455,87 @@ function CashPanel({ report }: { report: CashReport }) {
     <>
       <div className="row-split">
         <h3>Cash positions</h3>
-        {report.total_base != null && (
-          <span className="h-figures">
-            Total ≈ <b>{fmtMoney(report.total_base)}</b>
-            {report.total_free_base != null &&
-              report.total_free_base !== report.total_base && (
-                <>
-                  {" · free "}
-                  <b>{fmtMoney(report.total_free_base)}</b>
-                </>
-              )}
-          </span>
-        )}
+        <div className="cash-head">
+          {report.has_flows && report.total_base != null && (
+            <span className="h-figures">
+              Total ≈ <b>{fmtMoney(report.total_base)}</b>
+              {report.total_free_base != null &&
+                report.total_free_base !== report.total_base && (
+                  <>
+                    {" · free "}
+                    <b>{fmtMoney(report.total_free_base)}</b>
+                  </>
+                )}
+            </span>
+          )}
+          <AddCashFlowButton open={adding} onToggle={() => setAdding((v) => !v)} />
+        </div>
       </div>
       <Hint>
         Uninvested cash per currency, derived from deposits, withdrawals, trades and
-        dividends. Resting buy orders earmark cash until they fill.
+        dividends. Resting buy orders earmark cash until they fill. The deposits and
+        withdrawals themselves are listed on the Goal page.
       </Hint>
+      {adding && <AddCashFlow onSaved={onChanged} baseCurrency={report.base_currency} />}
+      {!report.has_flows && (
+        <EmptyState title="No deposits recorded yet">
+          Add your deposits here, or import your broker statement in{" "}
+          <Link to="/settings#import">Settings</Link>, and your uninvested cash per currency
+          appears.
+        </EmptyState>
+      )}
       {/* One line per currency: the balance, what it is worth in the base
           currency, where it came from, and how much of it orders hold. */}
-      <div className="cash-list">
-        {report.positions.map((p) => (
-          <div key={p.currency} className="cash-row">
-            <span className="cash-ccy">{p.currency}</span>
-            <span className={"cash-balance" + (p.balance < 0 ? " short" : "")}>
-              {fmtMoney(p.balance, p.currency)}
-            </span>
-            <span className="cash-base">
-              {p.currency !== report.base_currency && p.balance_base != null &&
-                `≈ ${fmtMoney(p.balance_base)}`}
-            </span>
-            <span className="cash-flows">
-              {breakdown(p) || "No activity"}
-              {p.incoming > 0 &&
-                ` · incoming from resting sells ${fmtMoney(p.incoming, p.currency)}`}
-            </span>
-            {p.reserved > 0 && (
-              <span className="cash-split">
-                {/* free vs order-earmarked split of the balance */}
-                <span className="cash-bar" aria-hidden="true">
-                  <span
-                    className="held"
-                    style={{
-                      width: `${Math.min((p.reserved / Math.max(p.balance, p.reserved)) * 100, 100)}%`,
-                    }}
-                  />
-                  {p.free > 0 && (
-                    <span className="free" style={{ width: `${(p.free / p.balance) * 100}%` }} />
-                  )}
-                </span>
-                <span>
-                  reserved for orders <b>{fmtMoney(p.reserved, p.currency)}</b>
-                  {" · "}
-                  <span className={p.free < 0 ? "short" : undefined}>
-                    free <b>{fmtMoney(p.free, p.currency)}</b>
-                    {p.free < 0 ? " — orders exceed this cash" : ""}
+      {report.has_flows && (
+        <div className="cash-list">
+          {report.positions.map((p) => (
+            <div key={p.currency} className="cash-row">
+              <span className="cash-ccy">{p.currency}</span>
+              <span className={"cash-balance" + (p.balance < 0 ? " short" : "")}>
+                {fmtMoney(p.balance, p.currency)}
+              </span>
+              <span className="cash-base">
+                {p.currency !== report.base_currency && p.balance_base != null &&
+                  `≈ ${fmtMoney(p.balance_base)}`}
+              </span>
+              <span className="cash-flows">
+                {breakdown(p) || "No activity"}
+                {p.incoming > 0 &&
+                  ` · incoming from resting sells ${fmtMoney(p.incoming, p.currency)}`}
+              </span>
+              {p.reserved > 0 && (
+                <span className="cash-split">
+                  {/* free vs order-earmarked split of the balance */}
+                  <span className="cash-bar" aria-hidden="true">
+                    <span
+                      className="held"
+                      style={{
+                        width: `${Math.min((p.reserved / Math.max(p.balance, p.reserved)) * 100, 100)}%`,
+                      }}
+                    />
+                    {p.free > 0 && (
+                      <span className="free" style={{ width: `${(p.free / p.balance) * 100}%` }} />
+                    )}
+                  </span>
+                  <span>
+                    reserved for orders <b>{fmtMoney(p.reserved, p.currency)}</b>
+                    {" · "}
+                    <span className={p.free < 0 ? "short" : undefined}>
+                      free <b>{fmtMoney(p.free, p.currency)}</b>
+                      {p.free < 0 ? " — orders exceed this cash" : ""}
+                    </span>
                   </span>
                 </span>
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-      {anyNegative && (
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {report.has_flows && anyNegative && (
         <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>
           A negative balance usually means your broker auto-converted from another
           currency (e.g. a EUR top-up funding a USD trade). Record that conversion
-          as an exchange on the <Link to="/goal">Goal</Link> page
-          and the balances will line up.
+          with Add cash flow, as an exchange, and the balances will line up.
         </div>
       )}
     </>

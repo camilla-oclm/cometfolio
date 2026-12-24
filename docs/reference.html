@@ -407,7 +407,7 @@
           Portfolio · Advisor · Research, and <span class="term">More</span> opens a sheet from the bottom with the other pages
           and the base currency (tap More again, the page behind it or Escape to close it). Panel explanations sit behind an
           <span class="term">ⓘ</span>, long lists fold, and long panels are closed rows that show their state: every
-          Settings card, and Income, Playbook, Conduct and an empty Open orders on Portfolio. A swipe that starts on a
+          Settings card, Income, Playbook and an empty Open orders on Portfolio, and Conduct on Goal. A swipe that starts on a
           chart scrolls the page; on Research a pinch or the slider zooms the chart. The phone layout lives in
           <code>frontend/src/phone.css</code>; tables that would scroll sideways become cards, and every stamp reads the same way
           ("Tue 8 Sep, 15:47"). Alerts live on the Watchlist page; Research opens from any ticker. A page that comes back to the front after five minutes reloads quietly (nothing flickers, typed text stays) and shows an "as of" time. A table that scrolls sideways fades its edge and keeps its actions column pinned. On a touch screen every button, text input and dropdown is at least 40 px tall. Both themes meet WCAG AA contrast (4.5:1 for text, 3:1 for borders, focus rings and the gain/loss colours).</p>
@@ -562,7 +562,7 @@
               A holding's ▸ row lists its own transactions, newest first, and adds, edits and deletes them there
               (<span class="term">Add transaction</span> in it is for that ticker); <span class="term">Add
               transaction</span> at the top of the page is for any ticker, and the full list for all of them.
-              Under the holdings, Open orders, Income, Playbook, Conduct and Transactions are rows that say their
+              Under the holdings, Open orders, Income, Playbook and Transactions are rows that say their
               state and open on a tap; this browser remembers which you left open, and Open orders opens by itself
               when the market has traded through one.
               Import a Revolut or generic CSV in Settings, under <span class="term">Your data</span>; re-importing the same file won't double-count, also after Apply split, and cash rows (top-ups,
@@ -653,15 +653,6 @@
               <span class="term">level</span> that would change it (the open call's price anchor, else the watchlist's
               invalidation or zone), the next dated event, when it was last reviewed and the open call's act-by.
               Names with a stance or an open call lead (<span class="term">GET /api/advisor/playbook</span>).</p>
-            <p class="kv"><span class="k">Conduct</span>The journal's audit, checked live on the last 90 days of
-              trades: <span class="term">round trips</span> (a buy within 30 days of selling the name),
-              <span class="term">small adds</span> (buys under the Settings → Conduct minimum; off when unset),
-              <span class="term">chasing</span> (a buy after a ≥10% rise over five sessions), the
-              <span class="term">disposition effect</span> (winners sold while losers sit below cost),
-              <span class="term">churn</span> (three or more adds to one name) and <span class="term">fee drag</span>
-              — each ok / notice / warn with its evidence, plus what the next trade on a name would trigger. The
-              Placed / Filled form shows the flag before you write, and the Moves and Journal digests carry the same
-              CONDUCT CHECKS (<span class="term">GET /api/portfolio/conduct</span>).</p>
             <p class="note"><span class="k">Gotcha</span>Fractional shares are supported, so quantities aren't
               whole numbers — a high per-share price is never a barrier to a small position.</p>
             <p class="note"><span class="k">Gotcha</span>Yahoo lists every dividend on today's share count. While a
@@ -1035,7 +1026,8 @@
               <span class="term">rsu_vest_value</span>), the average net deposit per <em>completed</em> month, the
               book's realized return beside the assumed rate, and a projected ETA with optimistic / expected /
               conservative curves that reads <span class="term">Reached</span> at the target. Deposits and
-              withdrawals come from imports or the form (a kind switch: Deposit, Withdrawal, Interest, Promotion
+              withdrawals come from imports or <span class="term">Add cash flow</span> in that panel's heading, the
+              same button as on the Dashboard's Cash positions (a kind switch: Deposit, Withdrawal, Interest, Promotion
               reward, Exchange; amounts typed positive). The
               target form folds under its one-line summary ("Target · $1M · $1K/mo · 10%"); the deposit list shows
               the latest five with <span class="term">Show all</span>, a pencil on each row edits it.</p>
@@ -1052,6 +1044,15 @@
               amounts; on a busier day each withdrawal pairs with the deposit in another currency worth the same
               within 3% at that day's stored rate (the closest pairs first; no stored rate, no pairing), and the
               rest stay as they are. The offer shows how far apart the two are.</p>
+            <p class="kv"><span class="k">Conduct</span>The journal's audit, checked live on the last 90 days of
+              trades: <span class="term">round trips</span> (a buy within 30 days of selling the name),
+              <span class="term">small adds</span> (buys under the Settings → Conduct minimum; off when unset),
+              <span class="term">chasing</span> (a buy after a ≥10% rise over five sessions), the
+              <span class="term">disposition effect</span> (winners sold while losers sit below cost),
+              <span class="term">churn</span> (three or more adds to one name) and <span class="term">fee drag</span>
+              — each ok / notice / warn with its evidence, plus what the next trade on a name would trigger. The
+              Placed / Filled form shows the flag before you write, and the Moves and Journal digests carry the same
+              CONDUCT CHECKS (<span class="term">GET /api/portfolio/conduct</span>).</p>
             <p class="kv"><span class="k">Cash flow API</span>
               <span class="term">GET /api/cashflows</span> (each row with kind and pair_id),
               <span class="term">POST /api/cashflows</span> (optional kind: deposit, withdrawal, interest, reward;
