@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from app.models import CashFlow, Transaction, TxType
-from app.services import fx, market_data
+from app.services import advice, fx, market_data, shadow_book
 from app.services.portfolio import build_history, build_holdings, build_summary
 
 
@@ -35,6 +35,14 @@ def test_ticker_currency_from_info_and_suffix(stub_market):
     # London lists in pence, pounds and dollars: its unit is never guessed.
     assert fx.ticker_currency("SHEL.L") == fx.GBP_UNIT_UNKNOWN
     assert fx.ticker_currency("AAPL") == "USD"
+
+
+def test_every_currency_the_app_names_exists():
+    known = {"USD", "EUR", "GBP", "CHF", "JPY", "CAD", "AUD", "SEK", "NOK", "DKK", "KRW", "HKD"}
+    assert set(fx.SUFFIX_CURRENCY.values()) - {fx.GBP_UNIT_UNKNOWN} <= known
+    assert set(advice.AMOUNT_CODES) == known
+    for code in known:
+        assert shadow_book.parse_size(f"~{code} 900") == ("amount", 900.0, code)
 
 
 def test_get_rate_same_direct_and_inverse(stub_market):
