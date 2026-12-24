@@ -58,7 +58,7 @@
   }
 
   .row-split > div:has(> h3 + .hint) {
-    flex: 1 1 60%;
+    flex: 1 1 auto;
   }
 
   /* A holding's price: the close and the extended-hours move on one line. */
