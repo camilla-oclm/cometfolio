@@ -14,3 +14,5 @@ numpy>=1.26
 pytest>=8.0
 httpx>=0.27
 trafilatura>=2.0
+# The code `cometfolio phone` prints for the camera (packaging/phone.py).
+segno>=1.6

@@ -37,7 +37,7 @@ ENV_FILE="$CONFIG/cometfolio.env"
 UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 UNIT="cometfolio.service"
 
-FROM="" PORT="" OPEN=1 YES=0 STAGE2=""
+FROM="" PORT="" OPEN=1 YES=0 STAGE2="" PHONE_OFF=0
 TMP="" STEP="starting" TOLD=0
 
 say()  { printf '%s\n' "$*"; }
@@ -181,6 +181,11 @@ port_free() { ! (exec 3<> "/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 write_settings() {
   mkdir -p "$CONFIG"
   if [ -f "$ENV_FILE" ]; then
+    if [ -n "$PORT" ] && [ "$PORT" != "$(setting PORTFOLIO_PORT)" ] && [ -n "$(setting PORTFOLIO_PHONE_USER)" ]; then
+      # The phone's address holds the old port, which another program may take next.
+      "$BIN" phone off || die "the port was not changed, because the phone still uses the old one."
+      PHONE_OFF=1
+    fi
     if [ -n "$PORT" ]; then sed -i "s/^PORTFOLIO_PORT=.*/PORTFOLIO_PORT=$PORT/" "$ENV_FILE"; fi
     PORT="$(setting PORTFOLIO_PORT)"
     DATA="$(setting PORTFOLIO_DATA_DIR)"
@@ -337,6 +342,10 @@ finish() {
   say "  Open it     from your app menu, or run: cometfolio"
   say "  Your data   $DATA (only on this computer)"
   say "  Commands    cometfolio help"
+  if [ "$PHONE_OFF" -eq 1 ]; then
+    say ""
+    say "  The port changed, so your phone needs the new address: cometfolio phone"
+  fi
   case ":$PATH:" in
     *":$(dirname "$BIN"):"*) ;;
     *) say ""
@@ -364,6 +373,9 @@ stage2() {
   finish
   if [ "$fresh" -eq 1 ] && ask "Do you want to use the AI features with your own Claude plan? (You can do this later.)"; then
     "$BIN" claude < /dev/tty || true
+  fi
+  if [ "$fresh" -eq 1 ] && ask "Do you want to open it on your phone too? It goes through Tailscale, a private network between your own devices. (You can do this later.)"; then
+    "$BIN" phone < /dev/tty || true
   fi
   if [ "$OPEN" -eq 1 ] && [ "$fresh" -eq 1 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then "$BIN" open || true; fi
 }

@@ -27,6 +27,7 @@ usage() {
 cometfolio               open the app
 cometfolio status        is it running, where is it, and when was the last backup
 cometfolio claude        connect the AI features to your own Claude plan
+cometfolio phone         open it on your phone, through Tailscale (phone off: stop that)
 cometfolio backup        save a copy of your data now
 cometfolio restore NAME  put a backup back (without NAME: list them)
 cometfolio update        install the latest version (--from FILE for a local one)
@@ -38,6 +39,17 @@ EOF
 }
 
 setting() { sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" "$ENV_FILE" 2>/dev/null | head -n 1; }
+
+# put_settings NAME=VALUE... : replaces these settings; an empty value removes one.
+put_settings() {
+  local pair
+  cp -p "$ENV_FILE" "$ENV_FILE.new" && chmod 600 "$ENV_FILE.new"
+  for pair in "$@"; do
+    sed -i "/^${pair%%=*}=/d" "$ENV_FILE.new"
+    if [ -n "${pair#*=}" ]; then printf '%s="%s"\n' "${pair%%=*}" "${pair#*=}" >> "$ENV_FILE.new"; fi
+  done
+  mv "$ENV_FILE.new" "$ENV_FILE"
+}
 
 load() {
   [ -f "$ENV_FILE" ] && [ -e "$RELEASE/VERSION" ] || die "it is not installed for this user."
@@ -99,6 +111,13 @@ cmd_status() {
   say "  Address      $URL"
   say "  Data         $DATA ($(du -sh "$DATA" 2>/dev/null | cut -f1))"
   say "  Last backup  ${newest:-none yet}"
+  if [ -z "$(setting PORTFOLIO_PHONE_USER)" ]; then
+    say "  Phone        off (switch it on with: cometfolio phone)"
+  elif [ "$(phone_served)" = on ]; then
+    say "  Phone        https://$(setting PORTFOLIO_PHONE_HOST):$PORT"
+  else
+    say "  Phone        set up, but Tailscale does not pass it on now. Run: cometfolio phone"
+  fi
 }
 
 cmd_backup() {
@@ -152,8 +171,7 @@ EOF
   if command -v claude > /dev/null; then
     path="${PATH//[\"\\\`\$]/}"
     if [ "$(setting PATH)" != "$path" ]; then
-      { grep -v '^PATH=' "$ENV_FILE"; printf 'PATH="%s"\n' "$path"; } > "$ENV_FILE.new"
-      chmod 600 "$ENV_FILE.new" && mv "$ENV_FILE.new" "$ENV_FILE"
+      put_settings "PATH=$path"
       systemctl --user restart "$UNIT"
     fi
   fi
@@ -185,6 +203,148 @@ EOF
   fi
 }
 
+# ---------- the phone ----------
+
+phone_py() { "$PYTHON" "$RELEASE/share/phone.py" "$@"; }
+
+# What Tailscale does with the app's port: on (passes the app on), off, other
+# (uses it for something else) or unknown.
+phone_served() {
+  local config
+  if config="$(tailscale serve status --json 2>/dev/null)"; then
+    phone_py served "$PORT" <<< "$config" 2>/dev/null || echo unknown
+  else echo unknown; fi
+}
+
+# phone_check HOST [LOGIN] : the app's answer to a request as Tailscale passes
+# it on, from that account: 200 lets it in, 403 does not.
+phone_check() {
+  local headers=(-H "Host: $1" -H "X-Forwarded-Host: $1")
+  if [ -n "${2:-}" ]; then headers+=(-H "Tailscale-User-Login: $2"); fi
+  curl -s -o /dev/null -w '%{http_code}' --max-time 10 "${headers[@]}" "$URL/api/health" || true
+}
+
+phone_on() {
+  local status facts name login ip answer="" said was_name was_login
+  if ! command -v tailscale > /dev/null; then
+    cat <<'EOF'
+
+Your phone reaches Cometfolio through Tailscale, a private network between your
+own devices (free for personal use). It is not installed on this computer yet.
+
+  1. Install it: https://tailscale.com/download
+  2. Sign in:    sudo tailscale up
+  3. Then run:   cometfolio phone
+
+EOF
+    return
+  fi
+  status="$(tailscale status --json 2>/dev/null)" \
+    || die "Tailscale is installed but does not answer. Start it with: sudo systemctl enable --now tailscaled"
+  facts="$(phone_py facts <<< "$status")" || die "${facts:-Tailscale gave an answer that could not be read.}"
+  { read -r name; read -r login; read -r ip; } <<< "$facts"
+  case "$(phone_served)" in
+    on|off) ;;
+    other) die "Tailscale already uses port $PORT for something else (see: tailscale serve status). Nothing was changed." ;;
+    *) die "Tailscale does not say what it passes on (see: tailscale serve status). Nothing was changed." ;;
+  esac
+
+  was_name="$(setting PORTFOLIO_PHONE_HOST)"
+  was_login="$(setting PORTFOLIO_PHONE_USER)"
+  if [ "$was_name" != "$name" ] || [ "$was_login" != "$login" ]; then
+    cat <<EOF
+
+This opens Cometfolio on your phone through Tailscale, the private network
+between your own devices.
+
+  - Only your own Tailscale account gets in: $login
+    Nothing is put on the open internet.
+  - The app has no password of its own: whoever holds your unlocked phone can
+    open it.
+  - The address needs a certificate, and certificates are listed in public.
+    Anyone can see there that this name exists, and nothing more:
+    $name
+
+EOF
+    if [ -t 0 ]; then read -r -p "Go on? [y/N] " answer || true; fi
+    [[ "$answer" =~ ^[Yy] ]] || { say "Left off. Nothing was changed."; return; }
+    ensure_running
+    case "$(api_json /api/status)" in
+      *'"llm_busy":null'*) ;;
+      *) die "an AI task is running in the app, and this needs a restart. Try again when it has finished." ;;
+    esac
+    put_settings "PORTFOLIO_PHONE_HOST=$name" "PORTFOLIO_PHONE_USER=$login"
+    systemctl --user restart "$UNIT"
+  fi
+  ensure_running
+
+  # Nothing is passed on before the app is seen to keep other accounts out.
+  if [ "$(phone_check "$name")" != 403 ] || [ "$(phone_check "$name" "$login")" != 200 ]; then
+    put_settings "PORTFOLIO_PHONE_HOST=$was_name" "PORTFOLIO_PHONE_USER=$was_login"
+    die "the app does not tell your account from others, so it was not opened to the phone. See: cometfolio logs"
+  fi
+  if ! said="$(timeout 60 tailscale serve --bg --https="$PORT" "http://127.0.0.1:$PORT" 2>&1 < /dev/null)"; then
+    put_settings "PORTFOLIO_PHONE_HOST=$was_name" "PORTFOLIO_PHONE_USER=$was_login"
+    printf '%s\n' "$said" >&2
+    case "$said" in
+      *[Dd]enied*) die "Tailscale wants your permission first. Run this once: sudo tailscale set --operator=\$USER
+Then run: cometfolio phone" ;;
+      *) die "Tailscale did not do it (its answer is above)." ;;
+    esac
+  fi
+
+  say ""
+  say "Getting the certificate (the first time can take a minute)..."
+  if ! curl -fsS --max-time 90 --resolve "$name:$PORT:$ip" "https://$name:$PORT/api/health" > /dev/null 2>&1; then
+    say "The address does not answer yet. Give it a minute before you try it on the phone."
+  fi
+  say ""
+  say "  1. On the phone, install the Tailscale app and sign in as $login"
+  say "  2. Point the phone's camera at this code, or type the address:"
+  say ""
+  if [ -t 1 ]; then phone_py qr "https://$name:$PORT"; say ""; fi
+  say "     https://$name:$PORT"
+  say ""
+  say "  3. In the browser's menu, \"Add to Home screen\" gives it an icon of its own."
+  say ""
+  if [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" = yes ]; then
+    say "It works while this computer is on. To stop it: cometfolio phone off"
+  else
+    say "It works while this computer is on and you are logged in. To stop it: cometfolio phone off"
+  fi
+}
+
+# phone_unserve : stops Tailscale passing the app on; false when that failed.
+phone_unserve() {
+  command -v tailscale > /dev/null || return 0
+  case "$(phone_served)" in
+    on)
+      tailscale serve --https="$PORT" off > /dev/null 2>&1 || true
+      [ "$(phone_served)" = off ] ;;
+    unknown) return 1 ;;
+  esac
+}
+
+phone_off() {
+  if [ -z "$(setting PORTFOLIO_PHONE_USER)" ] && [ "$(phone_served)" != on ]; then
+    say "It is not open to your phone."
+    return
+  fi
+  phone_unserve || die "Tailscale did not stop passing it on. Still, only your own account gets in.
+Try: tailscale serve --https=$PORT off"
+  # No restart: the running app only keeps a check that nothing uses any more.
+  put_settings PORTFOLIO_PHONE_HOST= PORTFOLIO_PHONE_USER=
+  say "Off. Only this computer can open the app now."
+}
+
+cmd_phone() {
+  case "${1:-}" in
+    "") phone_on ;;
+    off) phone_off ;;
+    *) die "unknown option $1. Use: cometfolio phone, or: cometfolio phone off" ;;
+  esac
+}
+
 cmd_uninstall() {
   local delete=0 answer=""
   case "${1:-}" in
@@ -198,6 +358,10 @@ cmd_uninstall() {
     [ -t 0 ] || die "run this in a terminal: it asks for a confirmation."
     read -r -p "Type 'delete' to go on: " answer || true
     [ "$answer" = delete ] || die "nothing was removed."
+  fi
+  PORT="$(setting PORTFOLIO_PORT)"
+  if [ -n "$PORT" ] && [ -n "$(setting PORTFOLIO_PHONE_USER)" ]; then
+    phone_unserve || say "Tailscale still passes port $PORT on. Stop it with: tailscale serve --https=$PORT off"
   fi
   systemctl --user disable --now "$UNIT" 2>/dev/null || true
   rm -f "$UNITS/$UNIT" "$SHARE/applications/cometfolio.desktop" \
@@ -235,6 +399,7 @@ main() {
     open)    cmd_open ;;
     status)  cmd_status ;;
     claude)  cmd_claude ;;
+    phone)   cmd_phone "$@" ;;
     backup)  cmd_backup ;;
     restore) cmd_restore "$@" ;;
     update)  cmd_update "$@" ;;

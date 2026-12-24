@@ -128,6 +128,8 @@ regex==2026.11.9
     # via dateparser
 requests==2.34.2
     # via yfinance
+segno==1.6.6
+    # via -r backend/requirements.txt
 soupsieve==4.1
     # via beautifulsoup4
 sqlalchemy==2.1.8

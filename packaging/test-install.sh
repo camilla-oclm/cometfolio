@@ -7,7 +7,8 @@
 # IMAGE needs systemd as its command, curl, tar, gzip and a user called "tester".
 # Inside: install, use, back up, restore, update, two updates that fail, a
 # damaged download, uninstall, install again while answering its questions,
-# connect Claude (a stand-in, nothing is called), delete everything.
+# connect Claude and open it to the phone (stand-ins: neither Claude nor
+# Tailscale is called), delete everything.
 set -euo pipefail
 
 if [ "${1:-}" != --inside ]; then
@@ -99,6 +100,7 @@ check "menu entry and icon" test -f "$HOME/.local/share/applications/cometfolio.
 check "it starts at login" systemctl --user is-enabled cometfolio
 check "status" sh -c "$CF status | grep -q ': running'"
 check "claude, not installed" sh -c "$CF claude < /dev/null | grep -q 'is not installed'"
+check "phone, no Tailscale" sh -c "$CF phone < /dev/null | grep -q 'It is not installed'"
 
 add_trade AAAA || fail "add a trade"
 "$CF" backup > "$LOG" 2>&1 || fail "backup"
@@ -155,12 +157,32 @@ case "$*" in
   *) exit 1 ;;
 esac
 EOF
-chmod +x "$HOME/standin/claude"
+# Remembers in a file what it was told to pass on.
+cat > "$HOME/standin/tailscale" <<'EOF'
+#!/bin/sh
+SERVE="$HOME/standin/serve.json"
+case "$*" in
+  "status --json")
+    echo '{"BackendState": "Running", "CurrentTailnet": {"MagicDNSEnabled": true}, "CertDomains": ["box.example.ts.net"],
+      "Self": {"DNSName": "box.example.ts.net.", "UserID": 7, "TailscaleIPs": ["127.0.0.1"]},
+      "User": {"7": {"LoginName": "tester@example.com"}}}' ;;
+  "serve status --json") if [ -f "$SERVE" ]; then cat "$SERVE"; else echo '{}'; fi ;;
+  "serve --bg --https="*)
+    if [ -f "$HOME/standin/deny" ]; then echo "Access denied: serve config denied"; exit 1; fi
+    port="${3#--https=}"
+    printf '{"TCP": {"%s": {"HTTPS": true}}, "Web": {"box.example.ts.net:%s": {"Handlers": {"/": {"Proxy": "%s"}}}}}' \
+      "$port" "$port" "$4" > "$SERVE" ;;
+  "serve --https="*" off") rm "$SERVE" ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$HOME/standin/claude" "$HOME/standin/tailscale"
 # This time as the README says it: curl | bash, from a download address.
 PYTHON="$HOME/typist/bin/python" DIST=/dist bash /packaging/serve-release.sh 8099 > "$HOME/server.log" 2>&1 &
 SERVER=$!
 for _ in $(seq 40); do curl -fsS http://127.0.0.1:8099/install.sh > /dev/null 2>&1 && break; sleep 0.25; done
-PATH="$HOME/standin:$PATH" answering "y|y" bash -c \
+export PATH="$HOME/standin:$PATH"
+answering "y|y|y|y" bash -c \
   'curl -fsSL http://127.0.0.1:8099/install.sh | bash -s -- --no-open --port 9123' > "$LOG" 2>&1 || true
 kill "$SERVER"
 check "it was downloaded" grep -q "Downloading the latest release" "$LOG"
@@ -170,8 +192,44 @@ else fail "install again"; fi
 check "it asked about Claude and said what may change" grep -q "may change or be removed" "$LOG"
 check "the AI features are on after two yeses" sh -c "curl -fsS $URL/api/settings | grep -q '\"llm_enabled\":true'"
 
+# passed_on [LOGIN] : the answer to a request as Tailscale passes it on.
+passed_on() {
+  curl -s -o /dev/null -w '%{http_code}' -H "Host: ${HOST:-box.example.ts.net}" -H "X-Forwarded-Host: x" \
+    -H "Tailscale-User-Login: ${1:-}" "$URL/api/health"
+}
+SERVE="$HOME/standin/serve.json"
+ADDRESS="https://box.example.ts.net:9123"
+check "it asked about the phone and said who gets in" grep -q "Only your own Tailscale account gets in: tester@example.com" "$LOG"
+check "the code for the camera is there" grep -q '▀▀▀▀▀' "$LOG"
+check "the app is passed on, and status says where" sh -c "grep -q 'http://127.0.0.1:9123' $SERVE && $CF status | grep -q '$ADDRESS'"
+check "only that account is let in" [ "$(passed_on tester@example.com) $(passed_on other@example.com) $(passed_on)" = "200 403 403" ]
+check "also when a device calls itself localhost" [ "$(HOST=localhost passed_on other@example.com)" = 403 ]
+check "a second time it asks nothing" sh -c "$CF phone < /dev/null | grep -q '$ADDRESS'"
+
+bash /dist/install.sh --no-open --port 9124 < /dev/null > "$LOG" 2>&1 || fail "another port"
+url
+check "another port closes the old address and says so" \
+  sh -c "[ ! -e $SERVE ] && grep -q 'needs the new address' $LOG && $CF status | grep -q 'Phone  *off'"
+touch "$HOME/standin/deny"
+if answering "y" "$CF" phone > "$LOG" 2>&1; then fail "a refusal by Tailscale must report a failure"; fi
+check "refused by Tailscale, it says what to do and stays off" \
+  sh -c "grep -q 'set --operator' $LOG && $CF status | grep -q 'Phone  *off'"
+rm "$HOME/standin/deny"
+answering "n" "$CF" phone > "$LOG" 2>&1 || fail "phone, answered no"
+check "after a no nothing is passed on" [ ! -e "$SERVE" ]
+printf '{"TCP": {"9124": {"TCPForward": "127.0.0.1:22"}}}' > "$SERVE"
+if "$CF" phone < /dev/null > "$LOG" 2>&1; then fail "a port in use must be refused"; fi
+check "a port Tailscale uses for something else is left alone" grep -q 'TCPForward' "$SERVE"
+rm "$SERVE"
+answering "y" "$CF" phone > "$LOG" 2>&1 || fail "phone on"
+check "phone on" [ "$(passed_on tester@example.com) $(passed_on other@example.com)" = "200 403" ]
+"$CF" phone off > "$LOG" 2>&1 || fail "phone off"
+check "phone off" sh -c "[ ! -e $SERVE ] && ! grep -q PHONE $HOME/.config/cometfolio/cometfolio.env"
+answering "y" "$CF" phone > "$LOG" 2>&1 || fail "phone on again"
+
 if "$CF" uninstall --delete-data < /dev/null > "$LOG" 2>&1; then fail "deleting the data must ask first"; fi
 check "without a confirmation nothing is deleted" test -s "$DATA/portfolio.db"
 answering "delete" "$CF" uninstall --delete-data > "$LOG" 2>&1 || fail "delete everything"
 check "after 'delete' everything is gone" [ ! -e "$DATA" -a ! -e "$LIB" -a ! -e "$CF" ]
+check "and nothing is passed on to the phone" [ ! -e "$SERVE" ]
 echo "== passed"

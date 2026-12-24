@@ -60,8 +60,9 @@ dist/install.sh
 ```
 
 It needs no root and installs into your home folder only, with its own copy of Python. It adds the app to your menu,
-keeps it running in the background, and asks whether you want the AI features. The app then opens on a welcome page:
-currency and benchmark, the optional parts below, and a first trade, typed in or from a CSV like this one:
+keeps it running in the background, and asks whether you want the AI features and the app on your phone. It then opens
+on a welcome page: currency and benchmark, the optional parts below, and a first trade, typed in or from a CSV like
+this one:
 
 ```csv
 date,ticker,type,quantity,price,fees,notes
@@ -73,13 +74,26 @@ date,ticker,type,quantity,price,fees,notes
 | `cometfolio` | Opens the app |
 | `cometfolio status` | Is it running, where is it, when was the last backup |
 | `cometfolio claude` | Connects the AI features to your own Claude plan |
+| `cometfolio phone`, `cometfolio phone off` | Opens the app on your phone too, and stops that |
 | `cometfolio backup`, `cometfolio restore` | Saves a copy of your data, puts one back |
 | `cometfolio update` | Installs the latest version, once there are releases (`--from FILE` for one you built). If it does not start, the old version and your data are put back |
 | `cometfolio uninstall` | Removes the app and keeps your data (`--delete-data` removes both) |
 
 Your data is in `~/.local/share/cometfolio`, apart from the program. The app backs it up there once a day.
 
-To run it on a Raspberry Pi and use it from your phone, follow [`deploy/README.md`](deploy/README.md).
+### On your phone
+
+`cometfolio phone` opens the app on your phone through [Tailscale](https://tailscale.com), a private network between your
+own devices (free for personal use). Install Tailscale on the computer and on the phone, signed in with the same account,
+run the command, and point the phone's camera at the code it prints.
+
+- **Only your own Tailscale account gets in,** also when other people share your Tailscale network. Nothing is put on the
+  open internet.
+- It works while the computer is on and you are logged in.
+- The address needs a certificate, and certificates are listed in public: the computer's name in your Tailscale network can
+  be seen there. The command says so and asks first.
+
+To run the app on a Raspberry Pi instead, always on, follow [`deploy/README.md`](deploy/README.md).
 
 ### The optional parts
 
@@ -97,8 +111,9 @@ All three are set on the Settings page (the first two on the welcome page as wel
 ## Before you run it
 
 - **There is no login.** The app is for one person on a private machine or network (it was built for
-  [Tailscale](https://tailscale.com)). Never put it on the open internet. It answers its own machine only, until you list
-  the host names it may answer in `PORTFOLIO_ALLOWED_HOSTS` ([how](deploy/README.md)). An empty value allows any name.
+  [Tailscale](https://tailscale.com)). Never put it on the open internet. It answers its own machine only, until you run
+  `cometfolio phone`, or list the host names it may answer in `PORTFOLIO_ALLOWED_HOSTS` yourself
+  ([how](deploy/README.md)). An empty value allows any name.
 - **Prices come from Yahoo Finance** through [yfinance](https://github.com/ranaroussi/yfinance), an unofficial library
   meant for personal use. Quotes can be late, missing or wrong.
 - **News comes from other people's sites.** With the news switch on, the app reads public feeds and the pages they link
