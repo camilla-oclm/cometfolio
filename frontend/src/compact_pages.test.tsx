@@ -2,6 +2,7 @@
 // The 2026-12-24 rework: a holding's own transactions, the closing price of a
 // past day in the trade form, the month grid, the News list, Research's
 // "Add to watchlist" and the import's new place.
+import { readFileSync } from "node:fs";
 import { act, ReactElement } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -293,5 +294,138 @@ describe("the statement import", () => {
     const { default: Portfolio } = await import("./pages/Portfolio");
     await mount(<Portfolio />, "/portfolio");
     expect(host.querySelector('input[type="file"]')).toBeNull();
+  });
+});
+
+describe("adding a cash flow", () => {
+  const cash = (over = {}) => ({
+    has_flows: true, base_currency: "USD", total_base: 500, total_free_base: 500,
+    positions: [{ currency: "USD", balance: 500, balance_base: 500, flows_in: 500, flows_out: 0, invested: 0,
+      proceeds: 0, dividends: 0, reserved: 0, free: 500, incoming: 0 }],
+    ...over,
+  });
+
+  async function panel(report: object, onChanged = vi.fn()) {
+    const { CashPanel } = await import("./pages/Dashboard");
+    await mount(<CashPanel report={report as never} onChanged={onChanged} />);
+    return onChanged;
+  }
+
+  it("is a button on the Dashboard's cash panel that opens the form in place", async () => {
+    const add = stub("addCashFlow", async () => ({}));
+    const changed = await panel(cash());
+    expect(host.querySelector("form")).toBeNull();
+    await click(button(/^Add cash flow/));
+    await type(host.querySelector('input[placeholder="e.g. 500"]')!, "250");
+    await click(host.querySelector('button[type="submit"]')!);
+    expect(add).toHaveBeenCalledWith(expect.objectContaining({ amount: 250, kind: "deposit", currency: "USD" }));
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('[role="status"]')!.textContent).toMatch(/^Added: deposit of \$250\.00 on /);
+    expect(host.querySelector("form")).not.toBeNull(); // ready for the next one
+    await click(button(/^Close/));
+    expect(host.querySelector("form")).toBeNull();
+  });
+
+  it("is there before the first deposit too", async () => {
+    await panel(cash({ has_flows: false, positions: [] }));
+    expect(text()).toContain("No deposits recorded yet");
+    await click(button(/^Add cash flow/));
+    expect(host.querySelector("form")).not.toBeNull();
+  });
+
+  it("says nothing was added when the save fails", async () => {
+    stub("addCashFlow", async () => Promise.reject(new Error("offline")));
+    const changed = await panel(cash());
+    await click(button(/^Add cash flow/));
+    await type(host.querySelector('input[placeholder="e.g. 500"]')!, "250");
+    await click(host.querySelector('button[type="submit"]')!);
+    expect(text()).toContain("offline");
+    expect(text()).not.toContain("Added:");
+    expect(changed).not.toHaveBeenCalled();
+  });
+});
+
+describe("where things are", () => {
+  const source = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
+
+  it("has the Conduct card on Goal, not on Portfolio", () => {
+    expect(source("./pages/Goal.tsx")).toContain("<ConductPanel />");
+    expect(source("./pages/Portfolio.tsx")).not.toContain("ConductPanel");
+  });
+
+  // A folded panel is `hidden`; Income's grid layout kept it on screen.
+  it("keeps what is hidden out of sight whatever its layout says", () => {
+    expect(source("./styles.css")).toMatch(/\n\[hidden\] \{\s*display: none !important;\s*\}/);
+  });
+});
+
+describe("adding a transaction where you are", () => {
+  const fill = async (form: Element) => {
+    await type(form.querySelector('input[placeholder="Shares"]')!, "2");
+    await type(form.querySelector('input[placeholder="Execution price"]')!, "10");
+    await click(form.querySelector('button[type="submit"]')!);
+  };
+
+  it("has a form of its own in the Transactions panel, also before the first one", async () => {
+    const { default: Portfolio } = await import("./pages/Portfolio");
+    stub("holdings", async () => []);
+    const read = stub("transactions", async () => []);
+    const create = stub("createTransaction", async () => ({}));
+    stub("checkTicker", async () => ({ ticker: "AAA", known: true, suggestions: [] }));
+    await mount(<Portfolio />, "/portfolio");
+    await click(button(/^Transactions/)); // the panel is a row until it is opened
+    expect(text()).toContain("No transactions yet");
+    const panel = [...host.querySelectorAll(".phone-fold")].find((p) => /^Transactions/.test(p.textContent!))!;
+    const inPanel = (re: RegExp) => [...panel.querySelectorAll("button")].find((b) => re.test(b.textContent!))!;
+    await click(inPanel(/^Add transaction$/));
+    expect(host.querySelectorAll("form .field input[type=date]")).toHaveLength(1); // not the one at the top as well
+    await type(panel.querySelector('input[placeholder^="e.g. AAPL"]')!, "aaa");
+    const before = read.mock.calls.length;
+    await fill(panel.querySelector(".tx-list-form form")!);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ ticker: "AAA", quantity: 2, price: 10 }));
+    expect(read.mock.calls.length).toBeGreaterThan(before);
+    expect(panel.querySelector(".tx-list-form")).not.toBeNull(); // open for the next one
+    await click(inPanel(/^Close$/));
+    expect(panel.querySelector(".tx-list-form")).toBeNull();
+  });
+
+  const watched = {
+    id: 7, ticker: "PPP", name: "Example Co", currency: "USD", price: 10, day_change_pct: 0, target_price: null,
+    to_target_pct: null, notes: "", zone_low: null, zone_high: null, to_zone_pct: null, invalidation: null,
+    next_event: null, next_event_date: null, trend: null, rsi14: null, vs_sma200_pct: null, articles_7d: 0,
+  };
+  async function openRow() {
+    const { default: Watchlist } = await import("./pages/Watchlist");
+    let held: string[] = [];
+    stub("watchlistQuotes", async () => [watched]);
+    stub("knownTickers", async () => ({ holdings: held, watchlist: ["PPP"] }));
+    const create = stub("createTransaction", async () => {
+      held = ["PPP"];
+      return {};
+    });
+    await mount(<Watchlist />, "/watchlist");
+    await click(host.querySelector("[aria-expanded].row-expander, td [aria-expanded]")!);
+    await click(button(/^Add transaction/));
+    return create;
+  }
+
+  it("records a trade from a watched name's row, then says where the name went", async () => {
+    const create = await openRow();
+    expect(host.querySelector('.holding-tx-form input[placeholder^="e.g. AAPL"]')).toBeNull(); // the ticker is known
+    await fill(host.querySelector(".holding-tx-form form")!);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ ticker: "PPP", type: "BUY", quantity: 2 }));
+    expect(host.querySelector(".recorded-note")!.textContent).toContain("Transaction recorded for PPP");
+    expect(host.querySelector(".recorded-note a")!.getAttribute("href")).toBe("/portfolio");
+    expect(text()).toContain("Now held (1)");
+    expect(host.querySelector(".holding-tx-form")).toBeNull();
+  });
+
+  it("can be cancelled without saying anything was recorded", async () => {
+    const create = await openRow();
+    await click(button(/^Cancel/));
+    expect(create).not.toHaveBeenCalled();
+    expect(host.querySelector(".holding-tx-form")).toBeNull();
+    expect(host.querySelector(".recorded-note")).toBeNull();
+    expect(button(/^Add transaction/)).toBeDefined();
   });
 });

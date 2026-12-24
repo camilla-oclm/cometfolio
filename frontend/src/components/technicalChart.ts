@@ -7,6 +7,23 @@ const AXIS = {
   splitLine: { lineStyle: { color: GRID } },
 };
 
+type Level = { level: number; touches: number };
+
+/** Which level lines carry their label: two closer than this share of the
+ * price axis would print over each other (each keeps its line). */
+export function labelled(levels: Level[], span: number, gap = 0.11): Set<number> {
+  const out = new Set<number>();
+  let last = -Infinity;
+  for (const { level } of [...levels].sort((a, b) => a.level - b.level)) {
+    if (level - last < span * gap) continue;
+    out.add(level);
+    last = level;
+  }
+  return out;
+}
+
+const levelText = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
 /** Four-pane technical chart: candles+overlays, volume, RSI, MACD. */
 export function buildTechnicalChartOption(d: Analysis) {
   const line = (name: string, data: (number | null)[], color: string, width = 1.5, dash = false) => ({
@@ -19,10 +36,21 @@ export function buildTechnicalChartOption(d: Analysis) {
     lineStyle: { width, color, type: dash ? ("dashed" as const) : ("solid" as const) },
     color,
   });
+  const lows = d.candles.flatMap((c) => (c ? [Math.min(...(c as number[]))] : []));
+  const highs = d.candles.flatMap((c) => (c ? [Math.max(...(c as number[]))] : []));
+  const levels = [...(d.support ?? []), ...(d.resistance ?? [])];
+  const named = labelled(levels, Math.max(...highs, 0) - Math.min(...lows, Infinity));
+  const levelLabel = (kind: "S" | "R", l: Level) =>
+    named.has(l.level) ? { formatter: `${kind} ${levelText(l.level)} ×${l.touches}` } : { show: false };
+  const paneTitle = (text: string, top: string) => ({
+    text, left: 64, top, textStyle: { color: INK_MUTED, fontSize: 11, fontWeight: 500 as const },
+  });
   // One shared axis-data array: the four panes are zoom-linked copies.
   return {
     backgroundColor: "transparent",
     animation: false,
+    // The three smaller panes had no name on them.
+    title: [paneTitle("Volume", "44%"), paneTitle("RSI(14)", "58%"), paneTitle("MACD", "74.6%")],
     tooltip: {
       trigger: "axis",
       axisPointer: { type: "cross" },
@@ -97,17 +125,18 @@ export function buildTechnicalChartOption(d: Analysis) {
           symbol: "none",
           silent: true,
           animation: false,
-          label: { position: "insideEndTop", fontSize: 10, color: INK_MUTED },
+          // At the start of the line: at its end it lay over the latest prices.
+          label: { position: "insideStartTop", fontSize: 10, color: INK_MUTED },
           data: [
             ...(d.support ?? []).map((l) => ({
               yAxis: l.level,
               lineStyle: { color: UP, type: "dashed" as const, opacity: 0.55 },
-              label: { formatter: `S ${l.level.toLocaleString()} ×${l.touches}` },
+              label: levelLabel("S", l),
             })),
             ...(d.resistance ?? []).map((l) => ({
               yAxis: l.level,
               lineStyle: { color: DOWN, type: "dashed" as const, opacity: 0.55 },
-              label: { formatter: `R ${l.level.toLocaleString()} ×${l.touches}` },
+              label: levelLabel("R", l),
             })),
           ],
         },

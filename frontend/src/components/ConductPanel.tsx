@@ -46,8 +46,8 @@ export default function ConductPanel() {
   return (
     <PhoneFold
       className="conduct-panel"
-      keep="portfolio.conduct"
-      title="Conduct"
+      keep="goal.conduct"
+      title="Trading habits"
       note={
         data && (
           <span style={{ color: flagged ? "var(--amber)" : "var(--green)" }}>
@@ -93,8 +93,8 @@ export default function ConductPanel() {
             below cost), churn (adds to one name; trades against the slot budget) and fee drag —
             each ok / notice / warn with its evidence.{" "}
             {data.min_trade_amount
-              ? `Soft minimum per trade: ${data.min_trade_amount.toLocaleString()} ${data.currency} (Settings → Conduct).`
-              : "Set a soft minimum per trade in Settings → Conduct to flag small adds."}{" "}
+              ? `Smallest trade: ${data.min_trade_amount.toLocaleString()} ${data.currency} (Settings → Smallest trade).`
+              : "Set your smallest trade in Settings to flag small purchases."}{" "}
             The Moves desk reads these same checks and must size around a flagged habit; the
             Placed and Filled forms show a name's flag before you write.
           </Hint>

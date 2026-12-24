@@ -19,7 +19,7 @@ export function useDeleteView(): DeleteView {
   return useSyncExternalStore(deletes.subscribe, deletes.getView);
 }
 
-/** Hide the row now and send `DELETE path` after 6 seconds (or when the page
+/** Hide the row now and send `DELETE path` after 10 seconds (or when the page
  * is left). Undo in the toast cancels it. */
 export function deleteWithUndo(
   req: Omit<DeleteRequest, "send"> & { path: string },

@@ -204,6 +204,12 @@
   --cat-8-dim: #d34f4f99;
 }
 
+/* What is marked hidden stays hidden, also when its layout sets a display of
+ * its own: the Income panel's grid once kept a folded panel on screen. */
+[hidden] {
+  display: none !important;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;

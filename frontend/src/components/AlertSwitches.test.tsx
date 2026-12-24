@@ -11,9 +11,9 @@ describe("AlertSwitches (the two alert switches, in the phone Options fold and t
       <AlertSwitches alert={{ rule: "DAY_GAIN", repeat: true, session_only: false }} onChange={noop} />,
     );
     expect(html).toContain("Repeat");
-    expect(html).toContain("Regular session");
+    expect(html).toContain("Market hours only");
     expect(html).toMatch(/aria-pressed="true"[^>]*>Repeat/);
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Regular session/);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Market hours only/);
   });
 
   it("a price alert has only the regular-session switch", () => {
@@ -21,6 +21,6 @@ describe("AlertSwitches (the two alert switches, in the phone Options fold and t
       <AlertSwitches alert={{ rule: "PRICE_ABOVE", repeat: false, session_only: true }} onChange={noop} />,
     );
     expect(html).not.toContain("Repeat");
-    expect(html).toContain("Regular session");
+    expect(html).toContain("Market hours only");
   });
 });

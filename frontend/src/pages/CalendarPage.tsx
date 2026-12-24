@@ -32,7 +32,7 @@ const FILTERS: { key: string; label: string }[] = [
   { key: "earnings", label: "Earnings" },
   { key: "dividend", label: "Dividends" },
   { key: "macro", label: "Macro" },
-  { key: "advisor", label: "Advisor" },
+  { key: "advisor", label: "Adviser" },
 ];
 
 const KIND_HINT: Record<string, string> = {
@@ -40,7 +40,7 @@ const KIND_HINT: Record<string, string> = {
   dividend: "From Yahoo's dividend fields — best-effort, so it carries an est. tag",
   macro: "Official release schedule (BLS / Federal Reserve), maintained in the app",
   advisor:
-    "A standing call from the scorecard, on the last day a trade still counts as following it — or on the day it resolved, with the outcome. Tap to open the Advisor",
+    "A suggestion of the adviser, on the last day to follow it, or on the day it was closed. Tap to open the Adviser page",
 };
 
 /** Events a day's cell spells out; the rest are counted. */
@@ -86,6 +86,7 @@ export default function CalendarPage() {
   const holdings = useFetch(() => api.holdings(), []);
   // Only for macro_calendar_ends: a failed read just hides the notice.
   const status = useFetch(() => api.dataStatus(), []);
+  const settings = useFetch(() => api.settings(), []);
   const [filter, setFilter] = useState("all");
   // The month on show and the picked day; null = this month, nothing picked.
   const [monthPick, setMonth] = useState<string | null>(null);
@@ -343,8 +344,16 @@ export default function CalendarPage() {
               <h3>Coming up</h3>
               {coming.length === 0 && (
                 <p className="muted">
-                  Nothing scheduled. Earnings dates need the Alpha Vantage key in Settings; macro
-                  dates and advisor deadlines appear on their own.
+                  {filter === "dividend"
+                    ? "No dividend dates known yet. They come from Yahoo once a day, for the shares you hold."
+                    : "Nothing scheduled."}
+                </p>
+              )}
+              {/* An empty list must not read as "nothing is coming". */}
+              {settings.data?.alphavantage_configured === false && (filter === "all" || filter === "earnings") && (
+                <p className="cal-missing">
+                  Your companies&apos; earnings dates are missing here: they need the free Alpha Vantage key.{" "}
+                  <Link to="/settings">Add it in Settings</Link>
                 </p>
               )}
               {coming.map((d) => (

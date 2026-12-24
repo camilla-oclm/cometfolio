@@ -21,7 +21,7 @@ import { parseServerDate } from "../format";
  * carried the note; what the record then shows is read back on the row. */
 
 const KIND_LABELS: Record<string, string> = {
-  review: "CIO review",
+  review: "Risk review",
   moves: "Moves",
   journal: "Journal",
 };
@@ -240,7 +240,7 @@ export default function InvestorNotesPanel({
     }
   }
 
-  // Hidden at once; sent after the toast's 6 seconds (or when the page is left).
+  // Hidden at once; sent after the toast's 10 seconds (or when the page is left).
   function removeNote(n: InvestorNote) {
     setError(null);
     deleteWithUndo({

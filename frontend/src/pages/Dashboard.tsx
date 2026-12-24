@@ -20,9 +20,12 @@ import { TodayPanel } from "../components/CallRegistry";
 import DailyBriefCard from "../components/DailyBriefCard";
 import { ShareModal } from "../components/ShareCard";
 import { PERIODS, windowHistory, windowPerformance, windowShadow } from "../chartWindow";
+import { AddCashFlow, AddCashFlowButton } from "../components/CashFlowForms";
 import ContributionPanel from "../components/ContributionPanel";
 import PeriodPills from "../components/PeriodPills";
+import { adviceLine } from "../adviceLine";
 import { allocationRows } from "../allocation";
+import { BENCHMARKS, benchmarkName } from "../benchmarks";
 import { AsOf, EmptyState, ErrorNote, Hint, Spinner, StatCard } from "../components/ui";
 import {
   ACCENT,
@@ -37,14 +40,6 @@ import {
   WARM,
   X_LABEL,
 } from "../chartTheme";
-
-// Curated benchmark choices; the API accepts any Yahoo symbol.
-const BENCHMARKS: Record<string, string> = {
-  SPY: "S&P 500",
-  URTH: "MSCI World",
-  QQQ: "Nasdaq-100",
-  ACWI: "MSCI ACWI",
-};
 
 export default function Dashboard() {
   const phone = usePhone();
@@ -62,12 +57,13 @@ export default function Dashboard() {
   const shadow = useFetch(() => api.shadowBook(), []);
   const [periodDays, setPeriodDays] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [explaining, setExplaining] = useState(false);
   // A One Button run may have extracted new calls — bump to refetch the
   // Today table with everything else.
   const [todayVersion, setTodayVersion] = useState(0);
 
   const benchmark = settings.data?.benchmark ?? "SPY";
-  const benchLabel = BENCHMARKS[benchmark] ?? benchmark;
+  const benchLabel = benchmarkName(benchmark);
   const [benchError, setBenchError] = useState<string | null>(null);
   const changeBenchmark = async (b: string) => {
     try {
@@ -126,7 +122,8 @@ export default function Dashboard() {
         <div className="panel">
           <EmptyState title="No holdings yet">
             Add your first buy on the <Link to="/portfolio">Portfolio</Link> page and
-            your dashboard will come to life.
+            your dashboard will come to life, or go back to the{" "}
+            <Link to="/welcome">welcome page</Link>.
           </EmptyState>
         </div>
       </>
@@ -160,6 +157,15 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="page-actions">
+          <div className="page-btns">
+          <button
+            type="button"
+            className="ghost"
+            aria-expanded={explaining}
+            onClick={() => setExplaining((v) => !v)}
+          >
+            {explaining ? "Hide" : "What do these mean?"}
+          </button>
           <button
             className="ghost"
             onClick={() => void refreshLive()}
@@ -168,6 +174,7 @@ export default function Dashboard() {
           >
             {refreshing ? "Refreshing…" : "Refresh"}
           </button>
+          </div>
           <div className="muted fetch-note">
             Last fetch {lastQuote} · auto ~15 min
           </div>
@@ -175,6 +182,7 @@ export default function Dashboard() {
       </div>
 
       {summary.error && <ErrorNote message={summary.error} />}
+      {explaining && <FigureGuide />}
 
       {/* The eight figures as one strip: the four that matter most, then the
           secondary ones (2026-09-09 review F11; a row of small tiles on a
@@ -269,7 +277,7 @@ export default function Dashboard() {
       {/* Two columns on a desktop, one list on a phone (look.css). On the left
           what to do today: the standing calls, most urgent first (2026-09-06
           review, U1), the run and the brief; the full table with its tickets
-          and buttons lives on the Advisor page. On the right how the book did:
+          and buttons lives on the Adviser page. On the right how the book did:
           one period control, in the first panel, drives all three. */}
       <div className="dash-cols">
         <div className="dash-side">
@@ -315,7 +323,7 @@ export default function Dashboard() {
             <Hint label="how to read it">
               Time-weighted return: adding or withdrawing cash doesn't move these lines, only
               price action and dividends do. The dashed line is the book that followed every
-              advisor call at its stated size on the call day — "with advice vs without" on one
+              suggestion of the adviser, on the day it was made — with advice and without, on one
               axis.
             </Hint>
             {benchError && <ErrorNote message={`Benchmark change failed: ${benchError}`} />}
@@ -332,9 +340,9 @@ export default function Dashboard() {
             {shadow.data && shadow.data.calls > 0 && (
               <div
                 className="muted chart-foot"
-                title="The shadow book: your trade log plus one synthetic trade per call you did not act on, applied on the call day at the call's basis price and stated size — what following every call would have been worth, flows stripped like the other lines"
+                title={shadow.data.summary}
               >
-                Dashed line · {shadow.data.summary}
+                {adviceLine(shadow.data, benchLabel)}
               </div>
             )}
             {sharing && <ShareModal onClose={() => setSharing(false)} />}
@@ -343,7 +351,9 @@ export default function Dashboard() {
           <div className="dash-pair">
             <div className="panel value-panel">
               <div className="row-split">
-                <h3>Portfolio value & invested capital</h3>
+                <h3>
+                  Holdings over time <span className="h-note">cash not included</span>
+                </h3>
                 <PeriodNote days={periodDays} />
                 <PeriodPills value={periodDays} onChange={setPeriodDays} />
               </div>
@@ -368,11 +378,39 @@ export default function Dashboard() {
 
           <div className="panel cash-panel">
             {cash.error && <ErrorNote message={cash.error} />}
-            {cash.data ? <CashPanel report={cash.data} /> : !cash.error && <Spinner />}
+            {cash.data ? <CashPanel report={cash.data} onChanged={reloadAll} /> : !cash.error && <Spinner />}
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** The figures of the strip and the chart in plain words, opened from the page
+ * heading (2026-12-24 usability test: nobody could say why they differ). */
+function FigureGuide() {
+  return (
+    <dl className="panel figure-guide">
+      <dt>Total value</dt>
+      <dd>What your shares are worth now, plus the cash at your broker.</dd>
+      <dt>Total P&L</dt>
+      <dd>Profit or loss so far: on shares you still hold (unrealized) and on shares you
+        sold (realized). Dividends are counted apart.</dd>
+      <dt>Return (XIRR)</dt>
+      <dd>
+        What your own money earned, counting when you put it in. It starts from the prices you paid. After a year it
+        is per year. Goal shows the same figure.
+      </dd>
+      <dt>Portfolio (TWR)</dt>
+      <dd>
+        The line in the chart: how well the shares did, whatever you deposited and when. It counts from the closing
+        price of each day, so it differs a little from the return above. Use it to compare with the market.
+      </dd>
+      <dt>Risk theme</dt>
+      <dd>The group of shares closest to, or furthest over, the limit you set for it.</dd>
+      <dt>News mood</dt>
+      <dd>How the latest news on your shares reads: good, neutral or bad.</dd>
+    </dl>
   );
 }
 
@@ -385,7 +423,9 @@ function AllocationPanel({ risk }: { risk: RiskReport }) {
   return (
     <div className="panel allocation-panel">
       <div className="row-split">
-        <h3>Allocation by {by}</h3>
+        <h3>
+          Allocation by {by} <span className="h-note">cash not counted</span>
+        </h3>
         <Link to="/risk" className="h-link">
           Risk details
         </Link>
@@ -442,20 +482,8 @@ function ThemeTile({ themes }: { themes: ThemeExposure[] }) {
   );
 }
 
-function CashPanel({ report }: { report: CashReport }) {
-  if (!report.has_flows) {
-    return (
-      <>
-        <h3>Cash positions</h3>
-        <EmptyState title="No deposits recorded yet">
-          Import your broker statement in <Link to="/settings#import">Settings</Link> (or add
-          deposits on the <Link to="/goal">Goal</Link> page) and your uninvested cash per
-          currency appears here.
-        </EmptyState>
-      </>
-    );
-  }
-
+export function CashPanel({ report, onChanged }: { report: CashReport; onChanged: () => void }) {
+  const [adding, setAdding] = useState(false);
   const anyNegative = report.positions.some((p) => p.balance < 0);
 
   const breakdown = (p: (typeof report.positions)[number]) => {
@@ -472,74 +500,87 @@ function CashPanel({ report }: { report: CashReport }) {
     <>
       <div className="row-split">
         <h3>Cash positions</h3>
-        {report.total_base != null && (
-          <span className="h-figures">
-            Total ≈ <b>{fmtMoney(report.total_base)}</b>
-            {report.total_free_base != null &&
-              report.total_free_base !== report.total_base && (
-                <>
-                  {" · free "}
-                  <b>{fmtMoney(report.total_free_base)}</b>
-                </>
-              )}
-          </span>
-        )}
+        <div className="cash-head">
+          {report.has_flows && report.total_base != null && (
+            <span className="h-figures">
+              Total ≈ <b>{fmtMoney(report.total_base)}</b>
+              {report.total_free_base != null &&
+                report.total_free_base !== report.total_base && (
+                  <>
+                    {" · free "}
+                    <b>{fmtMoney(report.total_free_base)}</b>
+                  </>
+                )}
+            </span>
+          )}
+          <AddCashFlowButton open={adding} onToggle={() => setAdding((v) => !v)} />
+        </div>
       </div>
       <Hint>
         Uninvested cash per currency, derived from deposits, withdrawals, trades and
-        dividends. Resting buy orders earmark cash until they fill.
+        dividends. Resting buy orders earmark cash until they fill. The deposits and
+        withdrawals themselves are listed on the Goal page.
       </Hint>
+      {adding && <AddCashFlow onSaved={onChanged} baseCurrency={report.base_currency} />}
+      {!report.has_flows && (
+        <EmptyState title="No deposits recorded yet">
+          Add your deposits here, or import your broker statement in{" "}
+          <Link to="/settings#import">Settings</Link>, and your uninvested cash per currency
+          appears.
+        </EmptyState>
+      )}
       {/* One line per currency: the balance, what it is worth in the base
           currency, where it came from, and how much of it orders hold. */}
-      <div className="cash-list">
-        {report.positions.map((p) => (
-          <div key={p.currency} className="cash-row">
-            <span className="cash-ccy">{p.currency}</span>
-            <span className={"cash-balance" + (p.balance < 0 ? " short" : "")}>
-              {fmtMoney(p.balance, p.currency)}
-            </span>
-            <span className="cash-base">
-              {p.currency !== report.base_currency && p.balance_base != null &&
-                `≈ ${fmtMoney(p.balance_base)}`}
-            </span>
-            <span className="cash-flows">
-              {breakdown(p) || "No activity"}
-              {p.incoming > 0 &&
-                ` · incoming from resting sells ${fmtMoney(p.incoming, p.currency)}`}
-            </span>
-            {p.reserved > 0 && (
-              <span className="cash-split">
-                {/* free vs order-earmarked split of the balance */}
-                <span className="cash-bar" aria-hidden="true">
-                  <span
-                    className="held"
-                    style={{
-                      width: `${Math.min((p.reserved / Math.max(p.balance, p.reserved)) * 100, 100)}%`,
-                    }}
-                  />
-                  {p.free > 0 && (
-                    <span className="free" style={{ width: `${(p.free / p.balance) * 100}%` }} />
-                  )}
-                </span>
-                <span>
-                  reserved for orders <b>{fmtMoney(p.reserved, p.currency)}</b>
-                  {" · "}
-                  <span className={p.free < 0 ? "short" : undefined}>
-                    free <b>{fmtMoney(p.free, p.currency)}</b>
-                    {p.free < 0 ? " — orders exceed this cash" : ""}
+      {report.has_flows && (
+        <div className="cash-list">
+          {report.positions.map((p) => (
+            <div key={p.currency} className="cash-row">
+              <span className="cash-ccy">{p.currency}</span>
+              <span className={"cash-balance" + (p.balance < 0 ? " short" : "")}>
+                {fmtMoney(p.balance, p.currency)}
+              </span>
+              <span className="cash-base">
+                {p.currency !== report.base_currency && p.balance_base != null &&
+                  `≈ ${fmtMoney(p.balance_base)}`}
+              </span>
+              <span className="cash-flows">
+                {breakdown(p) || "No activity"}
+                {p.incoming > 0 &&
+                  ` · incoming from resting sells ${fmtMoney(p.incoming, p.currency)}`}
+              </span>
+              {p.reserved > 0 && (
+                <span className="cash-split">
+                  {/* free vs order-earmarked split of the balance */}
+                  <span className="cash-bar" aria-hidden="true">
+                    <span
+                      className="held"
+                      style={{
+                        width: `${Math.min((p.reserved / Math.max(p.balance, p.reserved)) * 100, 100)}%`,
+                      }}
+                    />
+                    {p.free > 0 && (
+                      <span className="free" style={{ width: `${(p.free / p.balance) * 100}%` }} />
+                    )}
+                  </span>
+                  <span>
+                    reserved for orders <b>{fmtMoney(p.reserved, p.currency)}</b>
+                    {" · "}
+                    <span className={p.free < 0 ? "short" : undefined}>
+                      free <b>{fmtMoney(p.free, p.currency)}</b>
+                      {p.free < 0 ? " — orders exceed this cash" : ""}
+                    </span>
                   </span>
                 </span>
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-      {anyNegative && (
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {report.has_flows && anyNegative && (
         <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>
           A negative balance usually means your broker auto-converted from another
           currency (e.g. a EUR top-up funding a USD trade). Record that conversion
-          as an exchange on the <Link to="/goal">Goal</Link> page
-          and the balances will line up.
+          with Add cash flow, as an exchange, and the balances will line up.
         </div>
       )}
     </>
@@ -633,8 +674,8 @@ function performanceChartOption(
     legend: legendWithLast({
       "Portfolio (TWR)": pct(lastOf(points.map((p) => p.portfolio))),
       [benchLabel]: pct(lastOf(points.map((p) => p.benchmark))),
-      "With advice (TWR)": shadow ? pct(lastOf(points.map((p) => shadow.get(p.date)))) : null,
-    }, phone ? { "Portfolio (TWR)": "Portfolio", "With advice (TWR)": "Advice" } : null),
+      "With the adviser": shadow ? pct(lastOf(points.map((p) => shadow.get(p.date)))) : null,
+    }, phone ? { "Portfolio (TWR)": "Portfolio", "With the adviser": "Adviser" } : null),
     grid: { left: 4, right: 48, top: 30, bottom: 22 },
     xAxis: dateAxis(points.map((p) => p.date)),
     yAxis: valueAxis((v) => `${v - 100 > 0 ? "+" : ""}${(v - 100).toFixed(0)}%`),
@@ -660,7 +701,7 @@ function performanceChartOption(
       ...(shadow && shadow.size > 0
         ? [
             {
-              name: "With advice (TWR)",
+              name: "With the adviser",
               type: "line",
               data: points.map((p) => shadow.get(p.date) ?? null),
               showSymbol: false,
@@ -682,16 +723,16 @@ function historyChartOption(points: HistoryPoint[]) {
     backgroundColor: "transparent",
     tooltip: { trigger: "axis", ...TOOLTIP, valueFormatter: money },
     legend: legendWithLast({
-      "Portfolio value": money(lastOf(points.map((p) => p.value))),
-      "Invested capital": money(lastOf(points.map((p) => p.cost_basis))),
-      "Net deposited": money(lastOf(points.map((p) => p.net_deposited))),
-    }, { "Portfolio value": "Value", "Invested capital": "Invested", "Net deposited": "Deposited" }),
+      "Holdings": money(lastOf(points.map((p) => p.value))),
+      "Cost": money(lastOf(points.map((p) => p.cost_basis))),
+      "Deposited": money(lastOf(points.map((p) => p.net_deposited))),
+    }, null),
     grid: { left: 4, right: 56, top: 30, bottom: 22 },
     xAxis: dateAxis(points.map((p) => p.date)),
     yAxis: valueAxis((v) => sym + v.toLocaleString("en-US")),
     series: [
       {
-        name: "Portfolio value",
+        name: "Holdings",
         type: "line",
         data: points.map((p) => p.value),
         showSymbol: false,
@@ -700,7 +741,7 @@ function historyChartOption(points: HistoryPoint[]) {
         z: 4, // over the others (a line's own default is 3)
       },
       {
-        name: "Invested capital",
+        name: "Cost",
         type: "line",
         data: points.map((p) => p.cost_basis),
         showSymbol: false,
@@ -711,7 +752,7 @@ function historyChartOption(points: HistoryPoint[]) {
       ...(hasDeposits
         ? [
             {
-              name: "Net deposited",
+              name: "Deposited",
               type: "line" as const,
               step: "end" as const,
               data: points.map((p) => p.net_deposited),

@@ -1,0 +1,102 @@
+/* The welcome page: numbered rows in one panel, what and why at the left, the
+ * controls beside it, where it stands at the right. */
+
+.welcome {
+  max-width: 1120px;
+}
+
+.welcome-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.welcome-step {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr) auto;
+  gap: 4px 28px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.welcome-what {
+  position: relative;
+  padding-left: 26px;
+}
+
+.welcome-what::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.welcome-what h3 {
+  margin: 0 0 2px;
+}
+
+.welcome-what p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.welcome-state {
+  min-width: 96px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.welcome-claude {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.welcome-claude > span {
+  flex: 1 1 260px;
+}
+
+.welcome-import {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.welcome-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 12px;
+}
+
+@media (max-width: 800px) {
+  /* The title and its state on one line, the controls under them. */
+  .welcome-step {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .welcome-how {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+
+  .welcome-state {
+    min-width: 0;
+  }
+
+  .welcome-foot {
+    flex-wrap: wrap;
+  }
+
+  .welcome-foot button {
+    flex: 1 1 100%;
+  }
+}

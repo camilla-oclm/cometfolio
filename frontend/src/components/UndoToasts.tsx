@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Icon from "./Icons";
 import { useLocation } from "react-router";
 import { useDeleteView } from "../hooks/useDeletes";
 import { deletes, toastText } from "../pendingDeletes";
+import { savedNotes } from "../savedNotes";
 
-/** The "Deleted · Undo" toasts (F6), rendered once in the app shell. It also
+/** The "Deleted · Undo" toasts (F6) and the "Added: …" lines, rendered once in the app shell. It also
  * sends every pending delete when the page is left: a change of route (read
  * from the router, not from a component's unmount, which React StrictMode
  * fires twice in development), `pagehide`, and the tab turning hidden (the last
@@ -43,10 +44,16 @@ export function useDeleteLifecycle(): number {
 
 export default function UndoToasts() {
   const { pending, notices } = useDeleteView();
-  if (pending.length === 0 && notices.length === 0) return null;
+  const saved = useSyncExternalStore(savedNotes.subscribe, savedNotes.get);
+  if (pending.length === 0 && notices.length === 0 && saved.length === 0) return null;
   return (
     <div className="undo-toasts">
       <div role="status" aria-live="polite">
+        {saved.map((n) => (
+          <div key={n.key} className="undo-toast saved">
+            <span className="undo-text">{n.message}</span>
+          </div>
+        ))}
         {pending.map((p) => (
           <div key={p.key} className="undo-toast">
             <span className="undo-text">

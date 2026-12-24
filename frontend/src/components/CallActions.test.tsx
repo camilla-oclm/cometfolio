@@ -186,7 +186,7 @@ describe("TradeSlotsChip", () => {
     const html = renderToStaticMarkup(
       <TradeSlotsChip slots={{ budget: 12, used: 3, resting: 1, remaining: 8, period_start: "2026-08-20", renews_on: "2026-09-20" }} />
     );
-    expect(html).toContain("Trade slots: 3 of 12 used · 1 resting · 8 free · renews " + fmtDay("2026-09-20"));
+    expect(html).toContain("Free trades: 3 of 12 used · 1 waiting · 8 free · renews " + fmtDay("2026-09-20"));
     expect(html).toContain("today-status open");
     const tight = renderToStaticMarkup(
       <TradeSlotsChip slots={{ budget: 12, used: 12, resting: 0, remaining: 0, period_start: "2026-08-20", renews_on: "2026-09-20" }} />

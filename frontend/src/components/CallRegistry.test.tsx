@@ -128,15 +128,15 @@ describe("sessionsLeft", () => {
 
 describe("openStatus", () => {
   it("reads the deadline as sessions, urgency and closure", () => {
-    expect(openStatus(call(), "2026-09-07")).toMatchObject({ text: "3 sessions left", tone: "open" });
-    expect(openStatus(call(), "2026-09-09")).toMatchObject({ text: "1 session left", tone: "urgent" });
+    expect(openStatus(call(), "2026-09-07")).toMatchObject({ text: "3 trading days left", tone: "open" });
+    expect(openStatus(call(), "2026-09-09")).toMatchObject({ text: "1 trading day left", tone: "urgent" });
     expect(openStatus(call(), "2026-09-10")).toMatchObject({ text: "act today", tone: "urgent" });
     expect(openStatus(call(), "2026-09-14")).toMatchObject({
-      text: "window closed · unacted",
+      text: "too late · not done",
       tone: "closed",
     });
     expect(openStatus(call({ followed: "order" }), "2026-09-14")).toMatchObject({
-      text: "order resting",
+      text: "order placed",
       tone: "order",
     });
   });
@@ -181,8 +181,8 @@ describe("TodayTable", () => {
     expect(html).toContain("187.4");
     expect(html).toContain("now 230");
     expect(html).toContain("from cash");
-    expect(html).toContain("4 sessions left"); // Tue 8 … Fri 11: the Saturday act-by's last session is the Friday
-    expect(html).toContain("3 sessions left"); // MRK, Thu 10
+    expect(html).toContain("4 trading days left"); // Tue 8 … Fri 11: the Saturday act-by's last session is the Friday
+    expect(html).toContain("3 trading days left"); // MRK, Thu 10
     expect(html).toContain("badge bullish"); // buy
     expect(html).toContain("badge bearish"); // exit
     // The phone fold carries the hidden columns inside the ticker cell.
@@ -192,7 +192,7 @@ describe("TodayTable", () => {
     expect(html).toContain("-2.00%");
     expect(html).toContain(`from 30.00 · close ${fmtDay("2026-09-04")} → ${fmtDay("2026-09-04")}`);
     expect(html).toContain("cost-marker cost");
-    expect(html).toContain("unexecuted</span>");
+    expect(html).toContain("not done</span>");
     // The class hooks the phone card layout hangs on (2026-09-09): the
     // action badge top-right, the status chips in one wrapping row.
     expect(html).toContain('class="action-cell"');
@@ -218,11 +218,11 @@ describe("TodayRecap (the Dashboard's compact face, 2026-09-09)", () => {
     expect(html.match(/href="\/advisor"/g)?.length).toBe(3);
     expect(html).toContain("<strong>MRK</strong>");
     expect(html).toContain('class="action bearish">exit<');
-    expect(html).toContain('class="state open">3 sessions left<'); // Thu 10 Sep: three sessions out reads calm
+    expect(html).toContain('class="state open">3 trading days left<'); // Thu 10 Sep: three sessions out reads calm
     expect(html).toContain('class="action bullish">buy<');
-    expect(html).toContain('class="state order">order resting<');
+    expect(html).toContain('class="state order">order placed<');
     expect(html).toContain('class="action neutral">trim<');
-    expect(html).toContain('class="state closed">window closed · unacted<');
+    expect(html).toContain('class="state closed">too late · not done<');
     // The hover carries the name, the size and the deadline.
     expect(html).toContain("Merck · Sell fully · full position · act by");
     // The recap reads; the Advisor page acts.
@@ -297,13 +297,13 @@ describe("CallRow declined", () => {
 
 describe("costMarker", () => {
   it("marks only unacted sell-side calls, red for a fall and green for a rise", () => {
-    expect(costMarker(call())).toMatchObject({ text: "unexecuted · cost so far -2.00%", tone: "cost" });
+    expect(costMarker(call())).toMatchObject({ text: "not done · cost so far -2.00%", tone: "cost" });
     expect(costMarker(call({ ret_now_pct: 3.5 }))).toMatchObject({
-      text: "unexecuted · up +3.50% since the call",
+      text: "not done · up +3.50% since",
       tone: "up",
     });
     // The 90-day verdict wins once it exists.
-    expect(costMarker(call({ ret_90_pct: -9 }))?.text).toBe("unexecuted · cost so far -9.00%");
+    expect(costMarker(call({ ret_90_pct: -9 }))?.text).toBe("not done · cost so far -9.00%");
     expect(costMarker(call({ action: "buy" }))).toBeNull();
     expect(costMarker(call({ outcome: "acted", followed: "yes" }))).toBeNull();
     expect(costMarker(call({ outcome: "untriggered", level: 25 }))).toBeNull();
@@ -398,11 +398,11 @@ describe("dispute (WP5b)", () => {
   it("is a flag, never a status: the state line reads awaiting, then answered with the record's outcome", () => {
     expect(disputeState(call())).toBeNull();
     const awaiting = call({ disputed_at: "2026-09-07T10:00:00", dispute: "the 10-Q is the tell" });
-    expect(openStatus(awaiting, "2026-09-07").text).toBe("3 sessions left"); // the chip is untouched
+    expect(openStatus(awaiting, "2026-09-07").text).toBe("3 trading days left"); // the chip is untouched
     const a = disputeState(awaiting)!;
     expect(a.answered).toBe(false);
-    expect(a.text).toContain("disputed");
-    expect(a.text).toContain("“the 10-Q is the tell” · awaiting the next Moves");
+    expect(a.text).toContain("you disagreed on");
+    expect(a.text).toContain("“the 10-Q is the tell” · the next Moves report answers");
     // A dispute on a call that resolved keeps the words without the wait.
     const settled = disputeState(call({ status: "declined", disputed_at: "2026-09-07T10:00:00", dispute: "why" }))!;
     expect(settled.text).not.toContain("awaiting");
@@ -417,7 +417,7 @@ describe("dispute (WP5b)", () => {
       })
     )!;
     expect(answered.answered).toBe(true);
-    expect(answered.text).toContain("by Moves #103: re-sized");
+    expect(answered.text).toContain("in Moves report #103: re-sized");
   });
 
   it("renders the awaiting line with Withdraw, and the answer with its report link", () => {
@@ -437,16 +437,16 @@ describe("dispute (WP5b)", () => {
         <TodayTable today="2026-09-07" calls={[awaiting]} quotes={quotes} onChanged={() => {}} />
       </MemoryRouter>
     );
-    expect(pending).toContain("awaiting the next Moves");
-    expect(pending).toContain("Withdraw dispute");
+    expect(pending).toContain("the next Moves report answers");
+    expect(pending).toContain("Take it back");
     expect(pending).toContain(">Answer<"); // the call still stands to be acted on
     const readOnly = renderToStaticMarkup(
       <MemoryRouter>
         <TodayTable today="2026-09-07" calls={[awaiting]} quotes={quotes} />
       </MemoryRouter>
     );
-    expect(readOnly).toContain("awaiting the next Moves");
-    expect(readOnly).not.toContain("Withdraw dispute");
+    expect(readOnly).toContain("the next Moves report answers");
+    expect(readOnly).not.toContain("Take it back");
 
     const answered = call({
       disputed_at: "2026-09-07T10:00:00",
@@ -461,10 +461,10 @@ describe("dispute (WP5b)", () => {
         <CallRow call={answered} onChanged={() => {}} />
       </MemoryRouter>
     );
-    expect(done).toContain("by Moves #103: kept");
+    expect(done).toContain("in Moves report #103: kept");
     expect(done).toContain("MRK — kept: the cash burn is the tell.");
     expect(done).toContain("/advisor?report=103");
-    expect(done).not.toContain("Withdraw dispute");
+    expect(done).not.toContain("Take it back");
     // The paragraph folds under a closed toggle: the verdict reads on the
     // state line, the answer on demand (it was eating the phone screen).
     expect(done).toContain('<details class="dispute-fold"><summary');
@@ -474,10 +474,10 @@ describe("dispute (WP5b)", () => {
   it("words the accountability line both ways", () => {
     expect(disputesLine(overall())).toBeNull();
     expect(disputesLine(overall({ disputes_raised: 3, disputes_answered: 3, disputes_changed: 1 }))).toBe(
-      "You disputed 3 calls · 3 answered · the adviser changed 1"
+      "You disagreed with 3 suggestions · 3 answered · the adviser changed 1"
     );
     expect(disputesLine(overall({ disputes_raised: 1 }))).toBe(
-      "You disputed 1 call · 0 answered · the adviser changed 0"
+      "You disagreed with 1 suggestion · 0 answered · the adviser changed 0"
     );
   });
 });
@@ -495,10 +495,10 @@ describe("reviewBadge (WP4)", () => {
     )!;
     expect(agreed.text).toContain("✓ reviewed");
     expect(agreed.tone).toBe("open");
-    expect(agreed.hint).toContain("agrees with this call");
+    expect(agreed.hint).toContain("agrees with this suggestion");
     expect(agreed.hint).toContain("window ends Thursday");
     const disputed = reviewBadge(call({ review_verdict: "dispute", review_verdict_text: "level is stale" }))!;
-    expect(disputed.text).toBe("desk disputes");
+    expect(disputed.text).toBe("review disagrees");
     expect(disputed.tone).toBe("urgent");
     const html = renderToStaticMarkup(
       <MemoryRouter>
@@ -506,7 +506,7 @@ describe("reviewBadge (WP4)", () => {
       </MemoryRouter>
     );
     expect(html).toContain("review-badge");
-    expect(html).toContain("desk disputes");
+    expect(html).toContain("review disagrees");
   });
 });
 
@@ -525,11 +525,11 @@ describe("nextCashText (WP6)", () => {
         { call_id: 2, ticker: "NVDA", size_hint: "~$100", act_by: null, funding: "cash" },
       ],
     });
-    expect(text).toContain("Next deposit: €300 still due this month of the €500 plan · €1,200 behind over 6 months → earmarked: CSCO ~$100 staged (by ");
+    expect(text).toContain("Next deposit: €300 still due this month of the €500 plan · €1,200 behind over 6 months → meant for: CSCO ~$100 staged (by ");
     expect(text).toMatch(/\(by (18 Sep|Sep 18)\), then NVDA ~\$100$/);
     expect(
       nextCashText({ planned_monthly: 500, this_month_net: 500, this_month_remaining: 0, shortfall: 0, monthly_gap: 0, window_months: 3, currency: "USD", earmarks: [] })
-    ).toBe("Next deposit: this month's $500 is in · on plan over 3 months → no buy-side call waiting for it");
+    ).toBe("Next deposit: this month's $500 is in · on plan over 3 months → no suggestion to buy is waiting for it");
   });
 });
 
@@ -562,9 +562,9 @@ describe("TodayTable resolved mode (the Scorecard's Resolved list, 2026-09-14)",
     expect(html).toContain("✓ followed");
     expect(html).toContain("today-status done");
     expect(html).toContain("stood down");
-    expect(html).toContain(">Resolved<"); // the column that reads Act by on the Open list
+    expect(html).toContain(">Closed<"); // the column that reads Act by on the Open list
     expect(html).not.toContain(">Act by<");
-    expect(html).not.toContain("sessions left");
+    expect(html).not.toContain("trading days left");
     // No ticket and no buttons, although the table can write (Reconsider
     // and the dispute line live in the expanded record).
     expect(html).not.toContain("Placed");

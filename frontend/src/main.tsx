@@ -13,6 +13,7 @@ import "./holding.css";
 import "./folds.css";
 import "./news.css";
 import "./calendar.css";
+import "./welcome.css";
 import "./phone.css"; // the phone layout overrides the rest
 import "./look.css"; // last: the look (font, surfaces, density) over all of it
 import { installTableFade } from "./tableFade";

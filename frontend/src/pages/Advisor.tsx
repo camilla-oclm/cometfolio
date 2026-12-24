@@ -22,6 +22,7 @@ import {
   fmtDay,
   sampleCaveat,
 } from "../components/CallRegistry";
+import { adviceLine } from "../adviceLine";
 import InvestorNotesPanel from "../components/InvestorNotes";
 import WeeklyRecap from "../components/WeeklyRecap";
 import {
@@ -42,7 +43,7 @@ const DISMISS_LABELS: Record<DismissReason, string> = {
 };
 
 const KIND_LABELS: Record<string, string> = {
-  review: "CIO review",
+  review: "Risk review",
   moves: "Moves",
   journal: "Journal",
 };
@@ -58,11 +59,11 @@ const KIND_BUSY: Record<string, string> = {
 // Hover hint per lens when the integration is ready.
 const KIND_HINTS: Record<string, string> = {
   review:
-    "A candid CIO review plus a pre-mortem: what drives the portfolio, hidden overlaps, and the most likely ways it gets badly hurt — focused on what changed since its last run",
+    "What could go badly wrong with your portfolio: what drives it, where shares depend on the same thing, and what changed since the last review",
   moves:
-    "One capital-allocation report: ranks reductions (trim/exit) of your holdings and entries from your watchlist, with sales funding buys — it only ever suggests names you hold or watch; discovery candidates join in once you promote them below",
+    "What to buy, reduce or sell, in order of importance. It only names shares you hold or watch; new ideas join once you add them to the watchlist below",
   journal:
-    "A quarterly letter to yourself — the period's performance, decisions and news — plus a conduct audit citing your own trades",
+    "A letter about the last three months: how it went, what you decided, and what your own trades say about your habits",
 };
 
 function fmtDateTime(s: string): string {
@@ -548,18 +549,16 @@ function DiscoveryPanel() {
   return (
     <PhoneFold
       keep="advisor.discovery"
-      title="Discovery"
+      title="New ideas"
       note={d ? (pending.length > 0 ? `${pending.length} to review` : "none waiting") : undefined}
       open={running}
     >
       <div className="row-split">
         <div>
           <Hint>
-            Machine-source a few deeply researched tickers from your portfolio's gaps and the
-            market narrative's consequences — each finalist is quote-validated, then researched
-            (follow-up searches, page reads) into a written case: chain, numbers, bear case.
-            Promote the keepers to the watchlist; the Moves lens ranks them from there. Runs
-            weekly in the One Button; the button here runs it any time.
+            Looks for a few new shares that fit what your portfolio lacks, reads up on each, and writes
+            the case for and against. Add the ones you like to the watchlist; the Moves report then
+            considers them. One Button runs it once a week; the button here runs it any time.
           </Hint>
         </div>
         <button
@@ -752,7 +751,7 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
   return (
     <PhoneFold
       keep="advisor.scorecard"
-      title="Scorecard"
+      title="How good the advice was"
       note={
         running
           ? "extracting"
@@ -767,13 +766,10 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
       <div className="row-split">
         <div>
           <Hint>
-            The adviser's track record: every bottom-line commitment (buy / trim / exit) held
-            against your trades and the prices since. A repeated call folds into one standing
-            row (affirmations counted per day); an explicit hold — or a watch on a buy proposal
-            — stands the ticker's standing call down instead of scoring. A call anchored to a
-            stated price level is excused from the ignored bucket if the market never offered that
-            level. Returns run from the last close before each call to the newest stored close;
-            every row states its own basis.
+            How good the advice was: every suggestion (buy, trim, exit) against what you did and what
+            the price did since. A repeated suggestion stays one row; a later "hold" closes it. One
+            that waits for a price does not count as ignored if the share never got there. Returns run
+            from the last close before the suggestion to the newest one; every row says from when.
           </Hint>
         </div>
         {running ? (
@@ -842,7 +838,7 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
             }
           />
           <StatCard
-            label="Open calls"
+            label="Open suggestions"
             value={String(o.open_calls)}
             sub={`${o.calls} all-time`}
           />
@@ -858,16 +854,16 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
         <div
           className="muted"
           style={{ fontSize: 12, marginTop: 4 }}
-          title="The shadow book: your trade log plus one synthetic trade per call you did not act on, applied on the call day at the call's basis price and stated size, as a time-weighted return beside the real book's — drawn as the dashed line on the Dashboard's performance chart"
+          title={shadow.data.summary}
         >
-          {shadow.data.summary} <Link to="/">chart →</Link>
+          {adviceLine(shadow.data, shadow.data.benchmark)} <Link to="/">chart →</Link>
         </div>
       )}
       {o && disputesLine(o) && (
         <div
           className="muted"
           style={{ fontSize: 12, marginTop: 4 }}
-          title="Accountability both ways: the calls you disputed, how many the Moves desk answered under its '## Investor disputes' heading, and how many of those answers re-sized, stood down or withdrew the call (read from the record)"
+          title="Where you disagreed, how often the adviser answered, and how often it changed its mind"
         >
           {disputesLine(o)}
         </div>
@@ -882,8 +878,7 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
             </summary>
             {open.length === 0 ? (
               <div className="muted" style={{ fontSize: 13, padding: "6px 0" }}>
-                Nothing standing — the next report with a committed bottom line
-                opens the book.
+                Nothing open. New suggestions come with the next report.
               </div>
             ) : (
               <div style={{ marginTop: 6 }}>
@@ -932,8 +927,8 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
       ) : data != null ? (
         <div className="muted" style={{ fontSize: 13, marginTop: 10 }}>
           {remaining > 0
-            ? "No calls on record yet — extract the stored reports to build the history, or let new reports add to it as they generate."
-            : "No calls on record yet — the next report with a committed bottom line starts it."}
+            ? "Nothing on record yet. Read the older reports for their suggestions, or wait for new reports."
+            : "Nothing on record yet. It starts with the next report."}
         </div>
       ) : (
         !sc.error && <Spinner label="Loading scorecard…" />
@@ -943,7 +938,7 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
 }
 
 export default function Advisor() {
-  const advisor = useFetch(() => api.advisor(), []);
+  const adviser = useFetch(() => api.advisor(), []);
   // Generating a report extracts its scorecard calls server-side (and a
   // delete reverts them) — bump so the panel refetches instead of showing
   // the pre-report record until the next visit.
@@ -956,7 +951,7 @@ export default function Advisor() {
   // open that lens and select that report once the list is in.
   const [params] = useSearchParams();
   const wantedReport = Number(params.get("report")) || null;
-  const loadedReports = advisor.data?.reports;
+  const loadedReports = adviser.data?.reports;
   useEffect(() => {
     if (!wantedReport || !loadedReports) return;
     const r = loadedReports.find((x) => x.id === wantedReport);
@@ -970,7 +965,7 @@ export default function Advisor() {
     // The Journal is quarterly by design: the One Button skips it inside the
     // window; a manual press warns with the due date but never blocks.
     if (kind === "journal") {
-      const last = (advisor.data?.reports ?? []).find((r) => r.kind === "journal");
+      const last = (adviser.data?.reports ?? []).find((r) => r.kind === "journal");
       if (last) {
         const due = parseServerDate(last.created_at);
         due.setMonth(due.getMonth() + 3);
@@ -1003,7 +998,7 @@ export default function Advisor() {
       const report = await api.generateAdvisorReport(kind);
       setActiveKind(kind); // jump to the lens we just ran
       setSelectedByKind((s) => ({ ...s, [kind]: report.id }));
-      advisor.reload();
+      adviser.reload();
       setScorecardVersion((v) => v + 1);
     } catch (err) {
       setActionError((err as Error).message);
@@ -1017,16 +1012,16 @@ export default function Advisor() {
     setActionError(null);
     try {
       await api.deleteAdvisorReport(id);
-      advisor.reload();
+      adviser.reload();
       setScorecardVersion((v) => v + 1);
     } catch (err) {
       setActionError((err as Error).message);
     }
   }
 
-  const ready = advisor.data != null;
-  const effective = ready && advisor.data!.llm_enabled && advisor.data!.llm_ready;
-  const reports = ready ? advisor.data!.reports : [];
+  const ready = adviser.data != null;
+  const effective = ready && adviser.data!.llm_enabled && adviser.data!.llm_ready;
+  const reports = ready ? adviser.data!.reports : [];
 
   // Group by lens (the API already returns newest-first).
   const byKind: Record<string, AdvisorReportRow[]> = {};
@@ -1039,7 +1034,7 @@ export default function Advisor() {
 
   return (
     <>
-      <PageHead title="Advisor" sub={<span className="hide-sm">Research input, not financial advice</span>} />
+      <PageHead title="Adviser" sub={<span className="hide-sm">Research input, not financial advice</span>} />
 
       <TodayPanel
         version={scorecardVersion}
@@ -1052,8 +1047,8 @@ export default function Advisor() {
           that open (2026-12-24). */}
       {!ready ? (
         <div className="panel mt">
-          {advisor.error ? (
-            <ErrorNote message={advisor.error} />
+          {adviser.error ? (
+            <ErrorNote message={adviser.error} />
           ) : (
             <Spinner label="Loading reports…" />
           )}
@@ -1092,15 +1087,14 @@ export default function Advisor() {
           </div>
           {generating && (
             <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
-              The model is reading the full portfolio digest and thinking across it — this can
-              take a few minutes.
+              The adviser is reading your whole portfolio. This can take a few minutes.
             </div>
           )}
           {actionError && <ErrorNote message={actionError} />}
 
           {reports.length === 0 && !effective ? (
             <EmptyState title="The AI is not set up">
-              The advisor runs on your Claude plan through Claude Code on the server. Install
+              The adviser runs on your Claude plan through Claude Code on the server. Install
               it there and sign in, then switch AI on in{" "}
               <Link to="/settings">Settings</Link>.
             </EmptyState>
@@ -1142,10 +1136,9 @@ export default function Advisor() {
           <Hint label="what a report is">
             Each report is one deep pass over your whole portfolio: holdings, P&L, risk, goal,
             trades, watchlist and stored news. The model interprets the numbers, it never
-            recomputes them. Expect a few minutes (longer at higher reasoning); it uses your Advisor
-            model from Settings. The CIO review is the risk desk (verdicts on the standing calls,
-            never sized orders); Moves is the sizing desk (one ranked book, sells funding buys); the
-            Journal is the quarterly letter with its conduct audit.
+            recomputes them. Expect a few minutes; the model is set in Settings. The Risk review looks for
+            what could go wrong and checks the open suggestions; Moves says what to buy, reduce or sell
+            and how much; the Journal looks back on the last three months and on your trading habits.
           </Hint>
         </div>
       )}

@@ -239,6 +239,38 @@ def sync_target(db: Session, item: WatchlistItem) -> None:
     _reset_trigger(alert)
 
 
+def zone_alerts(db: Session, items: list[WatchlistItem]) -> dict[int, Alert]:
+    """The buy-zone bells: item id -> the investor's own "price below" alert
+    at the top of that item's zone. An ordinary alert, listed and deleted with
+    the others; the zone's top is the link."""
+    zones = {i.ticker: i for i in items if i.zone_high is not None}
+    if not zones:
+        return {}
+    found = db.scalars(
+        select(Alert)
+        .where(
+            Alert.ticker.in_(zones),
+            Alert.rule == AlertRule.PRICE_BELOW,
+            Alert.watchlist_item_id.is_(None),
+            Alert.advice_call_id.is_(None),
+        )
+        .order_by(Alert.id)
+    )
+    return {zones[a.ticker].id: a for a in found if a.threshold == zones[a.ticker].zone_high}
+
+
+def sync_zone(db: Session, bell: Alert | None, zone_high: float | None) -> None:
+    """The zone was edited: its bell follows to the new top, armed again, and
+    goes with a cleared zone. No-op without a bell."""
+    if bell is None or bell.threshold == zone_high:
+        return
+    if zone_high is None:
+        db.delete(bell)
+        return
+    bell.threshold = zone_high
+    _reset_trigger(bell)
+
+
 def disarm_target(db: Session, item_id: int) -> None:
     """Delete the bell alert if present (bell off / item removed). Idempotent."""
     alert = linked_alert(db, item_id)

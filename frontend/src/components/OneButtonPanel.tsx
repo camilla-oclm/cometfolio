@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { api, ClaudeStatus, OrchestratorStatus, OrchestratorStep } from "../api/client";
 import { ErrorNote, Hint } from "./ui";
 import CollapsePanel from "./CollapsePanel";
@@ -216,7 +217,7 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       title={
         ready === false
           ? "Turn on News web search and AI (Claude Code) in Settings first"
-          : "Sweep news, write the daily brief, research candidates and write the advisor reports (lenses with nothing material are skipped)"
+          : "Reads the news on your shares, writes the daily brief and the adviser's reports. What has nothing new is skipped"
       }
       onClick={start}
     >
@@ -232,7 +233,10 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       title={
         <>
           One Button
-          {last && (
+          {ready === false && <span className="collapse-sub">
+              <span className="hide-sm">·</span> off in Settings
+            </span>}
+          {last && ready !== false && (
             <span className="collapse-sub">
               <span className="hide-sm">· </span>last run {fmtWhen(last.finished_at)} · {lastRan} ran · {lastSkipped} skipped
             </span>
@@ -244,19 +248,18 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       openWhen={running || metersWarning}
     >
       <PlanMetersNotice status={meters} pauseWhenUnreadable={pauseUnreadable} />
+      {ready === false && (
+        <p className="one-button-off">
+          It writes your news summary and the adviser&apos;s reports in one go. First switch on{" "}
+          <b>News web search</b> and <b>AI (Claude Code)</b> in <Link to="/settings">Settings</Link>.
+        </p>
+      )}
       <Hint>
-          News sweep → daily brief → discovery (weekly) → the three advisor lenses, in
-          order; a step with nothing new is skipped with its reason.
-          Skips are savings, not failures: the brief while today's is under 4h old,
-          discovery within a week of a scan (the Advisor page's Scan button runs it any
-          time), and a lens re-pressed the same market day with nothing new since its
-          report — a new trading day always runs the lenses; a weekend after Friday's
-          report skips them unless a trade, a dispute, a note, a sentiment flip or a big
-          move happened. A quiet lens still says what stands ("open: MRK exit (2 sessions
-          left) …"). It runs on your Claude plan with up to 8 tickers in flight, and the
-          news sweep pauses at the plan-usage thresholds set in Settings. A failed step is
-          recorded and skipped over, not fatal. It's slow and keeps running even if you
-          leave the page.
+          Reads the latest news on your shares, writes the daily brief, looks for new ideas once a
+          week, and writes the adviser's three reports. A step with nothing new is skipped, and the
+          list says why. It uses your Claude plan and stops the news part at the limits you set in
+          Settings. It takes a while and goes on if you leave the page; a step that fails does not
+          stop the others.
       </Hint>
 
       {error && <ErrorNote message={error} />}

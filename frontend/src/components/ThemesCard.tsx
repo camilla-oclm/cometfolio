@@ -25,17 +25,17 @@ export default function ThemesCard() {
     themes.reload();
     risk.reload();
   };
-  // A delete waiting for its 6 seconds (F6) keeps the theme hidden, even across a refetch.
+  // A delete waiting for its 10 seconds (F6) keeps the theme hidden, even across a refetch.
   const visibleThemes = useVisible("theme", themes.themes);
   const exposure = new Map((risk.data?.themes ?? []).map((t) => [t.id, t]));
 
   return (
-    <PhoneFold keep="settings.themes" title={<>Themes<span className="hide-sm"> (your risk clusters)</span></>} note={visibleThemes?.length || "None"}>
+    <PhoneFold keep="settings.themes" title={<>Themes<span className="hide-sm"> and the most you want in each</span></>} note={visibleThemes?.length || "None"}>
       <Hint label="what this does">
         Group tickers into your own themes — sector taxonomy can't see a
         cross-sector theme (photonics lands in Technology, defence in
         Industrials). A ticker is in at most one theme. Give a theme a cap
-        and the Risk page, the Dashboard and every advisor digest measure its
+        and the Risk page, the Dashboard and every adviser digest measure its
         share of the portfolio and flag it above the cap. The quickest way to
         set a ticker's theme is its own row: ▸ on the Watchlist or the
         Portfolio. Short names read best — the chip under a ticker cuts a

@@ -125,9 +125,9 @@ def _call_row(call, judgment, today: date) -> tuple[date, str, str] | None:
     status = judgment.status
     if status == "open":
         if judgment.act_by < today:
-            return judgment.act_by, "missed", "follow window closed unacted"
+            return judgment.act_by, "missed", "too late, not done"
         if judgment.followed == "order":
-            return judgment.act_by, "order", "order resting — last day to act"
+            return judgment.act_by, "order", "order placed, last day to act"
         return judgment.act_by, "open", "last day to act"
     if status == "followed":
         if judgment.act_by > today:
@@ -138,13 +138,13 @@ def _call_row(call, judgment, today: date) -> tuple[date, str, str] | None:
         reason = f" — “{call.declined_reason}”" if call.declined_reason else ""
         return local_date_of_utc(call.declined_at), "declined", f"declined{reason}"
     if status == "lapsed" and judgment.lapsed_on is not None:
-        return judgment.lapsed_on, "lapsed", "lapsed — its lens stopped restating it"
+        return judgment.lapsed_on, "lapsed", "dropped: the adviser stopped repeating it"
     if status == "superseded" and call.superseded_at is not None:
         return call.superseded_at.date(), "superseded", "stood down"
     if status == "reversed" and call.reversed_at is not None:
         return call.reversed_at.date(), "reversed", "withdrawn — the adviser called the other way"
     if status == "expired":
-        return advice._window_end(call), "expired", "judging window closed"
+        return advice._window_end(call), "expired", "closed after 90 days"
     return None
 
 

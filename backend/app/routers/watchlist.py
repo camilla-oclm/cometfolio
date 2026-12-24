@@ -60,6 +60,7 @@ def update_item(item_id: int, payload: WatchlistUpdate, db: Session = Depends(ge
             alert_engine.sync_target(db, item)
     if payload.notes is not None:
         item.notes = payload.notes
+    zone_bell = alert_engine.zone_alerts(db, [item]).get(item.id)
     for field in _ZONE_FIELDS:
         if field in payload.model_fields_set:
             value = getattr(payload, field)
@@ -67,6 +68,7 @@ def update_item(item_id: int, payload: WatchlistUpdate, db: Session = Depends(ge
     if (item.zone_low is None) != (item.zone_high is None):
         # A half-cleared zone is no zone: the pair goes together.
         item.zone_low = item.zone_high = None
+    alert_engine.sync_zone(db, zone_bell, item.zone_high)
     db.commit()
     db.refresh(item)
     return item
@@ -128,6 +130,7 @@ def quotes(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
             select(Alert).where(Alert.watchlist_item_id.in_([i.id for i in items]))
         )
     }
+    zone_bells = alert_engine.zone_alerts(db, items)
     rows = []
     for item in items:
         quote = q.get(item.ticker, {})
@@ -138,6 +141,7 @@ def quotes(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
         m = news_material[item.ticker]
         rollup = m["rollup"]
         bell = bells.get(item.id)
+        zone_bell = zone_bells.get(item.id)
         rows.append({
             "id": item.id,
             "ticker": item.ticker,
@@ -154,6 +158,9 @@ def quotes(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
             "alert_id": bell.id if bell else None,
             "alert_rule": bell.rule if bell else None,
             "alert_triggered_at": bell.triggered_at if bell else None,
+            # The same for the buy zone: an alert at its top.
+            "zone_alert_id": zone_bell.id if zone_bell else None,
+            "zone_alert_triggered_at": zone_bell.triggered_at if zone_bell else None,
             "rsi14": sig["rsi14"],
             "trend": sig["trend"],
             "vs_sma200_pct": sig["vs_sma200_pct"],

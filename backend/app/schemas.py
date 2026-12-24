@@ -2030,6 +2030,13 @@ class SymbolMatch(BaseModel):
     type: str = ""
 
 
+class SymbolCheck(BaseModel):
+    """GET /api/search/check: whether the app can price this symbol."""
+    ticker: str
+    known: bool | None  # None = could not be asked
+    suggestions: list[SymbolMatch] = []
+
+
 # ---------- What moved it (stage 10, E3) ----------
 
 class ContributionRow(BaseModel):

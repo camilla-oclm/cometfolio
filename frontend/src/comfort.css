@@ -210,6 +210,11 @@
   font-size: 13px;
 }
 
+.undo-toast.saved {
+  padding: 10px 14px;
+  border-color: var(--green);
+}
+
 .undo-toast.failed {
   border-color: var(--red);
 }

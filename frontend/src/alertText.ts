@@ -37,7 +37,7 @@ export function triggerTone(rule: AlertRule): "bullish" | "bearish" {
 export function alertOptionWords(a: { repeat: boolean; session_only: boolean }): string[] {
   const words: string[] = [];
   if (a.repeat) words.push("repeats");
-  if (a.session_only) words.push("regular session");
+  if (a.session_only) words.push("market hours only");
   return words;
 }
 
@@ -49,7 +49,7 @@ export function costTriggerText(
 ): string | null {
   if (a.held === null) return null;
   if (!a.held || a.avg_cost == null || a.trigger_price == null) {
-    return "not held now, so it can't fire";
+    return "not held now, so it is off";
   }
   return `avg cost ${fmtMoney(a.avg_cost, currency)} → ${fmtMoney(a.trigger_price, currency)}`;
 }

@@ -192,31 +192,31 @@ def build_risk(
     for t in sorted(over, key=lambda t: t["cap_pct"] - t["pct"]):  # furthest over first
         flags.append({
             "level": "warn",
-            "text": f"Theme '{t['name']}': {t['pct']:.0f}% of the portfolio — "
+            "text": f"Theme '{t['name']}': {t['pct']:.0f}% of your holdings — "
                     f"above your {t['cap_pct']:.0f}% cap.",
         })
     if weights:
         top = weights[0]
         if top["weight_pct"] > 25:
             flags.append({"level": "warn",
-                          "text": f"{top['ticker']} is {top['weight_pct']:.0f}% of the "
-                                  f"portfolio — a single-stock event hits hard."})
+                          "text": f"{top['ticker']} is {top['weight_pct']:.0f}% of "
+                                  f"your holdings — a single-stock event hits hard."})
         elif top["weight_pct"] > 15:
             flags.append({"level": "info",
                           "text": f"Largest position {top['ticker']} is "
-                                  f"{top['weight_pct']:.0f}% of the portfolio."})
+                                  f"{top['weight_pct']:.0f}% of your holdings."})
         top3 = sum(w["weight_pct"] for w in weights[:3])
         if top3 > 50:
             flags.append({"level": "warn",
-                          "text": f"Top 3 positions are {top3:.0f}% of the portfolio."})
+                          "text": f"Top 3 positions are {top3:.0f}% of your holdings."})
     if sectors and sectors[0]["pct"] > 40:
         flags.append({"level": "warn",
                       "text": f"Sector concentration: {sectors[0]['label']} is "
-                              f"{sectors[0]['pct']:.0f}% of the portfolio."})
+                              f"{sectors[0]['pct']:.0f}% of your holdings."})
     foreign = sum(c["pct"] for c in currencies if c["label"] != base_currency)
     if foreign > 30:
         flags.append({"level": "info",
-                      "text": f"{foreign:.0f}% of the portfolio is quoted outside "
+                      "text": f"{foreign:.0f}% of your holdings is quoted outside "
                               f"{base_currency} — FX moves will show up in your returns."})
     unpriced = [h.ticker for h in holdings if h.market_value is None]
     if unpriced:

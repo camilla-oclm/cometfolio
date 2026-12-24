@@ -31,7 +31,7 @@ describe("pending deletes", () => {
     expect(s.getView().pending.map(toastText)).toEqual(["Deleted AAA alert"]);
   });
 
-  it("sends once when the 6 seconds run out", async () => {
+  it("sends once when the 10 seconds run out", async () => {
     const s = createDeleteStore();
     const r = req({ onSent: vi.fn() });
     s.schedule(r);
@@ -102,9 +102,9 @@ describe("pending deletes", () => {
     const a = req({ id: 1 });
     const b = req({ id: 2 });
     s.schedule(a);
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(UNDO_MS / 2);
     s.schedule(b);
-    vi.advanceTimersByTime(3000); // a's 6 s are up, b's are not
+    vi.advanceTimersByTime(UNDO_MS / 2); // a's time is up, b's is not
     expect(a.send).toHaveBeenCalledTimes(1);
     expect(b.send).not.toHaveBeenCalled();
     s.undo("alert:2");

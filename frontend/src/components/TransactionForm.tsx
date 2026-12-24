@@ -1,15 +1,20 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { api, Transaction, TxType } from "../api/client";
+import { api, SymbolCheck, Transaction, TxType } from "../api/client";
 import { todayLocalISO } from "../format";
+import { say } from "../savedNotes";
 import {
   isOversellError,
   isVeryOldDate,
   isWholeDate,
   pastCloseHint,
   pastCloseSplitNote,
+  tradeLine,
 } from "../txRules";
 import TickerInput from "./TickerInput";
 import { ErrorNote, Field } from "./ui";
+
+/** Yahoo slow or down must not hold up a trade for ever: past this it is saved as typed. */
+const CHECK_MS = 12_000;
 
 /** Record or edit one trade, dividend or grant (the Portfolio page's own form
  * and the one in a holding's details). */
@@ -53,6 +58,21 @@ export default function TransactionForm({
     setOversellRefused(false);
     setAllowOversell(false);
   }, [ticker, type, date, quantity]);
+  // A name nobody quotes ("APPLE") would be worth nothing: said before saving,
+  // with what was probably meant.
+  const [unknown, setUnknown] = useState<SymbolCheck | null>(null);
+  const [allowUnknown, setAllowUnknown] = useState(false);
+  useEffect(() => {
+    setUnknown(null);
+    setAllowUnknown(false);
+  }, [ticker]);
+  // Asked once per symbol, as soon as it is typed, so the answer is there on Add.
+  const asked = useRef<{ symbol: string; answer: Promise<SymbolCheck | null> } | null>(null);
+  const askAbout = (symbol: string) => {
+    if (asked.current?.symbol !== symbol)
+      asked.current = { symbol, answer: api.checkTicker(symbol).catch(() => null) };
+    return asked.current.answer;
+  };
   // Don't overwrite a price the user typed (or an existing transaction's price).
   const priceTouched = useRef(!!initial);
   // In a ✓-fill draft the price must STAY empty — the execution price comes
@@ -77,6 +97,7 @@ export default function TransactionForm({
     // A slow answer for what was in the field before is dropped.
     let stale = false;
     const timer = setTimeout(async () => {
+      if (!forTicker && t !== seed?.ticker) void askAbout(t);
       try {
         let found: number | null;
         if (date >= today) {
@@ -121,8 +142,19 @@ export default function TransactionForm({
     }
     setSaving(true);
     try {
+      const symbol = ticker.trim().toUpperCase();
+      if (!forTicker && symbol !== seed?.ticker && !allowUnknown) {
+        const check = await Promise.race([
+          askAbout(symbol),
+          new Promise<null>((done) => setTimeout(() => done(null), CHECK_MS)),
+        ]);
+        if (check?.known === false) {
+          setUnknown(check);
+          return;
+        }
+      }
       const payload = {
-        ticker: ticker.trim().toUpperCase(),
+        ticker: symbol,
         type,
         date,
         quantity: isDividend ? 0 : Number(quantity),
@@ -147,6 +179,7 @@ export default function TransactionForm({
         setNotes("");
         priceTouched.current = false;
       }
+      say(`${initial ? "Saved" : "Added"}: ${tradeLine(payload)}.`);
       onSaved();
     } catch (err) {
       const message = (err as Error).message;
@@ -254,6 +287,26 @@ export default function TransactionForm({
         </div>
       )}
       {error && <ErrorNote message={error} />}
+      {unknown && (
+        <div className="error-note" role="alert">
+          {unknown.ticker} is not a ticker with a price, so it would count as worth nothing. Use the
+          exchange&apos;s symbol, not the company&apos;s name.
+          {unknown.suggestions.length > 0 && (
+            <div className="ticker-offers">
+              Did you mean
+              {unknown.suggestions.map((s) => (
+                <button key={s.symbol} type="button" className="ghost" onClick={() => setTicker(s.symbol)}>
+                  <b>{s.symbol}</b> {s.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <label style={{ display: "block", marginTop: 8 }}>
+            <input type="checkbox" checked={allowUnknown} onChange={(e) => setAllowUnknown(e.target.checked)} />{" "}
+            Record {unknown.ticker} anyway (a share that is no longer traded)
+          </label>
+        </div>
+      )}
       {oversellRefused && (
         <label style={{ display: "block", marginTop: 8 }}>
           <input

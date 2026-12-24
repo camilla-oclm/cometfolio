@@ -760,6 +760,7 @@ button:active {
 }
 
 .one-button .collapse-actions > button:not(.danger),
+.welcome-foot > button,
 .modal-actions > button:not(.ghost) {
   color: var(--on-accent);
   background: var(--btn-a);
@@ -767,6 +768,7 @@ button:active {
 }
 
 .one-button .collapse-actions > button:not(.danger):hover,
+.welcome-foot > button:hover,
 .modal-actions > button:not(.ghost):hover {
   background: var(--btn-a);
   border-color: var(--btn-a);
@@ -1263,10 +1265,22 @@ a.tax-csv,
   color: var(--text);
 }
 
-.perf-controls {
+.perf-controls,
+.cash-head {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.cash-head {
+  gap: 12px;
+}
+
+/* The cash flow form, open under its panel's bar. */
+.cash-add {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .chart-foot {
@@ -2075,6 +2089,16 @@ a.tax-csv,
     gap: 6px;
   }
 
+  .cash-head {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  /* Before the first deposit the button stands alone, at the right. */
+  .cash-head > button:only-child {
+    margin-left: auto;
+  }
+
   .chart-fill {
     height: 230px;
   }
@@ -2112,9 +2136,10 @@ a.tax-csv,
     overflow: hidden;
   }
 
-  .fold-group .phone-fold.folds,
-  .phone-fold.folds:has(> h3 > [aria-expanded="true"]) {
+  /* (On its own as well, open or closed: the bar is the whole panel then.) */
+  .phone-fold.folds {
     padding: 0;
+    overflow: hidden;
   }
 
   .panel.phone-fold.folds > h3:first-child {

@@ -13,7 +13,7 @@ import { fmtDay } from "./CallRegistry";
  * when it was last reviewed, and the open call's deadline. Read from what
  * the app stores, nothing new is written. */
 
-const KIND_LABELS: Record<string, string> = { review: "CIO review", moves: "Moves", journal: "Journal" };
+const KIND_LABELS: Record<string, string> = { review: "Risk review", moves: "Moves", journal: "Journal" };
 
 export function stanceTone(stance: string | null): string {
   if (stance === "add") return "bullish";
@@ -22,13 +22,13 @@ export function stanceTone(stance: string | null): string {
   return "";
 }
 
-/** "call at 91.60" · "invalidation 505.50" · "zone 520–545" · "—". */
+/** "suggested at 91.60" · "give up below 505.50" · "buy at 520–545" · "—". */
 export function levelText(row: Pick<PlaybookRow, "level_kind" | "level" | "zone_high">): string {
   if (row.level == null) return "—";
-  if (row.level_kind === "anchor") return `call at ${fmtNum(row.level)}`;
-  if (row.level_kind === "invalidation") return `invalidation ${fmtNum(row.level)}`;
+  if (row.level_kind === "anchor") return `suggested at ${fmtNum(row.level)}`;
+  if (row.level_kind === "invalidation") return `give up below ${fmtNum(row.level)}`;
   if (row.level_kind === "zone")
-    return `zone ${fmtNum(row.level)}${row.zone_high != null ? `–${fmtNum(row.zone_high)}` : ""}`;
+    return `buy at ${fmtNum(row.level)}${row.zone_high != null ? `–${fmtNum(row.zone_high)}` : ""}`;
   return fmtNum(row.level);
 }
 
@@ -41,7 +41,7 @@ export function eventText(row: Pick<PlaybookRow, "next_event" | "next_event_date
 
 /** "Moves · 6 Sep" · "not yet". */
 export function reviewedText(row: Pick<PlaybookRow, "last_review_kind" | "last_review_at">): string {
-  if (!row.last_review_kind || !row.last_review_at) return "not yet";
+  if (!row.last_review_kind || !row.last_review_at) return "no report yet";
   const d = parseServerDate(row.last_review_at);
   return `${KIND_LABELS[row.last_review_kind] ?? row.last_review_kind} · ${d.toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
 }
@@ -58,12 +58,12 @@ export default function PlaybookPanel() {
     <PhoneFold
       className="playbook-panel"
       keep="portfolio.playbook"
-      title="Playbook"
+      title="Adviser's view of each share"
       note={pb.data?.moves_at ? fmtDayStamp(pb.data.moves_at) : undefined}
       aside={
         pb.data?.moves_at && (
           <span className="muted" style={{ fontSize: 12 }}>
-            stances from Moves{" "}
+            from Moves report{" "}
             <Link to={`/advisor?report=${pb.data.moves_report_id}`}>#{pb.data.moves_report_id}</Link>{" "}
             · {fmtDayStamp(pb.data.moves_at)}
           </span>
@@ -71,14 +71,13 @@ export default function PlaybookPanel() {
       }
     >
       <Hint>
-        One line per holding: the adviser's stance (the action word of the latest Moves bottom
-        line on the name), the level that would change it (the open call's anchor, else the
-        watchlist's invalidation or zone), the next dated event, when any lens last reviewed it,
-        and the open call's deadline. Read from what is stored — nothing here is a new opinion.
+        One line per share you hold: what the adviser last said about it (add, trim, exit, hold or
+        watch), the price that would change its mind, the next date to know, which report last
+        looked at it, and the suggestion that is open now. All from reports already written.
       </Hint>
       {pb.error && <ErrorNote message={pb.error} />}
       {!pb.data ? (
-        !pb.error && <Spinner label="Loading playbook…" />
+        !pb.error && <Spinner label="Loading the adviser's view…" />
       ) : rows.length === 0 ? (
         <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>
           No holdings yet.
@@ -90,11 +89,11 @@ export default function PlaybookPanel() {
               <tr>
                 <th>Ticker</th>
                 <th className="hide-sm">Weight</th>
-                <th className="hide-sm">Stance</th>
-                <th className="hide-sm">Level</th>
+                <th className="hide-sm">View</th>
+                <th className="hide-sm">Key price</th>
                 <th className="hide-sm">Next event</th>
-                <th className="hide-sm">Reviewed</th>
-                <th className="hide-sm">Open call</th>
+                <th className="hide-sm">Last looked at</th>
+                <th className="hide-sm">Open suggestion</th>
               </tr>
             </thead>
             <tbody>
@@ -126,7 +125,7 @@ export default function PlaybookPanel() {
                         {r.open_call_id != null && (
                           <span className="muted">
                             {r.stance ? " · " : ""}
-                            open call: {r.open_call_action}
+                            suggestion: {r.open_call_action}
                             {r.act_by ? ` · by ${fmtDay(r.act_by)}` : ""}
                           </span>
                         )}
@@ -141,7 +140,7 @@ export default function PlaybookPanel() {
                         {r.stance}
                       </span>
                     ) : (
-                      <span className="muted" title="The latest Moves bottom line did not name this holding">
+                      <span className="muted" title="The latest Moves report did not name this share">
                         —
                       </span>
                     )}
@@ -151,16 +150,16 @@ export default function PlaybookPanel() {
                       </div>
                     )}
                   </td>
-                  <td className="hide-sm" title="The open call's anchor, else the watchlist row's invalidation or zone">
+                  <td className="hide-sm" title="The price the adviser would act at, else your own buy or give-up price">
                     {levelText(r)}
                   </td>
                   <td className="hide-sm">{eventText(r)}</td>
-                  <td className="hide-sm muted" title="The newest report of any lens whose bottom line names this holding">
+                  <td className="hide-sm muted" title="The newest report that names this share">
                     {reviewedText(r)}
                   </td>
                   <td className="hide-sm">
                     {r.open_call_id != null ? (
-                      <span title="A standing call on this name — see the Today table">
+                      <span title="See the list on the Adviser page">
                         {r.open_call_action}
                         {r.act_by ? ` · by ${fmtDay(r.act_by)}` : ""}
                       </span>

@@ -193,7 +193,7 @@ def test_advisor_followed_and_missed_rows(db_session):
     act_by = local_date_of_utc(now - timedelta(days=20)) + timedelta(days=14)
     shown, stated = cal._trading_day(act_by)
     assert adv["MSFT"]["date"] == shown.isoformat()
-    assert adv["MSFT"]["label"] == f"MSFT exit — follow window closed unacted{stated}"
+    assert adv["MSFT"]["label"] == f"MSFT exit — too late, not done{stated}"
     assert adv["MSFT"]["status"] == "missed"
 
 
