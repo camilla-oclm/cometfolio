@@ -84,7 +84,7 @@ export default function Research() {
 
       {!ticker ? (
         <div className="panel mt">
-          <EmptyState icon="🔍" title="Pick a ticker to research">
+          <EmptyState title="Pick a ticker to research">
             Start typing to autocomplete from your holdings and watchlist — or any
             Yahoo Finance symbol.
           </EmptyState>

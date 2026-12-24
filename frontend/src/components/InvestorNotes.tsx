@@ -2,6 +2,7 @@ import { researchPath } from "../globalSearch";
 import { FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { InvestorNote, api } from "../api/client";
+import Icon from "./Icons";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
 import { deleteWithUndo, useVisible } from "../hooks/useDeletes";
 import TickerDatalist from "./TickerDatalist";
@@ -158,7 +159,7 @@ export function NoteRow({
           title="Archive — out of every digest, kept under Earlier"
           onClick={onArchive}
         >
-          ✕
+          <Icon name="close" inline />
         </button>
       )}
       {onUnarchive && (
@@ -258,10 +259,10 @@ export default function InvestorNotesPanel({
   return (
     <div className="panel mt notes-panel">
       <div className="row-split">
-        <h3>🗣️ Advise the adviser</h3>
+        <h3>Advise the adviser</h3>
         {!adding && (
           <button type="button" className="ghost" onClick={() => setAdding(true)}>
-            ＋ Add a note
+            Add a note
           </button>
         )}
       </div>

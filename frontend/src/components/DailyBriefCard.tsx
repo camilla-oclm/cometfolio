@@ -51,7 +51,7 @@ export default function DailyBriefCard({
   return (
     <div className="panel" style={{ marginBottom: 16 }}>
       <div className="row-split">
-        <h3>🗞️ Daily brief</h3>
+        <h3>Daily brief</h3>
         <button
           type="button"
           className="ghost"
@@ -63,7 +63,7 @@ export default function DailyBriefCard({
           }
           onClick={generate}
         >
-          {generating ? "Writing…" : brief && !stale ? "↻ Rewrite" : "Write today's brief"}
+          {generating ? "Writing…" : brief && !stale ? "Rewrite" : "Write today's brief"}
         </button>
       </div>
       <div className="panel-sub">
@@ -100,7 +100,7 @@ export default function DailyBriefCard({
             style={{ fontSize: 12, marginTop: 6 }}
             onClick={() => setExpanded((v) => !v)}
           >
-            {expanded ? "Show less ▴" : "Read more ▾"}
+            {expanded ? "Show less" : "Read more"}
           </button>
         </div>
       )}

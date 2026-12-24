@@ -13,6 +13,7 @@
  */
 import { Ref, useEffect, useRef, useState } from "react";
 import { api, ShareCardData, SharePercent, SharePeriod } from "../api/client";
+import Icon from "./Icons";
 import { currencySymbol } from "../format";
 import { ErrorNote, Spinner } from "./ui";
 
@@ -589,7 +590,7 @@ export function ShareModal({ onClose }: { onClose: () => void }) {
       <div className="panel" style={{ width: 400, maxWidth: "100%" }}>
         <div className="row-split">
           <h3 style={{ margin: 0 }}>Share performance</h3>
-          <button type="button" onClick={onClose}>✕</button>
+          <button type="button" onClick={onClose} aria-label="Close"><Icon name="close" inline /></button>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "10px 0" }}>
           <select value={period} onChange={(e) => setPeriod(e.target.value as SharePeriod)}>
@@ -610,7 +611,7 @@ export function ShareModal({ onClose }: { onClose: () => void }) {
         </div>
         {tier === "full" && (
           <div style={{ color: "var(--amber)", fontSize: 12, marginBottom: 8 }}>
-            ⚠ This card shows your real amounts. Share deliberately.
+            This card shows your real amounts. Share deliberately.
           </div>
         )}
         {error && <ErrorNote message={error} />}

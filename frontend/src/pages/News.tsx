@@ -328,7 +328,12 @@ function TickerPicker({
     >
       <ToneArrow tone={tone} />
       {label}
-      {flipped && <span title="The rating changed"> ⚡</span>}
+      {flipped && (
+        <span className="muted" title="The rating changed">
+          {" "}
+          new
+        </span>
+      )}
     </button>
   );
   return (
@@ -388,37 +393,37 @@ function sweepStageLabel(t: SweepTicker): { text: string; color: string; title?:
     case "pending":
       return { text: "·", color: "var(--muted)", title: "Waiting" };
     case "fetch":
-      return { text: "↻ fetching", color: "var(--st-run)" };
+      return { text: "fetching", color: "var(--st-run)" };
     case "analyze":
-      return { text: "✦ analyzing", color: "var(--st-ai)" };
+      return { text: "analyzing", color: "var(--st-ai)" };
     case "deep_dive":
-      return { text: "🧠 deep dive", color: "var(--st-ai)" };
+      return { text: "deep dive", color: "var(--st-ai)" };
     case "error":
-      return { text: "✕ error", color: "var(--st-err)", title: t.error ?? undefined };
+      return { text: "error", color: "var(--st-err)", title: t.error ?? undefined };
     case "stopped":
       return {
-        text: "■ stopped",
+        text: "stopped",
         color: "var(--muted)",
         title: "The sweep was stopped while this ticker was in flight",
       };
     case "paused":
       return {
-        text: "⏸ paused",
+        text: "paused",
         color: "var(--st-warn)",
         title: "Quota ran out while this ticker was in flight — a re-run resumes it",
       };
     default: {
-      if (t.error) return { text: "✕ error", color: "var(--st-err)", title: t.error };
-      if (t.brief_written) return { text: "✓ brief", color: "var(--st-ok)" };
+      if (t.error) return { text: "error", color: "var(--st-err)", title: t.error };
+      if (t.brief_written) return { text: "brief written", color: "var(--st-ok)" };
       if (t.deep_dive_skipped)
         return {
-          text: "✓ no change",
+          text: "no change",
           color: "var(--st-ok)",
           title: "No new articles since the last brief — deep dive skipped",
         };
       if (t.found === 0 && t.added === 0)
-        return { text: "✓ no news", color: "var(--muted)" };
-      return { text: "✓ done", color: "var(--st-ok)" };
+        return { text: "no news", color: "var(--muted)" };
+      return { text: "done", color: "var(--st-ok)" };
     }
   }
 }
@@ -526,11 +531,11 @@ function NewsHead({ onComplete }: { onComplete: () => void }) {
             title={sweep?.articles_fresh_at ? fmtStamp(sweep.articles_fresh_at) : undefined}
             onClick={() => setDetails((d) => !d)}
           >
-            {age ? `Updated ${age === "now" ? "just now" : `${age} ago`}` : "About the sweep"} ⓘ
+            {age ? `Updated ${age === "now" ? "just now" : `${age} ago`}` : "About the sweep"}
           </button>
           {running ? (
             <button type="button" className="ghost" disabled={stopping} onClick={stop}>
-              {stopping ? "Stopping…" : "■ Stop"}
+              {stopping ? "Stopping…" : "Stop"}
             </button>
           ) : (
             <button
@@ -544,7 +549,7 @@ function NewsHead({ onComplete }: { onComplete: () => void }) {
               }
               onClick={start}
             >
-              {busy ? "Starting…" : "▶ Run news sweep"}
+              {busy ? "Starting…" : "Run news sweep"}
             </button>
           )}
         </div>
@@ -583,7 +588,7 @@ function NewsHead({ onComplete }: { onComplete: () => void }) {
           </div>
           {throttled && (
             <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-              ⏳ Rate-limited — backing off until{" "}
+              Rate-limited — backing off until{" "}
               {fmtTime(new Date(sweep.throttled_until!))}, then resuming.
             </div>
           )}
@@ -799,7 +804,7 @@ export default function News() {
                 }
                 onClick={refresh}
               >
-                {busyLabel(refreshing, "Searching", "↻ New articles")}
+                {busyLabel(refreshing, "Searching", "New articles")}
               </button>
               {/* Only when there is something to rate. */}
               {(analyzing !== null || unanalyzed > 0) && (
@@ -814,7 +819,7 @@ export default function News() {
                   }
                   onClick={analyze}
                 >
-                  {busyLabel(analyzing, "Analyzing", "✦ Analyze sentiment")}
+                  {busyLabel(analyzing, "Analyzing", "Analyze sentiment")}
                 </button>
               )}
               {ready && news.data!.total > 0 && (
@@ -829,7 +834,7 @@ export default function News() {
                   }
                   onClick={deepDive}
                 >
-                  {busyLabel(diving, "Deep diving", "🧠 Deep dive")}
+                  {busyLabel(diving, "Deep diving", "Deep dive")}
                 </button>
               )}
             </div>
@@ -852,11 +857,11 @@ export default function News() {
               {news.error && <ErrorNote message={news.error} />}
               {news.data!.total === 0 ? (
                 effective ? (
-                  <EmptyState icon="📰" title={`No stored news for ${ticker} yet`}>
+                  <EmptyState title={`No stored news for ${ticker} yet`}>
                     Press "New articles" above to fetch recent coverage.
                   </EmptyState>
                 ) : (
-                  <EmptyState icon="🔌" title="News web search is off">
+                  <EmptyState title="News web search is off">
                     News search uses free news feeds (Bing News, Yahoo Finance) — no key needed.
                     Switch it on in <Link to="/settings">Settings</Link>.
                   </EmptyState>

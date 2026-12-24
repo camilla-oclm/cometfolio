@@ -660,7 +660,7 @@ def test_every_reader_of_a_pence_call_shows_pounds(db_session, london):
     digest = advisor.build_digest(db_session, "moves")
     assert "anchor 9.50 (not offered yet)" in digest
     [event] = [e for e in calendar.build_calendar(db_session)["events"] if e.get("call_id") == call.id]
-    assert "⚓ 9.50" in event["label"] and event["level"] == 9.5
+    assert "at 9.50" in event["label"] and event["level"] == 9.5
 
     # The alert was right already, and is not converted twice.
     advice.sync_level_alerts(db_session)

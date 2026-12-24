@@ -46,10 +46,10 @@ describe("hasExtendedPrints", () => {
 });
 
 describe("Hint and Fold (2026-09-09 mobile review F1 / F8)", () => {
-  it("renders a closed details with the ⓘ line as its summary and the copy inside", () => {
+  it("renders a closed details with the info line as its summary and the copy inside", () => {
     const html = renderToStaticMarkup(<Hint>Long explanation.</Hint>);
     expect(html).toContain('<details class="hint"><summary');
-    expect(html).toContain('ⓘ<span class="hint-label"> how it works</span>');
+    expect(html).toContain('<span class="hint-label"> how it works</span>');
     expect(html).toContain('<div class="hint-body">Long explanation.</div>');
     expect(html).not.toContain("<details open");
     expect(renderToStaticMarkup(<Hint label="what this does">x</Hint>)).toContain("what this does</span>");

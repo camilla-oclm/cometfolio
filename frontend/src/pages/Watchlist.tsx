@@ -3,6 +3,7 @@ import { parseDecimal } from "../amount";
 import { FormEvent, Fragment, ReactNode, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, NewsBrief, WatchlistPatch, WatchlistRow } from "../api/client";
+import Icon from "../components/Icons";
 import { useFetch } from "../hooks/useFetch";
 import { useSort } from "../hooks/useSort";
 import {
@@ -386,7 +387,7 @@ export default function Watchlist() {
           <div className="holdings-tools">
             <ColumnChooser cols={chooserCols} choice={cols} phone={phoneCols} />
             <button className="ghost" onClick={() => rows.reload()} disabled={rows.loading}>
-              {rows.loading && rows.data ? "↻ Refreshing…" : "↻ Refresh"}
+              {rows.loading && rows.data ? "Refreshing…" : "Refresh"}
             </button>
           </div>
         </div>
@@ -399,7 +400,7 @@ export default function Watchlist() {
         ) : rows.error ? (
           <ErrorNote message={rows.error} />
         ) : watching.length === 0 ? (
-          <EmptyState icon="👀" title={nowHeld.length ? "Every watched name is held now" : "Watchlist is empty"}>
+          <EmptyState title={nowHeld.length ? "Every watched name is held now" : "Watchlist is empty"}>
             Add tickers you're researching — you'll see price, trend and RSI at a glance.
           </EmptyState>
         ) : (
@@ -475,7 +476,7 @@ export default function Watchlist() {
                             style={{ fontSize: 10.5, marginLeft: 28 }}
                             title="Next scheduled report date (Alpha Vantage earnings calendar)"
                           >
-                            📅{" "}
+                            reports{" "}
                             {new Date(r.next_earnings + "T00:00:00").toLocaleDateString(
                               undefined,
                               { month: "short", day: "numeric" }
@@ -608,7 +609,7 @@ export default function Watchlist() {
                             removeName(r);
                           }}
                         >
-                          ✕
+                          <Icon name="close" inline />
                         </button>
                       </td>
                     </tr>
@@ -836,7 +837,7 @@ function RowDetails({
           />
         </span>
       </div>
-      {/* The desktop ✕ column is hidden on phones — removal lives here. */}
+      {/* The desktop remove column is hidden on phones — removal lives here. */}
       <button
         className="danger show-sm"
         style={{ marginBottom: 10 }}
@@ -846,7 +847,7 @@ function RowDetails({
           removeWatchlistName(r, reload, onError);
         }}
       >
-        ✕ Remove from watchlist
+        Remove from watchlist
       </button>
     </div>
   );
@@ -925,7 +926,8 @@ function TargetBell({
         }
       }}
     >
-      {fired && <span style={{ color: "var(--red)" }}>● </span>}🔔
+      {fired && <span style={{ color: "var(--red)" }}>● </span>}
+      <Icon name="alerts" inline />
     </button>
   );
 }
@@ -961,7 +963,7 @@ export function InvalidationCell({ row: r }: { row: WatchlistRow }) {
       style={r.invalidated ? { color: "var(--red)", fontWeight: 600 } : undefined}
       title={r.invalidated ? "Breached — the thesis is void until you reset it" : "The thesis is void below this level"}
     >
-      {r.invalidated ? "⚠ " : "<"}
+      {r.invalidated ? "below " : "<"}
       {fmtNum(r.invalidation)}
     </span>
   );
@@ -984,7 +986,7 @@ export function EventCell({ row: r }: { row: WatchlistRow }) {
   if (r.next_earnings)
     return (
       <span className="muted" title="No event stated — the calendar's next scheduled report date">
-        📅 {new Date(r.next_earnings + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })}{" "}
+        {new Date(r.next_earnings + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })}{" "}
         earnings
       </span>
     );
@@ -1034,7 +1036,7 @@ function EditableValue({
   }
   return (
     <>
-      {display} <span className="muted">✎</span>
+      {display} <span className="muted"><Icon name="edit" inline /></span>
     </>
   );
 }
@@ -1054,7 +1056,7 @@ function SentimentDot({ row }: { row: WatchlistRow }) {
     (row.sentiment_flipped ? " — flipped since the previous sweep" : "");
   return (
     <span title={title} aria-label={title} style={{ color, whiteSpace: "nowrap" }}>
-      ●{row.sentiment_flipped && <strong> ⚡</strong>}
+      ●{row.sentiment_flipped && <strong> new</strong>}
     </span>
   );
 }
@@ -1078,7 +1080,7 @@ function SentimentChip({ row }: { row: WatchlistRow }) {
   return (
     <span title={title} style={{ color, whiteSpace: "nowrap" }}>
       {row.sentiment_label}
-      {row.sentiment_flipped && <strong> ⚡</strong>}
+      {row.sentiment_flipped && <strong> new</strong>}
     </span>
   );
 }

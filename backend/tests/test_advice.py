@@ -2596,7 +2596,7 @@ def test_sync_level_alerts_lifecycle(db_session, monkeypatch):
     stub_closes(monkeypatch, pd.DataFrame())
     now = datetime.now(timezone.utc)
     hold(db_session, "AAPL")
-    buy = _wp2_call(db_session, "NVDA", "buy", days_ago=1, level=200.0, size_hint="~$100")
+    buy = _wp2_call(db_session, "NVDA", "buy", days_ago=1, level=200.0, size_hint="~$340")
     trim = _wp2_call(db_session, "AAPL", "trim", days_ago=1, level=121.0)
     london = _wp2_call(db_session, "VOD.L", "buy", days_ago=1, level=8250.0)  # pence
     # Yahoo reported pence for it earlier in the process: a London unit is
@@ -2611,7 +2611,7 @@ def test_sync_level_alerts_lifecycle(db_session, monkeypatch):
     act_by = local_date_of_utc(now - timedelta(days=1)) + timedelta(days=14)
     syk = alerts["NVDA"]
     assert (syk.rule, syk.threshold, syk.advice_call_id) == (AlertRule.PRICE_BELOW, 200.0, buy.id)
-    assert syk.notes == f"⚓ advisor buy call ~$100 · act by {act_by.isoformat()}"
+    assert syk.notes == f"Advisor buy call ~$340 · act by {act_by.isoformat()}"
     assert syk.watchlist_item_id is None and syk.triggered_at is None
     assert alerts["AAPL"].rule == AlertRule.PRICE_ABOVE
     assert alerts["VOD.L"].threshold == pytest.approx(82.5)

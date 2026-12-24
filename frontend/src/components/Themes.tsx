@@ -260,7 +260,7 @@ export function ThemePicker({
             {t.name}
           </option>
         ))}
-        <option value={NEW}>＋ New theme…</option>
+        <option value={NEW}>New theme…</option>
       </select>
     </span>
   );

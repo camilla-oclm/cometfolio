@@ -152,7 +152,7 @@ export default function Tax() {
           />
           {report.years.length === 0 ? (
             <div className="panel mt">
-              <EmptyState icon="🧾" title="Nothing to sum up yet">
+              <EmptyState title="Nothing to sum up yet">
                 Sales, dividends, interest and rewards show up here by calendar year as you record them.
               </EmptyState>
             </div>

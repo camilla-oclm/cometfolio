@@ -119,7 +119,7 @@ def test_advisor_rows_one_per_call_in_the_scorecards_states(db_session):
     shown, stated = cal._trading_day(act_by)
     row = adv["AAPL"]
     assert row["date"] == shown.isoformat()
-    assert row["label"] == f"AAPL trim to 3% ⚓ 121.00 — last day to act{stated}"
+    assert row["label"] == f"AAPL trim to 3% at 121.00 — last day to act{stated}"
     assert row["status"] == "open" and row["act_by"] == act_by.isoformat()
     assert row["held"] is True and row["call_id"] == open_call.id
     assert (row["action"], row["size"], row["level"]) == ("trim", "to 3%", 121.0)
@@ -187,7 +187,7 @@ def test_advisor_followed_and_missed_rows(db_session):
     act_by = local_date_of_utc(old_affirmed) + timedelta(days=14)
     shown, stated = cal._trading_day(act_by)
     assert adv["AAPL"]["date"] == shown.isoformat()
-    assert adv["AAPL"]["label"] == f"AAPL trim half — followed ✓{stated}"
+    assert adv["AAPL"]["label"] == f"AAPL trim half — followed{stated}"
     assert adv["AAPL"]["status"] == "followed"
 
     act_by = local_date_of_utc(now - timedelta(days=20)) + timedelta(days=14)

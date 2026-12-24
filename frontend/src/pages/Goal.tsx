@@ -4,6 +4,7 @@ import Chart from "../components/Chart";
 import CollapsePanel from "../components/CollapsePanel";
 import PeriodPills from "../components/PeriodPills";
 import { api, GoalEta, GoalPlan, GoalReport, GoalTrackResponse } from "../api/client";
+import Icon from "../components/Icons";
 import { useFetch } from "../hooks/useFetch";
 import { deleteWithUndo, useVisible } from "../hooks/useDeletes";
 import { useSort } from "../hooks/useSort";
@@ -305,7 +306,7 @@ export default function Goal() {
           Deposited {fmtMoney(g.cash_flows.deposited)} · withdrawn {fmtMoney(g.cash_flows.withdrawn)}
           <span className="muted"> · interest, rewards and exchanges not counted</span>
         </div>
-        <Fold summary="＋ Add a cash flow" className="small">
+        <Fold summary="Add a cash flow" className="small">
           <CashFlowForm onSaved={reloadAll} baseCurrency={g.base_currency} />
           <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
             Broker statements import their cash rows here by themselves. Only deposits and withdrawals
@@ -389,7 +390,7 @@ export default function Goal() {
                           aria-label="Edit cash flow"
                           onClick={() => setEditing(first.id)}
                         >
-                          ✎
+                          <Icon name="edit" inline />
                         </button>
                         <button
                           className="danger"
@@ -412,7 +413,7 @@ export default function Goal() {
                             });
                           }}
                         >
-                          ✕
+                          <Icon name="close" inline />
                         </button>
                         </div>
                       </td>
@@ -428,7 +429,7 @@ export default function Goal() {
                 style={{ fontSize: 12, marginTop: 8 }}
                 onClick={() => setShowAllFlows((v) => !v)}
               >
-                {showAllFlows ? "Show the latest only ▴" : `Show all ${lines.length} ▾`}
+                {showAllFlows ? "Show the latest only" : `Show all ${lines.length}`}
               </button>
             )}
           </div>

@@ -5,7 +5,7 @@ import { eventText, levelText, reviewedText, stanceTone } from "./PlaybookPanel"
 
 describe("playbook helpers (WP6)", () => {
   it("words the level, the event and the last review", () => {
-    expect(levelText({ level_kind: "anchor", level: 91.60, zone_high: null })).toBe(`⚓ ${fmtNum(91.60)}`);
+    expect(levelText({ level_kind: "anchor", level: 91.60, zone_high: null })).toBe(`call at ${fmtNum(91.60)}`);
     expect(levelText({ level_kind: "invalidation", level: 505.5, zone_high: null })).toBe(`invalidation ${fmtNum(505.5)}`);
     expect(levelText({ level_kind: "zone", level: 520, zone_high: 545 })).toBe(`zone ${fmtNum(520)}–${fmtNum(545)}`);
     expect(levelText({ level_kind: null, level: null, zone_high: null })).toBe("—");

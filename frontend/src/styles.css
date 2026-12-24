@@ -273,6 +273,13 @@ a:hover {
   }
 }
 
+/* An icon inside a line of text or a button (Icons.tsx, inline). */
+.ic {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+
 /* ---------- layout ---------- */
 
 .sidebar {
@@ -438,7 +445,7 @@ a:hover {
 }
 
 /* A panel's one-line subtitle under its h3 (2026-09-09 review F1/F3: one
-   heading system, one short line, the paragraph behind ⓘ). */
+   heading system, one short line, the paragraph behind info icon). */
 .panel-sub {
   font-size: 12px;
   color: var(--muted);
@@ -503,7 +510,7 @@ a:hover {
   margin-left: 6px;
 }
 
-/* The ⓘ toggle that replaced the explanatory paragraphs (review F1). */
+/* The info icon toggle that replaced the explanatory paragraphs (review F1). */
 .hint {
   margin: 6px 0 8px;
 }
@@ -932,7 +939,7 @@ button.danger:hover {
   margin: 8px 0 6px;
 }
 
-/* The inline "+ ticker" field among the chips, and the ✎ edit row: plain
+/* The inline "+ ticker" field among the chips, and the edit edit row: plain
  * flex rows, not .form-row, so a phone doesn't stretch every field to a
  * full line of its own. */
 .theme-add {
@@ -1075,6 +1082,18 @@ td .theme-picker select {
   background: var(--amber-soft);
 }
 
+/* A small word that says where a row comes from ("call", "target"). */
+.mark {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
 .signal-list {
   display: flex;
   flex-direction: column;
@@ -1096,12 +1115,6 @@ td .theme-picker select {
   text-align: center;
   color: var(--muted);
   padding: 48px 16px;
-}
-
-.empty-state .big {
-  font-size: 34px;
-  margin-bottom: 10px;
-  opacity: 0.9;
 }
 
 .error-note {
@@ -1199,6 +1212,15 @@ button.row-expander {
   align-items: baseline;
   padding: 3px 0;
 }
+
+.check-mark {
+  width: 14px;
+  text-align: center;
+  color: var(--faint);
+}
+
+.check-mark.yes { color: var(--green); }
+.check-mark.no { color: var(--red); }
 
 .score-ring {
   font-size: 34px;

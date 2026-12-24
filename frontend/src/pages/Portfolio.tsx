@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, Holding, OpenOrderRow, SplitOffer, SplitOffers, SplitResult, Transaction, TxType } from "../api/client";
 import DividendsToConfirm from "../components/DividendsPanel";
 import IncomePanel from "../components/IncomePanel";
+import Icon from "../components/Icons";
 import SplitOfferBox from "../components/SplitOffer";
 import { splitOfferLine } from "../income";
 import {
@@ -216,7 +217,7 @@ export default function Portfolio() {
           document.querySelector(".tx-editor")?.scrollIntoView({ behavior: "smooth" });
         }}
       >
-        ✎
+        <Icon name="edit" inline />
       </button>
       <button
         className="danger"
@@ -224,7 +225,7 @@ export default function Portfolio() {
         aria-label={`Delete the ${t.type} of ${t.ticker}`}
         onClick={() => deleteTransaction(t)}
       >
-        ✕
+        <Icon name="close" inline />
       </button>
     </>
   );
@@ -423,7 +424,7 @@ export default function Portfolio() {
         {!holdings.data ? (
           !holdings.error && <Spinner />
         ) : holdings.data.length === 0 ? (
-          <EmptyState icon="🗂️" title="No open positions">
+          <EmptyState title="No open positions">
             Add a BUY transaction below to start tracking, or import your broker's statement in{" "}
             <Link to="/settings#import">Settings</Link>.
           </EmptyState>
@@ -568,7 +569,7 @@ export default function Portfolio() {
         title={`Transactions${allTx ? ` (${allTx.length})` : ""}`}
         actions={
           <a className="muted" style={{ fontSize: 12 }} href="/api/portfolio/export.csv" download>
-            ⬇ Export CSV
+            Export CSV
           </a>
         }
       >
@@ -577,7 +578,7 @@ export default function Portfolio() {
         {!transactions.data ? (
           !transactions.error && <Spinner />
         ) : (allTx ?? []).length === 0 ? (
-          <EmptyState icon="🧾" title="No transactions yet" />
+          <EmptyState title="No transactions yet" />
         ) : (
           <>
           <div className="tx-filter" role="group" aria-label="Filter the transactions">
@@ -668,16 +669,16 @@ export default function Portfolio() {
                           style={{ marginLeft: 4 }}
                           title={`Sells ${fmtNum(t.oversold_by, 4)} more than the position recorded at that point: are earlier buys missing from the log?`}
                         >
-                          ⚠
+                          oversold
                         </span>
                       )}
                       {t.advice_call_id != null && (
                         <span
-                          className="muted"
-                          style={{ marginLeft: 4 }}
+                          className="mark"
+                          style={{ marginLeft: 6 }}
                           title={`Recorded from the advisor's call #${t.advice_call_id} — the scorecard reads it as acting on that call`}
                         >
-                          🎯
+                          call
                         </span>
                       )}
                     </td>
@@ -752,7 +753,7 @@ export default function Portfolio() {
  * and sector aren't table columns at all, so they show at every width. */
 /** Resting broker orders, recorded by hand so the app — and the advisor —
  * knows what's already in motion. Recording the matching transaction marks
- * the single open order on that ticker+side filled automatically; the ✓/✕
+ * the single open order on that ticker+side filled automatically; the check and cross
  * actions are for reconciling by hand. */
 function OpenOrdersPanel({
   onFilled,
@@ -860,7 +861,7 @@ function OpenOrdersPanel({
 
       <details ref={addRef} style={{ marginTop: 8 }}>
         <summary className="muted" style={{ cursor: "pointer", fontSize: 13 }}>
-          ＋ Add order
+          Add order
         </summary>
       <form onSubmit={submit} style={{ marginTop: 10 }}>
         <div className="form-row">
@@ -970,7 +971,7 @@ function OpenOrdersPanel({
               {open.map((o) => (
                 <tr key={o.id}>
                   <td style={{ whiteSpace: "normal" }}>
-                    <strong>{o.side === "BUY" ? "🟢" : "🔴"} {describe(o)}</strong>
+                    <strong>{describe(o)}</strong>
                     {o.crossed && (
                       <span
                         className="badge"
@@ -981,7 +982,7 @@ function OpenOrdersPanel({
                             : "The market has traded through this trigger — the broker has likely executed; reconcile and mark it filled"
                         }
                       >
-                        {o.order_type === "market" ? "⚡ opened" : "⚡ at trigger"}
+                        {o.order_type === "market" ? "opened" : "at trigger"}
                       </span>
                     )}
                     {/* The phone folds the hidden columns under the order
@@ -997,7 +998,7 @@ function OpenOrdersPanel({
                             : null,
                         `placed ${o.placed_at}`,
                         o.notes || null,
-                        o.advice_call_id != null ? `🎯 answers call #${o.advice_call_id}` : null,
+                        o.advice_call_id != null ? `answers call #${o.advice_call_id}` : null,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -1019,7 +1020,7 @@ function OpenOrdersPanel({
                     {o.advice_call_id != null && (
                       <span title="Placed from the advisor's call — the scorecard reads it as acting on that call">
                         {" "}
-                        · 🎯 answers call #{o.advice_call_id}
+                        · answers call #{o.advice_call_id}
                       </span>
                     )}
                   </td>
@@ -1031,7 +1032,7 @@ function OpenOrdersPanel({
                       aria-label={`Record the fill of ${o.ticker}`}
                       title="Record the fill — opens the transaction form prefilled; saving it marks this order filled and links it"
                     >
-                      ✓
+                      <Icon name="check" inline />
                     </button>{" "}
                     <button
                       type="button"
@@ -1042,7 +1043,7 @@ function OpenOrdersPanel({
                       }}
                       title="Mark cancelled at the broker"
                     >
-                      ✕
+                      <Icon name="close" inline />
                     </button>{" "}
                     <button
                       type="button"
@@ -1050,7 +1051,7 @@ function OpenOrdersPanel({
                       onClick={() => removeOrder(o)}
                       title="Delete the row entirely (for typos — keeps no history)"
                     >
-                      🗑
+                      <Icon name="trash" inline />
                     </button>
                   </td>
                 </tr>
@@ -1068,7 +1069,7 @@ function OpenOrdersPanel({
           {resolved.map((o) => (
             <div key={o.id} className="row-split" style={{ padding: "6px 0", borderTop: "1px solid var(--border)" }}>
               <div style={{ fontSize: 13 }}>
-                {o.status === "filled" ? "✓" : "✕"} {describe(o)}{" "}
+                {describe(o)}{" "}
                 <span className="muted" style={{ fontSize: 12 }}>
                   {o.status}
                   {o.resolved_at && ` · ${fmtDayStamp(o.resolved_at)}`}
@@ -1079,7 +1080,7 @@ function OpenOrdersPanel({
                     style={{ color: "var(--amber)", fontSize: 12 }}
                     title="Marking an order filled records nothing by itself — add the transaction with the broker's fill price and it links up here"
                   >
-                    ⚠ no transaction recorded yet — the position hasn't updated
+                    no transaction recorded yet — the position hasn't updated
                   </div>
                 )}
               </div>
@@ -1089,7 +1090,7 @@ function OpenOrdersPanel({
                 onClick={() => removeOrder(o)}
                 title="Delete from history"
               >
-                🗑
+                <Icon name="trash" inline />
               </button>
             </div>
           ))}
@@ -1191,7 +1192,7 @@ function HoldingDetails({
           <>
             <span className="muted">Earnings</span>
             <span title="Next scheduled report date (Alpha Vantage calendar)">
-              📅 {new Date(h.next_earnings + "T00:00:00").toLocaleDateString()}
+              {new Date(h.next_earnings + "T00:00:00").toLocaleDateString()}
             </span>
           </>
         )}

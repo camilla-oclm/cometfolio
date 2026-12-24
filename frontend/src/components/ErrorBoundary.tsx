@@ -41,7 +41,6 @@ export default class ErrorBoundary extends Component<Props, State> {
               "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
           }}
         >
-          <div style={{ fontSize: 40, marginBottom: 12 }}>⚠️</div>
           <h1 style={{ fontSize: 20, margin: "0 0 8px" }}>
             Something went wrong rendering this view
           </h1>
@@ -66,7 +65,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               cursor: "pointer",
             }}
           >
-            ↻ Reload
+            Reload
           </button>
           <pre
             style={{

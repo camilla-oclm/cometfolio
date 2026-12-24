@@ -25,7 +25,7 @@ export default function Risk() {
       <>
         <h1 className="page-title">Risk</h1>
         <div className="panel">
-          <EmptyState icon="🛡️" title="No data yet">
+          <EmptyState title="No data yet">
             Risk statistics appear once you have holdings and price history.
           </EmptyState>
         </div>
@@ -296,13 +296,13 @@ function ThemeBar({ theme: t }: { theme: ThemeExposure }) {
       </div>
       {t.unpriced.length > 0 && (
         <div style={{ fontSize: 12, marginTop: 4, color: "var(--amber)" }}>
-          ⚠ Held but no live price: {t.unpriced.join(", ")} — real exposure
+          Held but no live price: {t.unpriced.join(", ")} — real exposure
           the {fmtPct1(t.pct)} can't count right now.
         </div>
       )}
       {t.unmatched.length > 0 && (
         <div style={{ fontSize: 12, marginTop: 4, color: "var(--amber)" }}>
-          ⚠ Matches nothing held or watchlisted: {t.unmatched.join(", ")} —
+          Matches nothing held or watchlisted: {t.unmatched.join(", ")} —
           typo or delisted? It counts as zero. Fix it in Settings → Themes.
         </div>
       )}

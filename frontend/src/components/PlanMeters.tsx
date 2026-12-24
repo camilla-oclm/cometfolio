@@ -31,7 +31,7 @@ export function PlanMetersNotice({
   if (!text) return null;
   return (
     <div className="warn-note" role="status" style={{ marginBottom: 8 }}>
-      ⚠ {text}
+      {text}
     </div>
   );
 }

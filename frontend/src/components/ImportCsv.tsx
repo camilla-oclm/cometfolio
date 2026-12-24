@@ -105,7 +105,7 @@ export default function ImportCsv({ target = false }: { target?: boolean }) {
             )}
             {preview.warnings.map((w, i) => (
               <div key={i} className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                ⚠ {w}
+                {w}
               </div>
             ))}
 

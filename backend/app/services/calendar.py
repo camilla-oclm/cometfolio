@@ -132,7 +132,7 @@ def _call_row(call, judgment, today: date) -> tuple[date, str, str] | None:
     if status == "followed":
         if judgment.act_by > today:
             return None
-        done = "followed ✓" if judgment.followed == "yes" else "followed in part"
+        done = "followed" if judgment.followed == "yes" else "followed in part"
         return judgment.act_by, "followed", done
     if status == "declined" and call.declined_at is not None:
         reason = f" — “{call.declined_reason}”" if call.declined_reason else ""
@@ -289,7 +289,7 @@ def build_calendar(
             continue
         size = f" {call.size_hint}" if call.size_hint else ""
         level = advice.shown_level(call)  # pounds for a name quoted in pence
-        anchor = f" ⚓ {level:,.2f}" if level is not None else ""
+        anchor = f" at {level:,.2f}" if level is not None else ""
         events.append({
             "date": shown.isoformat(),
             "kind": "advisor",

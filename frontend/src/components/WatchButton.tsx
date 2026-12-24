@@ -30,13 +30,13 @@ export default function WatchButton({ ticker }: { ticker: string }) {
   if (added.includes(ticker) || known.data?.watchlist.includes(ticker))
     return (
       <Link className="watch-on" to="/watchlist" title="Open the watchlist">
-        ✓ On your watchlist
+        On your watchlist
       </Link>
     );
   return (
     <>
       <button type="button" className="ghost" disabled={saving} onClick={add}>
-        {saving ? "Adding…" : "＋ Add to watchlist"}
+        {saving ? "Adding…" : "Add to watchlist"}
       </button>
       {error?.ticker === ticker && (
         <span role="alert" style={{ color: "var(--red)", fontSize: 12 }}>

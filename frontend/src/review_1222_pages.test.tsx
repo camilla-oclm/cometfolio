@@ -241,7 +241,7 @@ describe("F2: the Dashboard and the News mood panel", () => {
     stub("summary", () => (reads++ ? new Promise(() => {}) : Promise.resolve(summary)));
     stub("refreshQuotes", async () => ({}));
     await mount(<Dashboard />);
-    await click(button("↻ Refresh"));
+    await click(button("Refresh"));
     expect(text()).not.toContain("Loading portfolio");
     expect(text()).toContain("Total value");
   });
@@ -295,7 +295,7 @@ describe("G26: a News action's result belongs to its ticker", () => {
     const run = deferred<unknown>();
     stub("analyzeNews", () => run.promise);
     await mount(<News />, "/news?ticker=AAA");
-    await click(button("✦ Analyze sentiment"));
+    await click(button("Analyze sentiment"));
     await act(async () => go({ ticker: "BBB" }));
     await act(async () => run.resolve({ analyzed: 3, remaining: 0, failed: 0 }));
     expect(text()).not.toContain("Analyzed 3 articles");

@@ -17,15 +17,6 @@ const RUN_STATE_BADGE: Record<string, { text: string; color: string }> = {
 
 // Icons match the pages each step lives on (News sweep, the brief, Discovery,
 // the lenses).
-const STEP_ICONS: Record<string, string> = {
-  sweep: "🧹",
-  brief: "🗞️",
-  discovery: "🧭",
-  review: "🏛️",
-  moves: "♟️",
-  journal: "📔",
-};
-
 function stepChip(
   step: OrchestratorStep,
   run: OrchestratorStatus
@@ -34,20 +25,20 @@ function stepChip(
     case "running":
       if (step.key === "sweep" && run.sweep_total > 0)
         return {
-          text: `↻ ${run.sweep_completed}/${run.sweep_total}`,
+          text: `${run.sweep_completed}/${run.sweep_total}`,
           color: "var(--st-run)",
           title: run.sweep_ticker ? `On ${run.sweep_ticker}` : undefined,
         };
-      return { text: "↻ running", color: "var(--st-run)" };
+      return { text: "running", color: "var(--st-run)" };
     case "done":
-      return { text: "✓ done", color: "var(--st-ok)", title: step.detail ?? undefined };
+      return { text: "done", color: "var(--st-ok)", title: step.detail ?? undefined };
     case "error":
-      return { text: "✕ error", color: "var(--st-err)", title: step.error ?? undefined };
+      return { text: "error", color: "var(--st-err)", title: step.error ?? undefined };
     case "skipped":
       // A skip-aware step carries its why ("Nothing material since …");
       // stop-path skips have no detail and stay a bare "skipped".
       return {
-        text: step.detail ? `— skipped · ${step.detail}` : "— skipped",
+        text: step.detail ? `skipped · ${step.detail}` : "skipped",
         color: "var(--muted)",
         title: step.detail ?? undefined,
       };
@@ -95,7 +86,7 @@ export function StepChips({ steps, run }: { steps: OrchestratorStep[]; run: Orch
             }}
           >
             <strong style={{ color: "var(--text, inherit)" }}>
-              {STEP_ICONS[step.key] ?? ""} {step.label}
+              {step.label}
             </strong>{" "}
             {chip.text}
           </span>
@@ -226,7 +217,7 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       }
       onClick={stop}
     >
-      {stopPending ? "Stopping…" : "■ Stop"}
+      {stopPending ? "Stopping…" : "Stop"}
     </button>
   ) : (
     <button
@@ -239,7 +230,7 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       }
       onClick={start}
     >
-      {busy ? "Starting…" : "▶ Run everything"}
+      {busy ? "Starting…" : "Run everything"}
     </button>
   );
 
@@ -250,7 +241,7 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
     <CollapsePanel
       title={
         <>
-          ⚡ One Button
+          One Button
           {last && (
             <span className="collapse-sub">
               <span className="hide-sm">· </span>last run {fmtWhen(last.finished_at)} · {lastRan} ran · {lastSkipped} skipped

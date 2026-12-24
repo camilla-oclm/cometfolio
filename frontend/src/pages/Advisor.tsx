@@ -41,9 +41,9 @@ const DISMISS_LABELS: Record<DismissReason, string> = {
 };
 
 const KIND_LABELS: Record<string, string> = {
-  review: "🏛️ CIO review",
-  moves: "♟️ Moves",
-  journal: "📔 Journal",
+  review: "CIO review",
+  moves: "Moves",
+  journal: "Journal",
 };
 const KIND_ORDER = ["review", "moves", "journal"];
 
@@ -250,7 +250,7 @@ function ReportView({
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           <button type="button" className="quiet-sm" onClick={copy} title="Copy this report as markdown">
-            {copied ? "Copied ✓" : "Copy"}
+            {copied ? "Copied" : "Copy"}
           </button>
           <button
             type="button"
@@ -264,7 +264,7 @@ function ReportView({
       </div>
       {report.digest_unpriced && (
         <div style={{ fontSize: 12, marginTop: 4, color: "var(--st-warn)" }}>
-          ⚠ No live price for {report.digest_unpriced} — excluded from the figures
+          No live price for {report.digest_unpriced} — excluded from the figures
           the model saw.
         </div>
       )}
@@ -287,7 +287,7 @@ function ReportView({
           className="linklike show-sm report-toggle"
           onClick={() => setFull((v) => !v)}
         >
-          {full ? "Hide the full report ▴" : "Read the full report ▾"}
+          {full ? "Hide the full report" : "Read the full report"}
         </button>
       )}
     </>
@@ -426,7 +426,7 @@ function CandidateRow({
             title="Add to the watchlist (the thesis becomes its note) and let the Moves lens take over"
             onClick={() => onResolve(c.id, "promote")}
           >
-            {busy ? "Saving…" : "→ Watchlist"}
+            {busy ? "Saving…" : "Add to watchlist"}
           </button>
           <button
             type="button"
@@ -541,7 +541,7 @@ function DiscoveryPanel() {
     <div className="panel mt">
       <div className="row-split">
         <div>
-          <h3 style={{ marginBottom: 4 }}>🧭 Discovery</h3>
+          <h3 style={{ marginBottom: 4 }}>Discovery</h3>
           <Hint>
             Machine-source a few deeply researched tickers from your portfolio's gaps and the
             market narrative's consequences — each finalist is quote-validated, then researched
@@ -631,7 +631,7 @@ function DiscoveryPanel() {
           <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
             {resolved.map((c) => (
               <div key={c.id}>
-                {c.ticker} — {c.status === "promoted" ? "promoted ✓" : "dismissed ✕"}
+                {c.ticker} — {c.status === "promoted" ? "promoted" : "dismissed"}
                 {c.dismiss_reason ? ` · ${DISMISS_LABELS[c.dismiss_reason].toLowerCase()}` : ""}
                 {c.resolved_at ? ` (${fmtDayStamp(c.resolved_at)})` : ""}
               </div>
@@ -741,13 +741,13 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
     <div className="panel mt">
       <div className="row-split">
         <div>
-          <h3 style={{ marginBottom: 4 }}>🎯 Scorecard</h3>
+          <h3 style={{ marginBottom: 4 }}>Scorecard</h3>
           <Hint>
             The adviser's track record: every bottom-line commitment (buy / trim / exit) held
             against your trades and the prices since. A repeated call folds into one standing
             row (affirmations counted per day); an explicit hold — or a watch on a buy proposal
             — stands the ticker's standing call down instead of scoring. A call anchored to a
-            stated ⚓ level is excused from the ignored bucket if the market never offered that
+            stated price level is excused from the ignored bucket if the market never offered that
             level. Returns run from the last close before each call to the newest stored close;
             every row states its own basis.
           </Hint>
@@ -836,7 +836,7 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
           style={{ fontSize: 12, marginTop: 4 }}
           title="The shadow book: your trade log plus one synthetic trade per call you did not act on, applied on the call day at the call's basis price and stated size, as a time-weighted return beside the real book's — drawn as the dashed line on the Dashboard's performance chart"
         >
-          📈 {shadow.data.summary} <Link to="/">chart →</Link>
+          {shadow.data.summary} <Link to="/">chart →</Link>
         </div>
       )}
       {o && disputesLine(o) && (
@@ -845,7 +845,7 @@ export function ScorecardPanel({ version = 0, onChanged }: { version?: number; o
           style={{ fontSize: 12, marginTop: 4 }}
           title="Accountability both ways: the calls you disputed, how many the Moves desk answered under its '## Investor disputes' heading, and how many of those answers re-sized, stood down or withdrew the call (read from the record)"
         >
-          ⚖ {disputesLine(o)}
+          {disputesLine(o)}
         </div>
       )}
       {o && <WeeklyRecap version={version} />}
@@ -968,7 +968,7 @@ export default function Advisor() {
       const lens = material?.lenses.find((l) => l.kind === kind);
       if (lens && lens.material == null) {
         const ok = window.confirm(
-          `${lens.note}.\n\n${material?.weekend ? "Markets are closed — a report now is the plan for the next session. " : ""}Run the ${KIND_LABELS[kind].replace(/^\S+\s/, "")} anyway?`
+          `${lens.note}.\n\n${material?.weekend ? "Markets are closed — a report now is the plan for the next session. " : ""}Run the ${KIND_LABELS[kind]} anyway?`
         );
         if (!ok) return;
       }
@@ -1043,12 +1043,12 @@ export default function Advisor() {
       ) : reports.length === 0 ? (
         <div className="panel mt">
           {effective ? (
-            <EmptyState icon="🏛️" title="No reports yet">
+            <EmptyState title="No reports yet">
               Generate any of the lenses below — each kind keeps its own
               history, so you can compare how the picture changes over time.
             </EmptyState>
           ) : (
-            <EmptyState icon="🔌" title="The AI is not set up">
+            <EmptyState title="The AI is not set up">
               The advisor runs on your Claude plan through Claude Code on the server. Install
               it there and sign in, then switch AI on in{" "}
               <Link to="/settings">Settings</Link>.
@@ -1076,7 +1076,7 @@ export default function Advisor() {
 
           {tabReports.length === 0 ? (
             <div className="muted" style={{ fontSize: 13, padding: "8px 0" }}>
-              No {KIND_LABELS[activeTab].replace(/^\S+\s/, "").toLowerCase()} reports
+              No {KIND_LABELS[activeTab].toLowerCase()} reports
               yet — generate one above.
             </div>
           ) : (

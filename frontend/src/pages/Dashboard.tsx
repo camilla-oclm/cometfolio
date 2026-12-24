@@ -90,7 +90,7 @@ export default function Dashboard() {
     setTodayVersion((v) => v + 1);
   };
 
-  // The ↻ button: force a LIVE quote pull server-side (reads otherwise serve
+  // The Refresh button: force a LIVE quote pull server-side (reads otherwise serve
   // from the cache, re-warmed every ~15 min in the background), then re-read
   // everything. On failure the reload still repaints from cached values.
   const [refreshing, setRefreshing] = useState(false);
@@ -120,7 +120,7 @@ export default function Dashboard() {
       <>
         <h1 className="page-title">Dashboard</h1>
         <div className="panel">
-          <EmptyState icon="📈" title="No holdings yet">
+          <EmptyState title="No holdings yet">
             Add your first buy on the <Link to="/portfolio">Portfolio</Link> page and
             your dashboard will come to life.
           </EmptyState>
@@ -162,7 +162,7 @@ export default function Dashboard() {
             disabled={refreshing}
             title="Pull live quotes now (they otherwise refresh in the background every ~15 min)"
           >
-            {refreshing ? "Refreshing…" : "↻ Refresh"}
+            {refreshing ? "Refreshing…" : "Refresh"}
           </button>
           <div className="muted fetch-note">
             Last fetch {lastQuote} · auto ~15 min
@@ -184,13 +184,13 @@ export default function Dashboard() {
 
       {s.unpriced_count > 0 && (
         <div className="warn-note" style={{ marginBottom: 16 }}>
-          ⚠ No live price for {s.unpriced_tickers.join(", ")} — excluded from value
+          No live price for {s.unpriced_tickers.join(", ")} — excluded from value
           and P&L totals. Check the ticker symbol(s) or try again in a minute.
         </div>
       )}
       {s.unconverted_tickers.length > 0 && (
         <div className="warn-note" style={{ marginBottom: 16 }}>
-          ⚠ No exchange rate for {s.unconverted_tickers.join(", ")}: realized gains and dividends left out.
+          No exchange rate for {s.unconverted_tickers.join(", ")}: realized gains and dividends left out.
         </div>
       )}
 
@@ -261,7 +261,7 @@ export default function Dashboard() {
               sub={
                 `${mood.data.bullish}↑ ${mood.data.neutral}→ ${mood.data.bearish}↓` +
                 (mood.data.market?.label
-                  ? ` · market ${mood.data.market.flipped ? "⚡" : ""}${mood.data.market.label}`
+                  ? ` · market ${mood.data.market.flipped ? "now " : ""}${mood.data.market.label}`
                   : "")
               }
               subColor={toneColor(mood.data.avg_score)}
@@ -281,7 +281,7 @@ export default function Dashboard() {
               onClick={() => setSharing(true)}
               title="Render a shareable PNG of your performance — % only by default"
             >
-              📤 Share
+              Share
             </button>
             <select
               value={benchmark}
@@ -427,7 +427,7 @@ function CashPanel({ report }: { report: CashReport }) {
     return (
       <>
         <h3>Cash positions</h3>
-        <EmptyState icon="💶" title="No deposits recorded yet">
+        <EmptyState title="No deposits recorded yet">
           Import your broker statement in <Link to="/settings#import">Settings</Link> (or add
           deposits on the <Link to="/goal">Goal</Link> page) and your uninvested cash per
           currency appears here.
@@ -579,7 +579,7 @@ function ChartOrState({
   if (!fetch.data && fetch.loading) return <Spinner />;
   if (fetch.error) return <ErrorNote message={fetch.error} />;
   if (!fetch.data || fetch.data.length === 0 || !option)
-    return <EmptyState icon="🛰️" title="No data yet">{empty}</EmptyState>;
+    return <EmptyState title="No data yet">{empty}</EmptyState>;
   return <Chart option={option} style={{ height }} notMerge />;
 }
 

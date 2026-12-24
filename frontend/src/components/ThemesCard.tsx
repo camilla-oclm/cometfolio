@@ -1,6 +1,7 @@
 import { parseDecimal } from "../amount";
 import { FormEvent, useState } from "react";
 import { api, Theme, ThemeExposure } from "../api/client";
+import Icon from "./Icons";
 import { fmtPct1 } from "../format";
 import { useFetch } from "../hooks/useFetch";
 import { ThemeDot, useThemes } from "./Themes";
@@ -12,7 +13,7 @@ import PhoneFold from "./PhoneFold";
 /** Settings → Themes (2026-11-01): the overview of the investor's themes —
  * one compact block each: the name with its share of the book against its
  * cap, the tickers as chips (× takes one out, the inline field adds one),
- * and ✎ for rename / cap / delete. Replaces the single "Risk cluster" card
+ * and a pencil for rename / cap / delete. Replaces the single "Risk cluster" card
  * and its comma-separated ticker box; the everyday way to put a name in a
  * theme is its own row on the Watchlist or the Portfolio. */
 export default function ThemesCard() {
@@ -147,7 +148,7 @@ function ThemeBlock({
             aria-label={`Edit ${t.name}`}
             onClick={() => (editing ? setEditing(false) : startEdit())}
           >
-            ✎
+            <Icon name="edit" inline />
           </button>
         </span>
       </div>
@@ -192,7 +193,7 @@ function ThemeBlock({
               });
             }}
           >
-            ✕ Delete
+            Delete
           </button>
         </form>
       )}
@@ -229,7 +230,7 @@ function ThemeBlock({
       </div>
       {exposure && exposure.unmatched.length > 0 && (
         <div style={{ fontSize: 12, margin: "2px 0 4px", color: "var(--amber)" }}>
-          ⚠ {exposure.unmatched.join(", ")} match{exposure.unmatched.length === 1 ? "es" : ""}{" "}
+          {exposure.unmatched.join(", ")} match{exposure.unmatched.length === 1 ? "es" : ""}{" "}
           nothing you hold or watch — typo or delisted? It counts as zero.
         </div>
       )}
@@ -272,7 +273,7 @@ function NewThemeForm({
     return (
       <div className="theme-block">
         <button type="button" className="ghost" onClick={() => setOpen(true)}>
-          ＋ New theme
+          New theme
         </button>
       </div>
     );

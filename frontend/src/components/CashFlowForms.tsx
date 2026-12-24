@@ -33,7 +33,7 @@ function CurrencyInput({
   );
 }
 
-/** The "＋ Add a cash flow" form: a deposit, a withdrawal, interest, a reward,
+/** The "Add a cash flow" form: a deposit, a withdrawal, interest, a reward,
  * or an exchange (two amounts in two currencies, saved as one entry). */
 export function CashFlowForm({ onSaved, baseCurrency }: { onSaved: () => void; baseCurrency: string }) {
   const today = todayLocalISO();

@@ -135,7 +135,7 @@ describe("openStatus", () => {
       tone: "closed",
     });
     expect(openStatus(call({ followed: "order" }), "2026-09-14")).toMatchObject({
-      text: "📋 order resting",
+      text: "order resting",
       tone: "order",
     });
   });
@@ -177,7 +177,7 @@ describe("TodayTable", () => {
     );
     expect(html).toContain("NVDA");
     expect(html).toContain("~$100 staged");
-    expect(html).toContain("⚓ 187.4");
+    expect(html).toContain("187.4");
     expect(html).toContain("now 230");
     expect(html).toContain("from cash");
     expect(html).toContain("4 sessions left"); // Tue 8 … Fri 11: the Saturday act-by's last session is the Friday
@@ -219,7 +219,7 @@ describe("TodayRecap (the Dashboard's compact face, 2026-09-09)", () => {
     expect(html).toContain('class="action bearish">exit<');
     expect(html).toContain('class="state open">3 sessions left<'); // Thu 10 Sep: three sessions out reads calm
     expect(html).toContain('class="action bullish">buy<');
-    expect(html).toContain('class="state order">📋 order resting<');
+    expect(html).toContain('class="state order">order resting<');
     expect(html).toContain('class="action neutral">trim<');
     expect(html).toContain('class="state closed">window closed · unacted<');
     // The hover carries the name, the size and the deadline.
@@ -278,7 +278,7 @@ describe("CallRow declined", () => {
         <CallRow call={declined} onChanged={() => {}} />
       </MemoryRouter>
     );
-    expect(html).toContain("🚫 declined");
+    expect(html).toContain("declined");
     expect(html).toContain("waiting for the 10-Q");
     expect(html).toContain("Reconsider");
     expect(html).not.toContain("cost-marker"); // decided, not unexecuted
@@ -397,7 +397,7 @@ describe("dispute (WP5b)", () => {
     expect(openStatus(awaiting, "2026-09-07").text).toBe("3 sessions left"); // the chip is untouched
     const a = disputeState(awaiting)!;
     expect(a.answered).toBe(false);
-    expect(a.text).toContain("⚖ disputed");
+    expect(a.text).toContain("disputed");
     expect(a.text).toContain("“the 10-Q is the tell” · awaiting the next Moves");
     // A dispute on a call that resolved keeps the words without the wait.
     const settled = disputeState(call({ status: "declined", disputed_at: "2026-09-07T10:00:00", dispute: "why" }))!;
@@ -496,7 +496,7 @@ describe("reviewBadge (WP4)", () => {
     expect(agreed.hint).toContain("agrees with this call");
     expect(agreed.hint).toContain("window ends Thursday");
     const disputed = reviewBadge(call({ review_verdict: "dispute", review_verdict_text: "level is stale" }))!;
-    expect(disputed.text).toBe("⚠ desk disputes");
+    expect(disputed.text).toBe("desk disputes");
     expect(disputed.tone).toBe("urgent");
     const html = renderToStaticMarkup(
       <MemoryRouter>
@@ -504,7 +504,7 @@ describe("reviewBadge (WP4)", () => {
       </MemoryRouter>
     );
     expect(html).toContain("review-badge");
-    expect(html).toContain("⚠ desk disputes");
+    expect(html).toContain("desk disputes");
   });
 });
 
@@ -559,7 +559,7 @@ describe("TodayTable resolved mode (the Scorecard's Resolved list, 2026-09-14)",
     );
     expect(html).toContain("✓ followed");
     expect(html).toContain("today-status done");
-    expect(html).toContain("✋ stood down");
+    expect(html).toContain("stood down");
     expect(html).toContain(">Resolved<"); // the column that reads Act by on the Open list
     expect(html).not.toContain(">Act by<");
     expect(html).not.toContain("sessions left");
@@ -584,7 +584,7 @@ describe("TodayTable resolved mode (the Scorecard's Resolved list, 2026-09-14)",
       "✓ followed (partly)"
     );
     expect(resolvedStatus(call({ status: "superseded", superseded_at: "2026-09-10T09:15:00" }))).toMatchObject({
-      text: "✋ stood down",
+      text: "stood down",
       tone: "open",
       day: "2026-09-10",
     });

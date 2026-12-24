@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Transaction } from "../api/client";
 import { fmtDay, fmtMoney, fmtNum, fmtPct, toneColor } from "../format";
+import Icon from "./Icons";
 import TransactionForm from "./TransactionForm";
 
 /** Rows shown before "Show all". */
@@ -41,7 +42,7 @@ export default function HoldingTransactions({
         <h4>Transactions{rows.length > 0 && ` (${rows.length})`}</h4>
         {form !== "new" && (
           <button type="button" className="ghost" onClick={() => setForm("new")}>
-            ＋ Add transaction
+            Add transaction
           </button>
         )}
       </div>
@@ -79,7 +80,7 @@ export default function HoldingTransactions({
                     title={`Sells ${fmtNum(t.oversold_by, 4)} more than the position recorded at that point: are earlier buys missing from the log?`}
                   >
                     {" "}
-                    ⚠
+                    oversold
                   </span>
                 )}
               </span>
@@ -111,7 +112,7 @@ export default function HoldingTransactions({
                   aria-label={`Edit the ${t.type} of ${t.ticker} on ${t.date}`}
                   onClick={() => setForm(t)}
                 >
-                  ✎
+                  <Icon name="edit" inline />
                 </button>
                 <button
                   type="button"
@@ -123,7 +124,7 @@ export default function HoldingTransactions({
                     onDelete(t);
                   }}
                 >
-                  ✕
+                  <Icon name="close" inline />
                 </button>
               </span>
             </li>

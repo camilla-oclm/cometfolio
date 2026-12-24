@@ -548,7 +548,7 @@
               file written newest first is stored oldest first. The preview warns about a row nearly equal to a recorded
               one, about rows from before a split already applied, and about a negative fee (read as a cost). Trades of
               one day count in the order they were entered. A sell larger than the position held that day
-              is refused unless you tick <span class="term">Record it anyway</span>; a stored one shows an amber ⚠. The list filters by ticker, type and year (kept in the address, so a reload or a shared link keeps it), shows how many rows match and 50 at a time (<span class="term">Show 50 more</span>); on a phone edit and delete sit under the ticker. The CSV
+              is refused unless you tick <span class="term">Record it anyway</span>; a stored one is marked <span class="term">oversold</span>. The list filters by ticker, type and year (kept in the address, so a reload or a shared link keeps it), shows how many rows match and 50 at a time (<span class="term">Show 50 more</span>); on a phone edit and delete sit under the ticker. The CSV
               export keeps every digit, carries the cash rows (<span class="term">DEPOSIT</span>, <span class="term">WITHDRAWAL</span>, <span class="term">INTEREST</span>, <span class="term">REWARD</span>, <span class="term">EXCHANGE</span>; the signed amount in <span class="term">price</span>, a <span class="term">currency</span> column, a <span class="term">pair</span> label shared by an exchange's two rows) and re-imports as duplicates; into an empty database it rebuilds both ledgers. A transaction's currency there is informational: the ticker's stored quote currency, else its suffix. A hand-made CSV may use decimal commas: one comma and no dot is a decimal when the part before it is 0 or the part after it is not exactly three digits (<code>0,125</code>, <code>1,2345</code>, <code>12,5</code>), and a thousands separator before exactly three digits or when there are several (<code>1,234</code> is 1234); the preview warns about a quantity of 1000 or more written that way and shows how to write a decimal (<code>1.234</code>). An
               <span class="term">RSU</span> grant brings shares at a vest price that sets the cost basis; it counts
               as invested capital in kind, but no cash leaves the ledger, and it can't fill an order, follow an
@@ -574,7 +574,7 @@
               offered again; otherwise the pre-deploy DB snapshot.</p>
             <p class="kv"><span class="k">Split offers</span>Once a day the app reads each holding's split history
               from Yahoo (stored; no page asks Yahoo for it). A split dated after your first trade shows under the
-              holding row — "✂ AAA 2-for-1 on 2026-09-15" — with <span class="term">Apply</span> (the same rescale as
+              holding row — "AAA 2-for-1 on 2026-09-15" — with <span class="term">Apply</span> (the same rescale as
               Apply split, after a confirm) and <span class="term">Dismiss</span> (hides it, changes no trade;
               <span class="term">Restore</span> in the ▸ panel). It is <em>not</em> offered when your trades already
               include it: a split applied here (with the form or an offer), the note an earlier Apply split left on
@@ -615,8 +615,8 @@
               estimate and says why. A currency with no stored rate yet is left out and named.</p>
             <p class="kv"><span class="k">Open orders</span>Resting limit / stop / market orders at the broker,
               recorded by hand (the app has no link to a broker) or from a call's <span class="term">Placed</span> button, which
-              tags the order with the call ("🎯 answers call #12"). Limit and stop rows show the live distance to
-              the trigger and flag ⚡ once the market trades through it; a market order flags ⚡ once the market has
+              tags the order with the call ("answers call #12"). Limit and stop rows show the live distance to
+              the trigger and say <span class="term">at trigger</span> once the market trades through it; a market order says <span class="term">opened</span> once the market has
               opened. Recording the matching transaction marks the single order that was already resting on the
               trade's date, on that ticker and side, as filled and links it; ✓ opens the transaction form prefilled so you type just the fill price, and
               links exactly that order. Deleting a fill reopens its order unless it was cancelled; correcting a trade's
@@ -627,7 +627,7 @@
             <p class="kv"><span class="k">Playbook</span>One line per holding: the adviser's current
               <span class="term">stance</span> (the action word of the latest Moves bottom line on the name — add /
               trim / exit / hold / watch — with the line as the hover; "—" when it wasn't named), the
-              <span class="term">level</span> that would change it (the open call's ⚓ anchor, else the watchlist's
+              <span class="term">level</span> that would change it (the open call's price anchor, else the watchlist's
               invalidation or zone), the next dated event, when it was last reviewed and the open call's act-by.
               Names with a stance or an open call lead (<span class="term">GET /api/advisor/playbook</span>).</p>
             <p class="kv"><span class="k">Conduct</span>The journal's audit, checked live on the last 90 days of
@@ -665,8 +665,8 @@
               target by the distance to it, Zone / Invalidation by the distance to the zone. The entry plan sits in
               <span class="term">Zone</span> (the buy range, "520–545" — a green dot while the price is inside it,
               else the % move to its nearest edge) over <span class="term">Invalidation</span> (the level that voids
-              the thesis — red ⚠ once breached). The ▸ row holds the <span class="term">Notes</span>, the news
-              freshness, the sentiment in words (⚡ on a flip), the <span class="term">Next event</span> (your dated
+              the thesis — red once breached). The ▸ row holds the <span class="term">Notes</span>, the news
+              freshness, the sentiment in words (with "new" on a flip), the <span class="term">Next event</span> (your dated
               catalyst, else the calendar's next report) and a peek at the latest brief. The plan fields and the notes
               are click-to-edit and ride into every
               advisor digest, so the Moves lens anchors entries inside the zone and treats a breached invalidation as
@@ -719,7 +719,7 @@
               24 hours have passed (only the background check retries; opening the page never does). An alert
               that fired while the push was off or had no webhook is not sent later. Re-arming starts the push
               afresh. Many alerts at once go out as several messages.</p>
-            <p class="kv"><span class="k">Advisor anchors</span>Every open advisor call anchored to a ⚓ level
+            <p class="kv"><span class="k">Advisor anchors</span>Every open advisor call anchored to a price level
               carries one armed alert on that level while its follow window runs — a buy waits for the price to fall
               to its support, a trim or exit for the rally into its resistance. They sync after each report and once
               a day: a call that moves its level re-tunes its alert, and a call that closes, lapses or loses its
@@ -740,7 +740,7 @@
             <p class="lead">Fetches recent articles per ticker and rates their sentiment. A nightly retention pass
               keeps the newest 30 deep-dive briefs per ticker and drops non-transcript articles older than a year.</p>
             <p class="kv"><span class="k">Shows</span>One line of tickers (the market's own feed, your holdings, your
-              watchlist), each with an arrow for its current rating (↑ bullish, → neutral, ↓ bearish) and ⚡ when it has just
+              watchlist), each with an arrow for its current rating (↑ bullish, → neutral, ↓ bearish) and <span class="term">new</span> when it has just
               changed; another ticker can be typed at the end. Under it the picked ticker's news: the first lines of its
               latest brief (<span class="term">Read the full brief</span> opens the rest and the older ones), then the
               headlines by day, 15 at a time. A headline opens to the rating's one-line reason, the page text, the link and
@@ -780,7 +780,7 @@
               <span class="term">dividends</span> (Yahoo's ex-div and payment dates, est.-tagged since that source is
               best effort), <span class="term">macro</span> (CPI, jobs report and FOMC days from a static table of the
               official schedules) and <span class="term">advisor</span> — one row per scorecard call: an open call on
-              its <span class="term">act by</span> day ("MRK exit full position ⚓ 14.75 — last day to act"), a
+              its <span class="term">act by</span> day ("MRK exit full position at 14.75 — last day to act"), a
               resolved one on the day it resolved, with the outcome. A date on a weekend shows on the Friday before,
               labelled "(stated Sat 12 Sep)". Filter chips cut by kind and today is highlighted. A day
               names up to three events and counts the rest (on a phone, a dot per event); picking a day lists them in full
@@ -898,20 +898,20 @@
               holds the name and its theme off for six weeks. The One Button scans weekly; the Scan button any
               time. The pool never reaches a lens — the promote step is yours.</p>
             <p class="kv"><span class="k">Today table</span>The call registry's live face: every open call, most
-              urgent first — ticker · action · size · ⚓ level (with where the price is now) ·
+              urgent first — ticker · action · size · level (with where the price is now) ·
               <span class="term">act by</span> · status · funding. Act by is the last day a trade still counts as
               following (14 days from the latest affirmation, never past a stated event); a date the call waits for
               ("after the print") is not a deadline, and a fill or an order recorded for the call counts after that day
               too. An exit or a sale with a partial size sells that part. The status chip counts the
               sessions left, says <span class="term">order resting</span> or <span class="term">window closed ·
               unacted</span>, and wears the latest CIO review's verdict (<span class="term">✓ reviewed 5 Sep</span>
-              or <span class="term">⚠ desk disputes</span>, its line as the hover). <span class="term">Since
+              or <span class="term">desk disputes</span>, its line as the hover). <span class="term">Since
               call</span> shows the move from the close before the call day to the newest close, and an open trim or
               exit nobody acted on wears a red <span class="term">unexecuted · cost so far −4.2%</span> marker while
               the price keeps falling. Each row is an <span class="term">order ticket</span> ("SELL 5 MRK @ market",
               "BUY 0.0746 CSCO limit 1,318.40") with four buttons: <span class="term">Placed</span> records the
               resting order, <span class="term">Filled</span> records the trade (it names the call, so a fill dated
-              before the report that caught up with it still counts — 🎯 in the log),
+              before the report that caught up with it still counts — marked "call" in the log),
               <span class="term">Declined</span> stores your reason (the call leaves the table and is scored on its
               own; <span class="term">Reconsider</span> on the Resolved list undoes it), and
               <span class="term">Dispute</span> disagrees without closing it (the next Moves report must answer under
@@ -922,7 +922,7 @@
               due this month of the €500 plan → earmarked: CSCO ~$100 staged (by 18 Sep)"); the Moves digest carries
               the same NEW CASH line. On a phone each row is a card.</p>
             <p class="kv"><span class="k">What changed</span>Every Moves report opens with a machine-made changelog
-              against the previous Moves: calls added, changed (size, ⚓ level or window moved, trim escalated to
+              against the previous Moves: calls added, changed (size, level or window moved, trim escalated to
               exit), stood down, dropped or reversed, plus how many were restated as they were — computed from the two
               parsed bottom lines, never from the model's account of itself. The History picker carries the same
               one-liner per report. Review and Journal reports carry no diff.</p>
@@ -946,7 +946,7 @@
               from the last stored close before the call day to the latest close, inside the ticker's own series,
               direction-aware (a fall after a sell-side call is the move avoided), with a benchmark-relative twin. A
               call tied to a stated event date (its <span class="term">horizon</span>) is judged to that event; a
-              call anchored to a ⚓ level keeps the anchor only if it matches a computed support / resistance zone or
+              call anchored to a price level keeps the anchor only if it matches a computed support / resistance zone or
               a level you stated, and resolves <span class="term">never offered</span> if the window closed with the
               market never trading at it. The headline pair: <span class="term">Acting was worth</span> (the average
               aligned move of the calls you followed) and <span class="term">Not acting has cost</span> (or
@@ -1268,8 +1268,8 @@
             <p>Per ticker: search the feeds → store articles → rate each one → optionally write a deep-dive brief.
               The rollup label averages only the <strong>last 30 days</strong> of rated articles (bullish above +0.15,
               bearish below −0.15), so a ticker with only stale articles reads as unrated. Rollups become a daily
-              snapshot, and a label change counts as a <em>flip</em> (⚡) only when the average also moved
-              decisively (≥0.10) from where the old label was set — boundary-hugging chatter doesn't ⚡.
+              snapshot, and a label change counts as a <em>flip</em> only when the average also moved
+              decisively (≥0.10) from where the old label was set — boundary-hugging chatter doesn't count.
               <span class="term">MARKET</span> is a reserved pseudo-ticker that runs the same pipeline on macro news.</p>
           </article>
           <article class="card concept">

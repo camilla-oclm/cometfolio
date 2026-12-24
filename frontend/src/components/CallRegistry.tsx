@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import { AdviceCall, NextCash, ScorecardOverall, TodayQuote, api } from "../api/client";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
+import Icon from "./Icons";
 import { ErrorNote, Hint, Pct, Spinner } from "./ui";
 import { currencySymbol, fmtNum, fmtPct, parseServerDate, todayLocalISO, toneColor } from "../format";
 import { ActForm, ActMode, TradeSlotsChip, orderTicket } from "./CallActions";
@@ -30,19 +31,19 @@ export const STATUS_META: Record<string, { label: string; hint: string }> = {
     hint: "The adviser later called the other way — judged only while the call stood",
   },
   lapsed: {
-    label: "🚶 lapsed",
+    label: "lapsed",
     hint: "An entry proposal its own lens stopped repeating — three trading days passed without a re-pitch and no position was entered; judged only to the first silent report",
   },
   superseded: {
-    label: "✋ stood down",
+    label: "stood down",
     hint: "A later report explicitly said hold on this name — the adviser withdrew the call in words; judged only while it stood",
   },
   expired: {
-    label: "⏱ expired",
+    label: "expired",
     hint: "The judging window (90 days, or the call's own stated event) closed with no trade — the verdict froze there",
   },
   declined: {
-    label: "🚫 declined",
+    label: "declined",
     hint: "You declined this call with a reason — decided, not forgotten. It is scored on its own account to the window's end, and the adviser is told not to re-pitch it without new evidence",
   },
 };
@@ -88,7 +89,7 @@ export function openStatus(
 ): { text: string; tone: "open" | "urgent" | "closed" | "order"; hint: string } {
   if (call.followed === "order")
     return {
-      text: "📋 order resting",
+      text: "order resting",
       tone: "order",
       hint: "A resting broker order stands behind this call — counted as acting, judged once it fills or is cancelled",
     };
@@ -203,7 +204,7 @@ export function nextCashText(cash: NextCash): string {
 /* ---------- the review desk's verdict (WP4, review U11) ---------- */
 
 /** The latest CIO review's verdict on an open call as a badge — "✓ reviewed"
- * (agree) or "⚠ desk disputes" (dispute) — with the review's own line as
+ * (agree) or "desk disputes" (dispute) — with the review's own line as
  * the hover, so the resolution reads on the row and the desk-to-desk
  * dialogue stays inside the reports. Null when the latest review predates
  * the call or did not name it. */
@@ -215,7 +216,7 @@ export function reviewBadge(
   const line = call.review_verdict_text ? ` — ${call.review_verdict_text}` : "";
   if (call.review_verdict === "dispute")
     return {
-      text: "⚠ desk disputes",
+      text: "desk disputes",
       tone: "urgent",
       hint: `The CIO review${when} disputes this call and the Moves desk must answer it in its next report${line}`,
     };
@@ -252,7 +253,7 @@ export function disputeState(
       DISPUTE_OUTCOME_LABELS[call.dispute_outcome ?? ""] ?? call.dispute_outcome ?? "answered";
     return {
       answered: true,
-      text: `⚖ answered ${fmtStampDay(call.dispute_answered_at)} by Moves #${call.dispute_answered_report_id}: ${outcome}`,
+      text: `answered ${fmtStampDay(call.dispute_answered_at)} by Moves #${call.dispute_answered_report_id}: ${outcome}`,
       hint: "The Moves report answered your dispute under its '## Investor disputes' heading; what it did with the call (kept / re-sized / stood down / withdrawn) is read from the record, not from its words",
     };
   }
@@ -260,7 +261,7 @@ export function disputeState(
     const awaiting = call.status === "open" ? " · awaiting the next Moves" : "";
     return {
       answered: false,
-      text: `⚖ disputed ${fmtStampDay(call.disputed_at)} — “${call.dispute}”${awaiting}`,
+      text: `disputed ${fmtStampDay(call.disputed_at)} — “${call.dispute}”${awaiting}`,
       hint: call.status === "open"
         ? "Your dispute rides the digest as INVESTOR DISPUTES; the next Moves report must answer it — the One Button runs that lens the same day"
         : "You disputed this call before it resolved — kept for the record",
@@ -356,7 +357,7 @@ function LevelCell({ call, quote }: { call: AdviceCall; quote?: TodayQuote }) {
   if (call.level == null) return <span className="muted">—</span>;
   return (
     <span title={levelHint(call)}>
-      ⚓ {call.level.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+      {call.level.toLocaleString(undefined, { maximumFractionDigits: 2 })}
       {call.never_offered
         ? " · never offered"
         : call.level_offered
@@ -683,7 +684,7 @@ export function TodayTable({
                       {[
                         c.size_hint || null,
                         c.level != null
-                          ? `⚓ ${c.level.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                          ? `at ${c.level.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
                           : null,
                         c.funding ? `from ${c.funding}` : null,
                       ]
@@ -886,7 +887,7 @@ export function TodayPanel({
   return (
     <div className={`panel today-panel${compact ? " compact" : ""}`}>
       <div className="row-split">
-        <h3>📌 Today</h3>
+        <h3>Today</h3>
         {!compact && (
           <div className="row-actions">
             <TradeSlotsChip slots={data.trade_slots} />
@@ -922,7 +923,7 @@ export function TodayPanel({
               className="next-cash muted"
               title="Your deposit plan from the Goal page, tied to the buy-side calls most urgent first — the Moves desk reads the same figures and says what the next deposit buys first"
             >
-              💶 {nextCashText(data.next_cash)}
+              {nextCashText(data.next_cash)}
             </div>
           )}
           <Hint label="act by and the buttons">
@@ -1012,7 +1013,7 @@ export function CallRow({ call, onChanged }: { call: AdviceCall; onChanged?: () 
               {call.hit != null && (
                 <span title="The adviser's direction call: ✓ = the price went the way it said (a fall after a trim/exit is a hit). This grades the adviser — whether YOU acted, and what that was worth, is the line below the row">
                   {" "}
-                  {call.hit ? "✓" : "✗"}
+                  <Icon name={call.hit ? "check" : "close"} inline />
                 </span>
               )}
               {(call.excess_90_pct ?? call.excess_now_pct) != null && (
@@ -1062,7 +1063,7 @@ export function CallRow({ call, onChanged }: { call: AdviceCall; onChanged?: () 
           <>
             {" · "}
             <span title={levelHint(call)}>
-              ⚓{" "}
+              at{" "}
               {call.level.toLocaleString(undefined, {
                 maximumFractionDigits: 2,
               })}
@@ -1089,7 +1090,7 @@ export function CallRow({ call, onChanged }: { call: AdviceCall; onChanged?: () 
         {call.followed === "order" && (
           <span title="A resting broker order stands behind this call — counted as acting, judged once it fills or is cancelled">
             {" "}
-            · 📋 order resting
+            · order resting
           </span>
         )}
         {(() => {
