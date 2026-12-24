@@ -37,10 +37,15 @@ export function nothingMoved(report: ContributionReport): boolean {
   return report.twr_pct == null || report.contributions.length === 0;
 }
 
-/** "5 Jan to 17 Nov" style range, in the same plain words as the rest of the app. */
+/** "5 Jan to 17 Nov" style range, in the same plain words as the rest of the
+ * app; with the years once it spans two ("24 Nov 2025 to 23 Dec 2026"). */
 export function windowLabel(anchor: string | null, asOf: string | null): string {
   if (!anchor || !asOf) return "";
   const f = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      ...(anchor.slice(0, 4) === asOf.slice(0, 4) ? {} : { year: "numeric" }),
+    });
   return `${f(anchor)} to ${f(asOf)}`;
 }

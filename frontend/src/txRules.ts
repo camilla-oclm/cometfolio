@@ -1,5 +1,5 @@
-import type { PastClose } from "./api/client";
-import { fmtDay } from "./format";
+import type { PastClose, TxType } from "./api/client";
+import { fmtDay, fmtNum } from "./format";
 
 /** Small rules the transaction form and the Calendar page share, kept out of
  * the components so they can be tested without a DOM. */
@@ -9,6 +9,20 @@ import { fmtDay } from "./format";
  * anyway" only for that answer, never for any other 422. */
 export function isOversellError(message: string): boolean {
   return message.startsWith("You hold ");
+}
+
+const TRADE_WORDS: Record<TxType, string> = {
+  BUY: "purchase",
+  SELL: "sale",
+  DIVIDEND: "dividend",
+  RSU: "stock grant",
+};
+
+/** A trade in one line, for "Added: …": "purchase of 5 AAPL at 250 on 1 Aug". */
+export function tradeLine(t: { type: TxType; ticker: string; quantity: number; price: number; date: string }): string {
+  return t.type === "DIVIDEND"
+    ? `dividend of ${fmtNum(t.price)} from ${t.ticker} on ${fmtDay(t.date)}`
+    : `${TRADE_WORDS[t.type]} of ${fmtNum(t.quantity, 4)} ${t.ticker} at ${fmtNum(t.price)} on ${fmtDay(t.date)}`;
 }
 
 /** A trade dated more than `years` calendar years before `today` is almost

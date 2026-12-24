@@ -56,6 +56,7 @@ export default function Dashboard() {
   const shadow = useFetch(() => api.shadowBook(), []);
   const [periodDays, setPeriodDays] = useState<number | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [explaining, setExplaining] = useState(false);
   // A One Button run may have extracted new calls — bump to refetch the
   // Today table with everything else.
   const [todayVersion, setTodayVersion] = useState(0);
@@ -156,6 +157,14 @@ export default function Dashboard() {
         </div>
         <div className="page-actions">
           <button
+            type="button"
+            className="ghost"
+            aria-expanded={explaining}
+            onClick={() => setExplaining((v) => !v)}
+          >
+            {explaining ? "Hide" : "What do these mean?"}
+          </button>
+          <button
             className="ghost"
             onClick={() => void refreshLive()}
             disabled={refreshing}
@@ -170,6 +179,7 @@ export default function Dashboard() {
       </div>
 
       {summary.error && <ErrorNote message={summary.error} />}
+      {explaining && <FigureGuide />}
 
       {/* The eight figures as one strip: the four that matter most, then the
           secondary ones (2026-09-09 review F11; a row of small tiles on a
@@ -338,7 +348,9 @@ export default function Dashboard() {
           <div className="dash-pair">
             <div className="panel value-panel">
               <div className="row-split">
-                <h3>Portfolio value & invested capital</h3>
+                <h3>
+                  Holdings over time <span className="h-note">cash not included</span>
+                </h3>
                 <PeriodNote days={periodDays} />
                 <PeriodPills value={periodDays} onChange={setPeriodDays} />
               </div>
@@ -371,6 +383,34 @@ export default function Dashboard() {
   );
 }
 
+/** The figures of the strip and the chart in plain words, opened from the page
+ * heading (2026-12-24 usability test: nobody could say why they differ). */
+function FigureGuide() {
+  return (
+    <dl className="panel figure-guide">
+      <dt>Total value</dt>
+      <dd>What your shares are worth now, plus the cash at your broker.</dd>
+      <dt>Total P&L</dt>
+      <dd>Profit or loss so far: on shares you still hold (unrealized) and on shares you
+        sold (realized). Dividends are counted apart.</dd>
+      <dt>Return (XIRR)</dt>
+      <dd>
+        What your own money earned, counting when you put it in. It starts from the prices you paid. After a year it
+        is per year. Goal shows the same figure.
+      </dd>
+      <dt>Portfolio (TWR)</dt>
+      <dd>
+        The line in the chart: how well the shares did, whatever you deposited and when. It counts from the closing
+        price of each day, so it differs a little from the return above. Use it to compare with the market.
+      </dd>
+      <dt>Risk theme</dt>
+      <dd>The group of shares closest to, or furthest over, the limit you set for it.</dd>
+      <dt>News mood</dt>
+      <dd>How the latest news on your shares reads: good, neutral or bad.</dd>
+    </dl>
+  );
+}
+
 /** A small Allocation panel (2026-11-14 review F10): by theme, or by sector
  * when there are no themes. Fed by the Risk report the page already loads;
  * the full breakdown stays on the Risk page. */
@@ -380,7 +420,9 @@ function AllocationPanel({ risk }: { risk: RiskReport }) {
   return (
     <div className="panel allocation-panel">
       <div className="row-split">
-        <h3>Allocation by {by}</h3>
+        <h3>
+          Allocation by {by} <span className="h-note">cash not counted</span>
+        </h3>
         <Link to="/risk" className="h-link">
           Risk details
         </Link>
@@ -678,16 +720,16 @@ function historyChartOption(points: HistoryPoint[]) {
     backgroundColor: "transparent",
     tooltip: { trigger: "axis", ...TOOLTIP, valueFormatter: money },
     legend: legendWithLast({
-      "Portfolio value": money(lastOf(points.map((p) => p.value))),
-      "Invested capital": money(lastOf(points.map((p) => p.cost_basis))),
-      "Net deposited": money(lastOf(points.map((p) => p.net_deposited))),
-    }, { "Portfolio value": "Value", "Invested capital": "Invested", "Net deposited": "Deposited" }),
+      "Holdings": money(lastOf(points.map((p) => p.value))),
+      "Cost": money(lastOf(points.map((p) => p.cost_basis))),
+      "Deposited": money(lastOf(points.map((p) => p.net_deposited))),
+    }, null),
     grid: { left: 4, right: 56, top: 30, bottom: 22 },
     xAxis: dateAxis(points.map((p) => p.date)),
     yAxis: valueAxis((v) => sym + v.toLocaleString("en-US")),
     series: [
       {
-        name: "Portfolio value",
+        name: "Holdings",
         type: "line",
         data: points.map((p) => p.value),
         showSymbol: false,
@@ -696,7 +738,7 @@ function historyChartOption(points: HistoryPoint[]) {
         z: 4, // over the others (a line's own default is 3)
       },
       {
-        name: "Invested capital",
+        name: "Cost",
         type: "line",
         data: points.map((p) => p.cost_basis),
         showSymbol: false,
@@ -707,7 +749,7 @@ function historyChartOption(points: HistoryPoint[]) {
       ...(hasDeposits
         ? [
             {
-              name: "Net deposited",
+              name: "Deposited",
               type: "line" as const,
               step: "end" as const,
               data: points.map((p) => p.net_deposited),

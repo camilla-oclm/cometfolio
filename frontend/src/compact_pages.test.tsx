@@ -371,6 +371,7 @@ describe("adding a transaction where you are", () => {
     stub("holdings", async () => []);
     const read = stub("transactions", async () => []);
     const create = stub("createTransaction", async () => ({}));
+    stub("checkTicker", async () => ({ ticker: "AAA", known: true, suggestions: [] }));
     await mount(<Portfolio />, "/portfolio");
     await click(button(/^Transactions/)); // the panel is a row until it is opened
     expect(text()).toContain("No transactions yet");

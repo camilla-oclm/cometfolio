@@ -32,8 +32,13 @@ def _mentions(text: str, ticker: str) -> str | None:
     """The first line of ``text`` that names ``ticker`` as a whole token."""
     pattern = re.compile(r"(?<![A-Z0-9.\-])" + re.escape(ticker) + r"(?![A-Z0-9.\-])")
     for raw in text.splitlines():
-        if pattern.search(raw):
-            return " ".join(raw.replace("**", "").strip().lstrip("-*• ").split())
+        if not pattern.search(raw):
+            continue
+        if raw.lstrip().startswith("|"):
+            # A row of a table: its other cells, without the bars.
+            cells = [c.replace("**", "").strip() for c in raw.strip().strip("|").split("|")]
+            return " · ".join(c for c in cells if c and c != ticker) or ticker
+        return " ".join(raw.replace("**", "").strip().lstrip("-*• ").split())
     return None
 
 

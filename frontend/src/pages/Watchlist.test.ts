@@ -11,7 +11,8 @@ describe("parseZoneDraft", () => {
     expect(parseZoneDraft("9,75-10.4")).toEqual([9.75, 10.4]);
     expect(parseZoneDraft("")).toBeNull();
     expect(parseZoneDraft("545-520")).toBeUndefined();
-    expect(parseZoneDraft("520")).toBeUndefined();
+    expect(parseZoneDraft("520")).toEqual([520, 520]); // one price is a zone too
+    expect(parseZoneDraft("0")).toBeUndefined();
     expect(parseZoneDraft("abc")).toBeUndefined();
   });
 });

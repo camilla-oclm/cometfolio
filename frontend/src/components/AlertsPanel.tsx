@@ -9,6 +9,7 @@ import CollapsePanel from "./CollapsePanel";
 import TickerInput from "./TickerInput";
 import { deleteWithUndo, useHiddenIds } from "../hooks/useDeletes";
 import { withoutHidden } from "../pendingDeletes";
+import { say } from "../savedNotes";
 import { fmtDayStamp, fmtMoney, fmtPct1, toneColor } from "../format";
 import { alertConditionText, alertOptionWords, costTriggerText, triggerTone } from "../alertText";
 import { Field, EmptyState, ErrorNote, Hint, Pct, SortTh, Spinner, ToneBadge } from "./ui";
@@ -74,7 +75,7 @@ type NotifPermission = NotificationPermission | "unsupported";
  * the page acknowledges fired alerts (clears the badge). */
 export default function AlertsPanel() {
   const rows = useFetch(() => api.alerts(), []);
-  // A delete waiting for its 6 seconds (F6) keeps the row hidden, even across a refetch.
+  // A delete waiting for its 10 seconds (F6) keeps the row hidden, even across a refetch.
   const hiddenAlerts = useHiddenIds("alert");
   const visibleAlerts = useMemo(
     () => (rows.data ? withoutHidden(rows.data, hiddenAlerts) : rows.data),
@@ -134,6 +135,8 @@ export default function AlertsPanel() {
         repeat: repeat && DAY_RULES.includes(rule),
         session_only: sessionOnly,
       });
+      const pct = RULES.find((r) => r.value === rule)!;
+      say(`Alert set: ${ticker.trim().toUpperCase()}, ${pct.label.toLowerCase()} ${threshold}${pct.pct ? "%" : ""}.`);
       setTicker("");
       setThreshold("");
       setNotes("");

@@ -17,6 +17,7 @@ import {
 import CollapsePanel from "../components/CollapsePanel";
 import TickerInput from "../components/TickerInput";
 import TransactionForm from "../components/TransactionForm";
+import { say } from "../savedNotes";
 import { deleteWithUndo, useVisible } from "../hooks/useDeletes";
 import ColumnChooser, { columnView, useColumnChoice, usePhoneColumns } from "../components/ColumnChooser";
 import { ColumnDef } from "../columnChoice";
@@ -59,11 +60,14 @@ export const MERGED_SORT_KEYS = {
 /** Which cell of a row is being edited inline. */
 type EditField = "target" | "notes" | "zone" | "invalidation" | "event";
 
-/** "520-545" / "520 – 545" / "520 to 545" -> [520, 545]; "" -> null (clear);
+/** "520-545" / "520 – 545" / "520 to 545" -> [520, 545]; one price, "520",
+ * is a zone of its own -> [520, 520]; "" -> null (clear);
  * anything else -> undefined (keep editing). */
 export function parseZoneDraft(draft: string): [number, number] | null | undefined {
   const t = draft.trim();
   if (t === "") return null;
+  const one = /^\d[\d.,]*$/.test(t) ? parseDecimal(t) : undefined;
+  if (one !== undefined) return one > 0 ? [one, one] : undefined;
   const m = t.match(/^(\d[\d.,]*)\s*(?:-|–|—|to|\s)\s*(\d[\d.,]*)$/i);
   if (!m) return undefined;
   const low = parseDecimal(m[1]);
@@ -84,7 +88,7 @@ export function parseEventDraft(draft: string): { date: string | null; label: st
 /** The Zone column's text: "520–545" plus where the price sits. */
 export function zoneText(r: WatchlistRow): string {
   if (r.zone_low == null || r.zone_high == null) return "";
-  return `${fmtNum(r.zone_low)}–${fmtNum(r.zone_high)}`;
+  return r.zone_low === r.zone_high ? fmtNum(r.zone_low) : `${fmtNum(r.zone_low)}–${fmtNum(r.zone_high)}`;
 }
 
 function eventDraft(r: WatchlistRow): string {
@@ -143,7 +147,7 @@ export default function Watchlist() {
   const rows = useFetch(() => api.watchlistQuotes(), []);
   // Names that are held now leave the Watching table (review, 2026-09-10).
   const known = useFetch(() => api.knownTickers(), []);
-  // A delete waiting for its 6 seconds (F6) keeps the row hidden, even across a refetch.
+  // A delete waiting for its 10 seconds (F6) keeps the row hidden, even across a refetch.
   const visibleRows = useVisible("watchlist", rows.data ?? []);
   const { watching, held: nowHeld } = partitionHeld(visibleRows, known.data?.holdings ?? []);
   // The investor's themes (2026-11-01): a chip under every ticker, filter
@@ -163,7 +167,7 @@ export default function Watchlist() {
   const chooserCols =
     themes.themes.length > 0 ? WATCHLIST_COLUMNS : WATCHLIST_COLUMNS.filter((c) => c.key !== "theme");
   const shownCount = chooserCols.filter((c) => show(c.key) && !c.locked).length;
-  // Hidden at once, sent after the toast's 6 seconds (F6).
+  // Hidden at once, sent after the toast's 10 seconds (F6).
   const removeName = (r: WatchlistRow) => removeWatchlistName(r, rows.reload, setBellError);
   const [ticker, setTicker] = useState("");
   const [addTheme, setAddTheme] = useState("");
@@ -195,7 +199,9 @@ export default function Watchlist() {
           : ""
         : field === "zone"
           ? r.zone_low != null && r.zone_high != null
-            ? `${r.zone_low}-${r.zone_high}`
+            ? r.zone_low === r.zone_high
+              ? String(r.zone_low)
+              : `${r.zone_low}-${r.zone_high}`
             : ""
           : field === "invalidation"
             ? r.invalidation != null
@@ -245,7 +251,7 @@ export default function Watchlist() {
     setSaving(true);
     try {
       const parsedZone = parseZoneDraft(zone);
-      if (parsedZone === undefined) throw new Error("Zone must read low-high, e.g. 520-545");
+      if (parsedZone === undefined) throw new Error("Type the price you would buy at, or a range: 520 or 500-520");
       const ev = parseEventDraft(event);
       await api.addWatchlist(
         ticker.trim().toUpperCase(),
@@ -257,6 +263,10 @@ export default function Watchlist() {
           ...(ev.label || ev.date ? { next_event: ev.label, next_event_date: ev.date } : {}),
         },
         addTheme ? Number(addTheme) : null
+      );
+      say(
+        `Watching ${ticker.trim().toUpperCase()}.` +
+          (parsedZone || target ? " Press the bell beside a price to be told when it gets there." : ""),
       );
       setTicker("");
       setTarget("");
@@ -319,16 +329,16 @@ export default function Watchlist() {
                 style={{ width: 120 }}
               />
             </Field>
-            <Field label="Buy zone">
+            <Field label="Buy at">
               <input
-                placeholder="low-high"
+                placeholder="520 or 500-520"
                 value={zone}
                 onChange={(e) => setZone(e.target.value)}
                 style={{ width: 120 }}
-                title="The price range the name is worth entering in, e.g. 520-545"
+                title="The price, or the range, you would buy at"
               />
             </Field>
-            <Field label="Invalidation">
+            <Field label="Give up below">
               <input
                 type="number"
                 step="any"
@@ -337,7 +347,7 @@ export default function Watchlist() {
                 value={invalidation}
                 onChange={(e) => setInvalidation(e.target.value)}
                 style={{ width: 110 }}
-                title="The level below which the thesis is void"
+                title="Below this price you would no longer want it"
               />
             </Field>
             <Field label="Next event" style={{ minWidth: 160 }}>
@@ -574,6 +584,9 @@ export default function Watchlist() {
                             onCommit={commitEdit}
                             onCancel={() => setEditing(null)}
                           />
+                          {!(editing?.id === r.id && editing.field === "zone") && (
+                            <ZoneBell row={r} reload={rows.reload} onError={setBellError} />
+                          )}
                         </div>
                         <div
                           className="price-sub"
@@ -826,7 +839,7 @@ function RowDetails({
             <span className="muted">—</span>
           )}
         </span>
-        <span className="muted show-sm">Buy zone</span>
+        <span className="muted show-sm">Buy at</span>
         <span className="show-sm" onClick={() => !isEditing("zone") && beginEdit(r, "zone")}>
           <EditableValue
             active={isEditing("zone")}
@@ -836,8 +849,9 @@ function RowDetails({
             onCommit={commitEdit}
             onCancel={cancelEdit}
           />
+          {!isEditing("zone") && <ZoneBell row={r} reload={reload} onError={onError} />}
         </span>
-        <span className="muted show-sm">Invalidation</span>
+        <span className="muted show-sm">Give up below</span>
         <span className="show-sm" onClick={() => !isEditing("invalidation") && beginEdit(r, "invalidation")}>
           <EditableValue
             active={isEditing("invalidation")}
@@ -948,9 +962,12 @@ function TargetBell({
       : "Notify me when the price reaches the target";
   return (
     <button
-      className="ghost"
+      type="button"
+      className="ghost bell"
       title={title}
-      style={{ padding: "0 6px", marginLeft: 6, opacity: armed || fired ? 1 : 0.35 }}
+      aria-label={title}
+      aria-pressed={armed}
+      style={{ opacity: armed || fired ? 1 : 0.6 }}
       onClick={async (e) => {
         e.stopPropagation(); // the row itself navigates to /research
         onError(null);
@@ -960,6 +977,67 @@ function TargetBell({
           reload();
         } catch (err) {
           onError((err as Error).message);
+        }
+      }}
+    >
+      {fired && <span style={{ color: "var(--red)" }}>● </span>}
+      <Icon name="alerts" inline />
+    </button>
+  );
+}
+
+/** The buy zone's bell: an ordinary alert at the top of the zone, so it tells
+ * you when the price has come down to it. Listed with the other alerts. */
+export function ZoneBell({
+  row: r,
+  reload,
+  onError,
+}: {
+  row: WatchlistRow;
+  reload: () => void;
+  onError: (msg: string | null) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  if (r.zone_high == null) return null;
+  const fired = r.zone_alert_triggered_at != null;
+  const armed = r.zone_alert_id != null && !fired;
+  const at = fmtMoney(r.zone_high, r.currency);
+  const title = fired
+    ? `The price came down to ${at}. Press to be told again`
+    : armed
+      ? `You will be told when the price is at or below ${at}. Press to turn it off`
+      : `Tell me when the price comes down to ${at}`;
+  return (
+    <button
+      type="button"
+      className="ghost bell"
+      title={title}
+      aria-label={title}
+      aria-pressed={armed}
+      disabled={busy}
+      style={{ opacity: armed || fired ? 1 : 0.6 }}
+      onClick={async (e) => {
+        e.stopPropagation(); // the row itself navigates to /research
+        onError(null);
+        setBusy(true);
+        try {
+          if (armed) {
+            await api.deleteAlert(r.zone_alert_id!);
+            say(`Alert on ${r.ticker} turned off.`);
+          } else {
+            if (fired) await api.rearmAlert(r.zone_alert_id!);
+            else
+              await api.createAlert({
+                ticker: r.ticker, rule: "PRICE_BELOW", threshold: r.zone_high!, notes: "Buy zone",
+              });
+            say(`You will be told when ${r.ticker} is at or below ${at}.`);
+          }
+          window.dispatchEvent(new Event("watchlist-changed")); // the Alerts list below
+          reload();
+        } catch (err) {
+          onError((err as Error).message);
+        } finally {
+          setBusy(false);
         }
       }}
     >

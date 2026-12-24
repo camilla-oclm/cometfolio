@@ -24,6 +24,7 @@ import { TradeSlotsChip } from "../components/CallActions";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
 import { useSort } from "../hooks/useSort";
 import {
+  fmtDay,
   fmtDayStamp,
   fmtMoney,
   fmtNum,
@@ -36,6 +37,8 @@ import {
 } from "../format";
 import { PageHead, Field, EmptyState, ErrorNote, extendedKind, extendedTag, Fold, Hint, Pct, PriceCell, SortTh, Spinner } from "../components/ui";
 import HoldingTransactions from "../components/HoldingTransactions";
+import DeletedTransactions from "../components/DeletedTransactions";
+import { rememberDeleted } from "../deletedTransactions";
 import TickerDatalist from "../components/TickerDatalist";
 import TransactionForm from "../components/TransactionForm";
 import ColumnChooser, { columnView, useColumnChoice, usePhoneColumns } from "../components/ColumnChooser";
@@ -139,7 +142,7 @@ export default function Portfolio() {
   // Pages of 50 shown; a new filter starts again at the first page.
   const [paging, setPaging] = useState({ key: filterKey, pages: 1 });
   const pages = paging.key === filterKey ? paging.pages : 1;
-  // A delete waiting for its 6 seconds (F6) keeps the row hidden, even across a refetch.
+  // A delete waiting for its 10 seconds (F6) keeps the row hidden, even across a refetch.
   const hiddenTx = useHiddenIds("transaction");
   const allTx = useMemo(
     () => (transactions.data ? withoutHidden(transactions.data, hiddenTx) : transactions.data),
@@ -205,6 +208,7 @@ export default function Portfolio() {
 
   const deleteTransaction = (t: Transaction) => {
     setActionError(null);
+    rememberDeleted(browserStorage(), t);
     deleteWithUndo({
       kind: "transaction",
       id: t.id,
@@ -671,9 +675,8 @@ export default function Portfolio() {
                   <tr key={t.id}>
                     <td title={t.date}>
                       <span className="hide-sm">{t.date}</span>
-                      {/* Phones drop the year — the table sorts newest-first
-                          and the full date is one tap away (title). */}
-                      <span className="show-sm">{t.date.slice(5)}</span>
+                      {/* A phone names the year only when it is not this one. */}
+                      <span className="show-sm">{fmtDay(t.date)}</span>
                     </td>
                     <td className="ticker-cell">
                       {t.ticker}
@@ -736,9 +739,9 @@ export default function Portfolio() {
                       {t.since_pct != null && (
                         <div
                           style={{ fontSize: 11, color: toneColor(t.since_pct) }}
-                          title="Price move from this purchase to the last stored close — an entry-quality stat, not accounting P&L"
+                          title="How far the share price has moved since this purchase, in its own currency. Without fees and exchange rates, so it differs from the holding's P&L"
                         >
-                          {fmtPct(t.since_pct)} since
+                          price {fmtPct(t.since_pct)} since
                         </div>
                       )}
                     </td>
@@ -770,6 +773,7 @@ export default function Portfolio() {
           )}
           </>
         )}
+        {transactions.data && <DeletedTransactions log={transactions.data} onRestored={reloadAll} />}
       </PhoneFold>
       </div>
     </>
@@ -853,7 +857,7 @@ function OpenOrdersPanel({
     }
   }
 
-  // Hidden at once; sent after the toast's 6 seconds (or when the page is left).
+  // Hidden at once; sent after the toast's 10 seconds (or when the page is left).
   function removeOrder(o: OpenOrderRow) {
     setError(null);
     deleteWithUndo({
@@ -879,7 +883,7 @@ function OpenOrdersPanel({
       note={
         orders.data &&
         (crossed ? (
-          <span style={{ color: "var(--amber)" }}>{crossed} at trigger</span>
+          <span style={{ color: "var(--amber)" }}>{crossed} to check</span>
         ) : (
           open.length || "none"
         ))
@@ -1020,7 +1024,7 @@ function OpenOrdersPanel({
                             : "The market has traded through this trigger — the broker has likely executed; reconcile and mark it filled"
                         }
                       >
-                        {o.order_type === "market" ? "opened" : "at trigger"}
+                        {o.order_type === "market" ? "opened" : "price reached"}
                       </span>
                     )}
                     {/* The phone folds the hidden columns under the order
@@ -1031,8 +1035,10 @@ function OpenOrdersPanel({
                         o.last_price != null ? `last ${fmtNum(o.last_price)}` : null,
                         o.order_type === "market"
                           ? "fills at the open"
-                          : o.distance_pct != null
-                            ? `${fmtPct1(o.distance_pct)} to trigger`
+                          : o.crossed
+                            ? "price reached: check your broker"
+                            : o.distance_pct != null
+                              ? `${fmtPct1(o.distance_pct)} to go`
                             : null,
                         `placed ${o.placed_at}`,
                         o.notes || null,
@@ -1046,6 +1052,8 @@ function OpenOrdersPanel({
                   <td className="num hide-sm" title="Where the trigger sits vs the last price">
                     {o.order_type === "market" ? (
                       <span className="muted">at open</span>
+                    ) : o.crossed ? (
+                      <span className="muted">reached</span>
                     ) : o.distance_pct != null ? (
                       fmtPct1(o.distance_pct)
                     ) : (
@@ -1062,7 +1070,7 @@ function OpenOrdersPanel({
                       </span>
                     )}
                   </td>
-                  <td style={{ whiteSpace: "nowrap" }}>
+                  <td className="order-acts">
                     <button
                       type="button"
                       className="ghost"
@@ -1070,7 +1078,7 @@ function OpenOrdersPanel({
                       aria-label={`Record the fill of ${o.ticker}`}
                       title="Record the fill — opens the transaction form prefilled; saving it marks this order filled and links it"
                     >
-                      <Icon name="check" inline />
+                      Filled
                     </button>{" "}
                     <button
                       type="button"
@@ -1081,13 +1089,14 @@ function OpenOrdersPanel({
                       }}
                       title="Mark cancelled at the broker"
                     >
-                      <Icon name="close" inline />
+                      Cancelled
                     </button>{" "}
                     <button
                       type="button"
                       className="danger"
                       onClick={() => removeOrder(o)}
                       title="Delete the row entirely (for typos — keeps no history)"
+                      aria-label={`Delete the order on ${o.ticker}`}
                     >
                       <Icon name="trash" inline />
                     </button>

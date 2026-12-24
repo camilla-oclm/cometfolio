@@ -8,11 +8,12 @@ import Icon from "../components/Icons";
 import { useFetch } from "../hooks/useFetch";
 import { deleteWithUndo, useVisible } from "../hooks/useDeletes";
 import { useSort } from "../hooks/useSort";
-import { currencySymbol, fmtCompact, fmtMoney, fmtMonth, fmtPct, fmtPct1, fmtTime, todayLocalISO, toneColor } from "../format";
+import { currencySymbol, fmtCompact, fmtDay, fmtMoney, fmtMonth, fmtPct, fmtPct1, fmtTime, todayLocalISO, toneColor } from "../format";
 import { PageHead, Field, ErrorNote, Fold, Hint, SortTh, Spinner, StatCard } from "../components/ui";
 import { exchangeLabel, groupFlows, kindLabel, tagFor } from "../cashLedger";
 import OutsideAssets from "../components/OutsideAssets";
 import { inView, inflationSentence } from "../goalAssets";
+import { say } from "../savedNotes";
 import { AddCashFlow, AddCashFlowButton, CashFlowEditForm } from "../components/CashFlowForms";
 import ConductPanel from "../components/ConductPanel";
 import ExchangeOffers from "../components/ExchangeOffers";
@@ -28,7 +29,7 @@ export default function Goal() {
   // Plan vs actual series (2026-09-14): its own read — it replays the value
   // history, which the page's summary read does not need.
   const track = useFetch(() => api.goalTrack(), []);
-  // A delete waiting for its 6 seconds (F6) keeps the row hidden, even across a refetch.
+  // A delete waiting for its 10 seconds (F6) keeps the row hidden, even across a refetch.
   const flowRows = useVisible("cashflow", flows.data ?? []);
   const flowSort = useSort(flows.data ? flowRows : flows.data);
   const lines = groupFlows(flowSort.rows);
@@ -125,7 +126,7 @@ export default function Goal() {
               title="Net deposits divided by the completed calendar months since the first one — the half-finished current month is left out, so the figure can't sag mid-month"
             />
             <StatCard
-              label="Realized return"
+              label="Return (XIRR)"
               value={g.realized_return ? fmtPct(g.realized_return.pct) : "—"}
               sub={
                 g.realized_return
@@ -182,7 +183,7 @@ export default function Goal() {
             </div>
           )}
 
-          {g.plan_tracking && <PlanTrackingPanel pt={g.plan_tracking} schedule={g.schedule} />}
+          {g.plan_tracking && <PlanTrackingPanel pt={g.plan_tracking} schedule={g.schedule} track={g.track} />}
 
           {g.plan && g.track && <PlanVsActualPanel g={g} track={track.data ?? null} />}
 
@@ -283,7 +284,7 @@ export default function Goal() {
 
           <CollapsePanel
             className="mt"
-            title={`Target · ${fmtCompact(g.config.target_amount)}${
+            title={`Change the target · ${fmtCompact(g.config.target_amount)}${
               g.config.target_date ? ` · by ${fmtMonth(g.config.target_date)}` : ""
             } · ${fmtCompact(g.assumed_monthly_contribution)}/mo${
               g.plan_source === "target_date" ? " needed" : g.plan_source === "observed" ? " observed" : ""
@@ -346,8 +347,8 @@ export default function Goal() {
                     <tr key={first.id}>
                       <td title={first.date}>
                         <span className="hide-sm">{first.date}</span>
-                        {/* Phones drop the year, like the transaction log. */}
-                        <span className="show-sm">{first.date.slice(5)}</span>
+                        {/* A phone names the year only when it is not this one. */}
+                        <span className="show-sm">{fmtDay(first.date)}</span>
                       </td>
                       {line.type === "exchange" ? (
                         <>
@@ -437,12 +438,14 @@ export default function Goal() {
 
 /** Planned vs actual deposit pace: the gap, what it does to the ETA, and the
  * one-off catch-up that puts the plan back on track. */
-function PlanTrackingPanel({
+export function PlanTrackingPanel({
   pt,
   schedule,
+  track,
 }: {
   pt: NonNullable<GoalReport["plan_tracking"]>;
   schedule: GoalReport["schedule"];
+  track: GoalReport["track"];
 }) {
   const prorated = proRatedNote(schedule);
   const thisMonth = (
@@ -487,33 +490,49 @@ function PlanTrackingPanel({
       : pt.eta_actual.months == null
         ? `beyond 40 years${pace}`
         : slip != null && slip > 0
-          ? `+${slip} month${slip === 1 ? "" : "s"} → ${month(pt.eta_actual.date)}${pace}`
+          ? `${month(pt.eta_actual.date)}${pace}, ${slip} month${slip === 1 ? "" : "s"} later than planned`
           : slip != null && slip < 0
-            ? `${slip} month${slip === -1 ? "" : "s"} → ${month(pt.eta_actual.date)}${pace}`
-            : `on schedule — ${month(pt.eta_planned.date)}${pace}`;
+            ? `${month(pt.eta_actual.date)}${pace}, ${-slip} month${slip === -1 ? "" : "s"} earlier than planned`
+            : `${month(pt.eta_planned.date)}, as planned${pace}`;
+  const overall = planVerdict(track);
+  // Ahead as a whole there is nothing to catch up on.
+  const catchUp = behind && !overall?.ahead;
+  // One verdict first: the whole plan, then what the last months did to it.
+  // Behind on the deposits alone is a warning only when the plan is behind too.
+  const lately = (
+    <>
+      <strong>{fmtMoney(pt.actual_monthly)}/month</strong> over the last {pt.window_months} months,{" "}
+      {fmtMoney(windowPlanned)}/month planned{overThose}
+    </>
+  );
 
   return (
     <div className="panel mt">
       <h3>Contribution plan</h3>
-      {behind ? (
-        <div className="warn-note" style={{ marginBottom: 12 }}>
-          Behind plan: deposits averaged{" "}
-          <strong>{fmtMoney(pt.actual_monthly)}/month</strong> over the last{" "}
-          {pt.window_months} months against {fmtMoney(windowPlanned)}/month planned{overThose} —{" "}
-          {fmtMoney(pt.monthly_gap)}/month short.
-        </div>
-      ) : (
-        <div style={{ color: toneColor(1), fontSize: 13, marginBottom: 12 }}>
-          On plan: {fmtMoney(pt.actual_monthly)}/month deposited over the last{" "}
-          {pt.window_months} months vs {fmtMoney(windowPlanned)}/month planned{overThose}.
-        </div>
-      )}
+      <div
+        className={behind && !overall?.ahead ? "warn-note" : undefined}
+        style={{ fontSize: 13, marginBottom: 12 }}
+      >
+        {overall && (
+          <strong style={{ color: overall.ahead ? "var(--green)" : undefined }}>
+            {overall.ahead ? "You are ahead of your plan" : "You are behind your plan"} by {fmtMoney(overall.by)}.{" "}
+          </strong>
+        )}
+        {behind ? (
+          <>
+            {overall?.ahead ? "Only your recent deposits are lower" : "Your recent deposits are lower"} than planned:{" "}
+            {lately}.
+          </>
+        ) : (
+          <>Your deposits are on plan: {lately}.</>
+        )}
+      </div>
       <div className="kv-grid kv-long">
         <div className="kv">
-          <div className="k">Timeline impact</div>
+          <div className="k">Target reached</div>
           <div className="v">{timeline}</div>
         </div>
-        {behind && pt.shortfall != null && (
+        {catchUp && pt.shortfall != null && (
           <div className="kv">
             <div className="k">Catch-up deposit</div>
             <div className="v">{fmtMoney(pt.shortfall)}</div>
@@ -524,15 +543,23 @@ function PlanTrackingPanel({
           <div className="v">{thisMonth}</div>
         </div>
       </div>
-      {behind && (
+      {catchUp && (
         <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>
-          The catch-up deposit erases the last {pt.window_months} months' gap;
-          keeping {fmtMoney(pt.planned_monthly)}/month afterwards resumes the
-          plan's {month(pt.eta_planned.date)} ETA (compounding drift aside).
+          The catch-up deposit makes up for the last {pt.window_months} months. With it, and{" "}
+          {fmtMoney(pt.planned_monthly)}/month afterwards, you are back to the planned date,{" "}
+          {month(pt.eta_planned.date)}.
         </div>
       )}
     </div>
   );
+}
+
+/** The plan as a whole, on the figures the Plan vs actual panel shows (the
+ * broker's side only); null before the first month is over. */
+export function planVerdict(track: GoalReport["track"]): { ahead: boolean; by: number } | null {
+  if (!track || track.months_elapsed < 1) return null;
+  const gap = track.gap - (track.outside_change ?? 0);
+  return { ahead: gap >= 0, by: Math.abs(gap) };
 }
 
 /** The sentence for a target date the planned steps don't reach, "" when they
@@ -677,6 +704,7 @@ function GoalConfigForm({ goal, onSaved }: { goal: GoalReport; onSaved: () => vo
         expected_return_pct: ret.trim() ? Number(ret) : null,
         inflation_pct: infl.trim() ? Number(infl) : null,
       });
+      say("Goal saved.");
       onSaved();
     } catch (err) {
       setError((err as Error).message);
@@ -737,9 +765,6 @@ function GoalConfigForm({ goal, onSaved }: { goal: GoalReport; onSaved: () => vo
             style={{ width: 130 }}
           />
         </Field>
-        <button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save goal"}
-        </button>
       </div>
       <Hint label="what inflation does here" className="small">
         With a rate set, the target is in today's money. It rises every month at that rate, so the date you reach it is
@@ -822,6 +847,11 @@ function GoalConfigForm({ goal, onSaved }: { goal: GoalReport; onSaved: () => vo
         </div>
       </Field>
       {error && <ErrorNote message={error} />}
+      {/* Last, under everything it saves: above the monthly amounts it read as
+          done, and a change to them was lost (2026-12-24). */}
+      <button type="submit" disabled={saving} style={{ marginTop: 10 }}>
+        {saving ? "Saving…" : "Save goal"}
+      </button>
     </form>
   );
 }
@@ -1016,7 +1046,7 @@ function PlanVsActualPanel({ g, track }: { g: GoalReport; track: GoalTrackRespon
       <div className="panel-sub">
         Plan from {fmtDayISO(plan.anchored_on)} at {fmtMoney(plan.wealth)} · {describeSchedule(plan.schedule)} at{" "}
         {plan.expected_return_pct}%
-        {plan.eta_date ? ` · the path itself reaches ${fmtCompact(plan.target_amount)} in ${fmtMonth(plan.eta_date)}` : ""} ·
+        {plan.eta_date ? ` · the plan alone, from its start, reaches ${fmtCompact(plan.target_amount)} in ${fmtMonth(plan.eta_date)}` : ""} ·
         last set {fmtDayISO(plan.set_on)}
       </div>
       {young ? (

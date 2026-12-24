@@ -240,7 +240,7 @@ export default function InvestorNotesPanel({
     }
   }
 
-  // Hidden at once; sent after the toast's 6 seconds (or when the page is left).
+  // Hidden at once; sent after the toast's 10 seconds (or when the page is left).
   function removeNote(n: InvestorNote) {
     setError(null);
     deleteWithUndo({

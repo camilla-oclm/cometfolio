@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { AdviceCall, ConductReport, TodayQuote, TradeSlots, TxType, api } from "../api/client";
 import { fmtNum, todayLocalISO } from "../format";
+import { say } from "../savedNotes";
+import { tradeLine } from "../txRules";
 import { Field, ErrorNote } from "./ui";
 import { fmtDay } from "./CallRegistry";
 
@@ -170,6 +172,20 @@ export function orderTicket(call: AdviceCall, quote?: TodayQuote): OrderTicket {
   };
 }
 
+/** The share a call asks for is already there: "trim to 10%" on a position of
+ * 8%, "buy to 20%" on one of 22%. Null while there is something to do. */
+export function alreadyMet(call: AdviceCall, quote?: TodayQuote): { text: string; hint: string } | null {
+  const size = parseSize(call.size_hint);
+  const weight = quote?.weight_pct;
+  if (size.kind !== "weight" || size.value == null || weight == null) return null;
+  const met = call.action === "buy" ? weight >= size.value : weight <= size.value;
+  if (!met) return null;
+  return {
+    text: `already at ${weight.toFixed(1)}%`,
+    hint: `${call.ticker} is ${weight.toFixed(1)}% of your holdings, so there is nothing left to do for "${call.size_hint.trim()}"`,
+  };
+}
+
 /** "Trade slots: 3 of 12 used · 1 resting · 8 free · renews 20 Sep". */
 export function TradeSlotsChip({ slots }: { slots: TradeSlots | null | undefined }) {
   if (!slots) return null;
@@ -293,6 +309,7 @@ export function ActForm({
           notes: note,
           advice_call_id: call.id,
         });
+        say(`Order recorded for ${call.ticker}. It is under Open orders on Portfolio.`);
       } else if (mode === "filled") {
         await api.createTransaction({
           ticker: call.ticker,
@@ -307,10 +324,17 @@ export function ActForm({
           advice_call_id: call.id,
           ...(call.order_id != null ? { order_id: call.order_id } : {}),
         });
+        say(
+          "Added: " +
+            tradeLine({ type: ticket.side as TxType, ticker: call.ticker, quantity: Number(quantity), price: Number(price), date: day }) +
+            ". The adviser's row is answered and leaves the list.",
+        );
       } else if (mode === "disputed") {
         await api.disputeCall(call.id, reason);
+        say(`Your objection on ${call.ticker} is saved. The next Moves report answers it.`);
       } else {
         await api.declineCall(call.id, reason);
+        say(`Declined: ${call.ticker}. The row leaves the list.`);
       }
       onDone();
     } catch (err) {

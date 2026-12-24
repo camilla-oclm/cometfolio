@@ -17,8 +17,8 @@ import { Fold, Hint, StatCard } from "./ui";
 export function TaxNotice() {
   return (
     <div className="warn-note tax-notice" role="note">
-      <strong>A working aid, not a tax return.</strong> Check every figure against your broker&apos;s
-      statement before you use it.
+      <strong>What you gained and received, not the tax you owe.</strong> The app does not work out the tax. Check
+      every figure against your broker&apos;s statement before you use it.
       <ul>
         <li>
           Repurchase rules are not checked: in some countries, if you bought the same shares shortly before or
@@ -27,6 +27,10 @@ export function TaxNotice() {
         <li>
           The tax withheld on dividends is not known to the app: dividends are shown as they were
           recorded.
+        </li>
+        <li>
+          Amounts in another currency are converted at the rate of their own day. The Dashboard uses today&apos;s rate,
+          so its figures can differ.
         </li>
       </ul>
     </div>

@@ -19,6 +19,23 @@ def _num(v: Any) -> float | None:
     return round(float(v), 4) if isinstance(v, (int, float)) else None
 
 
+def _dividend_yield(info: dict[str, Any]) -> float | None:
+    """Yahoo's ``dividendYield`` in percent. Its quote sends a percentage
+    (4.34), its company summary the same yield as a fraction (0.0434), and
+    the merged info holds the summary's one whenever the quote did not answer:
+    a yield of 4% then read 0.04%. Only the quote carries ``marketState``; the
+    trailing yield, a fraction in both, catches a quote without a yield."""
+    raw, trailing = _num(info.get("dividendYield")), info.get("trailingAnnualDividendYield")
+    if raw is None:
+        return None
+    if raw >= 1:  # as a fraction, over 100% a year
+        return raw
+    fraction = "marketState" not in info or (
+        isinstance(trailing, (int, float)) and trailing > 0 and raw / trailing < 10
+    )
+    return round(raw * 100, 4) if fraction else raw
+
+
 def _money(info: dict[str, Any], v: Any) -> float | None:
     """A price-like field in the display currency: Yahoo quotes London
     listings in pence ('GBp'), and the UI formats whatever it gets as pounds."""
@@ -56,7 +73,7 @@ def fundamentals(ticker: str) -> dict[str, Any]:
             if info.get("financialCurrency") or info.get("currency")
             else None
         ),
-        "dividend_yield_pct": _num(info.get("dividendYield")),
+        "dividend_yield_pct": _dividend_yield(info),
         "beta": _num(info.get("beta")),
         "fifty_two_week_low": _money(info, info.get("fiftyTwoWeekLow")),
         "fifty_two_week_high": _money(info, info.get("fiftyTwoWeekHigh")),

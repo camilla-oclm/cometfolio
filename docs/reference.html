@@ -451,7 +451,8 @@
               unrealized P&amp;L (split into price vs currency effect), money-weighted return (XIRR), dividends,
               news mood and the <span class="term">Risk theme</span> tile (the theme nearest its cap, or furthest
               over it, red above the cap). A small <span class="term">Allocation</span> panel shows the split by theme (the part in no theme as its own row), or by sector when there are no themes; it reads the same report as the Risk page. Two charts: performance vs a benchmark (time-weighted, so deposits
-              don't move the line) and value vs invested capital. The performance chart also draws a dashed
+              don't move the line) and the holdings, without cash, against what was paid for them and what was deposited.
+              <span class="term">What do these mean?</span> at the top explains every figure in plain words. The performance chart also draws a dashed
               <span class="term">shadow book</span> line: your trades plus one synthetic trade per advisor call
               you did not act on, applied on the call day at the call's basis price and stated size (an unsized
               or foreign-currency size is listed as not applied), its shares paid the stored dividends, so "with advice vs
@@ -551,7 +552,7 @@
               <span class="term">return_1w</span>, <span class="term">return_1m</span>, <span class="term">return_ytd</span>
               on <span class="term">GET /api/portfolio/holdings</span> (additive, percent).</p>
             <p class="kv"><span class="k">Undo</span>Deleting a transaction or an order hides the row at once and shows
-              "Deleted … · Undo" for 6 seconds; the delete is sent when they run out, or straight away when the page is
+              "Deleted … · Undo" for 10 seconds; the delete is sent when they run out, or straight away when the page is
               left (another page of the app, <span class="term">pagehide</span>, the tab turning hidden — those two use a
               keepalive request). Undo sends nothing. Totals follow when it is sent. If the delete fails, the row comes
               back and the error shows. Deleting alerts, cash flows, watchlist names, notes and themes works the same;
@@ -572,7 +573,9 @@
               file written newest first is stored oldest first. The preview warns about a row nearly equal to a recorded
               one, about rows from before a split already applied, and about a negative fee (read as a cost). Trades of
               one day count in the order they were entered. A sell larger than the position held that day
-              is refused unless you tick <span class="term">Record it anyway</span>; a stored one is marked <span class="term">oversold</span>. The list filters by ticker, type and year (kept in the address, so a reload or a shared link keeps it), shows how many rows match and 50 at a time (<span class="term">Show 50 more</span>); on a phone edit and delete sit under the ticker. The CSV
+              is refused unless you tick <span class="term">Record it anyway</span>, and so is a ticker nobody quotes (a
+              company's name), with the likely symbols offered (<span class="term">GET /api/search/check</span>); a stored oversell is marked <span class="term">oversold</span>. The list filters by ticker, type and year (kept in the address, so a reload or a shared link keeps it), shows how many rows match and 50 at a time (<span class="term">Show 50 more</span>); <span class="term">Recently deleted</span> under it puts one of the last 20
+              deleted in this browser back; on a phone edit and delete sit under the ticker. The CSV
               export keeps every digit, carries the cash rows (<span class="term">DEPOSIT</span>, <span class="term">WITHDRAWAL</span>, <span class="term">INTEREST</span>, <span class="term">REWARD</span>, <span class="term">EXCHANGE</span>; the signed amount in <span class="term">price</span>, a <span class="term">currency</span> column, a <span class="term">pair</span> label shared by an exchange's two rows) and re-imports as duplicates; into an empty database it rebuilds both ledgers. A transaction's currency there is informational: the ticker's stored quote currency, else its suffix. A hand-made CSV may use decimal commas: one comma and no dot is a decimal when the part before it is 0 or the part after it is not exactly three digits (<code>0,125</code>, <code>1,2345</code>, <code>12,5</code>), and a thousands separator before exactly three digits or when there are several (<code>1,234</code> is 1234); the preview warns about a quantity of 1000 or more written that way and shows how to write a decimal (<code>1.234</code>). An
               <span class="term">RSU</span> grant brings shares at a vest price that sets the cost basis; it counts
               as invested capital in kind, but no cash leaves the ledger, and it can't fill an order, follow an
@@ -640,7 +643,7 @@
             <p class="kv"><span class="k">Open orders</span>Resting limit / stop / market orders at the broker,
               recorded by hand (the app has no link to a broker) or from a call's <span class="term">Placed</span> answer, which
               tags the order with the call ("answers call #12"). Limit and stop rows show the live distance to
-              the trigger and say <span class="term">at trigger</span> once the market trades through it; a market order says <span class="term">opened</span> once the market has
+              the trigger and say <span class="term">price reached</span> once the market trades through it; a market order says <span class="term">opened</span> once the market has
               opened. Recording the matching transaction marks the single order that was already resting on the
               trade's date, on that ticker and side, as filled and links it; ✓ opens the transaction form prefilled so you type just the fill price, and
               links exactly that order. Deleting a fill reopens its order unless it was cancelled; correcting a trade's
@@ -678,7 +681,8 @@
               from the 200-day average), your target with the distance to it and a "notify at target" bell, and a
               sentiment dot. Merged columns sort by their second figure: Price / Day by the day's move, Target / To
               target by the distance to it, Zone / Invalidation by the distance to the zone. The entry plan sits in
-              <span class="term">Zone</span> (the buy range, "520–545" — a green dot while the price is inside it,
+              <span class="term">Zone</span> (the price you would buy at, "520", or a range, "520–545"; its bell is an
+              ordinary alert at the top of it, which follows when the zone is edited — a green dot while the price is inside it,
               else the % move to its nearest edge) over <span class="term">Invalidation</span> (the level that voids
               the thesis — red once breached). The ▸ row holds the <span class="term">Notes</span>, the news
               freshness, the sentiment in words (with "new" on a flip), the <span class="term">Next event</span> (your dated
@@ -688,7 +692,7 @@
               advisor digest, so the Moves lens anchors entries inside the zone and treats a breached invalidation as
               a pass. A name that becomes held moves to a collapsed <span class="term">Now held</span> line; its row
               stays, because the Playbook still reads its zone and invalidation, until you remove it. Removing it, like
-              deleting an alert, shows "Deleted … · Undo" for 6 seconds before the delete is sent. A
+              deleting an alert, shows "Deleted … · Undo" for 10 seconds before the delete is sent. A
               <span class="term">Columns</span> button chooses which columns the table shows (kept in this browser; the
               ticker stays; <span class="term">Reset</span>). On a phone the button holds its own choice of up to two
               columns beside the ticker (price and day, trend, RSI, vs 200-day, target, sentiment); until you pick, a
@@ -798,7 +802,8 @@
               official schedules) and <span class="term">advisor</span> — one row per scorecard call: an open call on
               its <span class="term">act by</span> day ("MRK exit full position at 14.75 — last day to act"), a
               resolved one on the day it resolved, with the outcome. A date on a weekend shows on the Friday before,
-              labelled "(stated Sat 12 Sep)". Filter chips cut by kind and today is highlighted. A day
+              labelled "(stated Sat 12 Sep)". Filter chips cut by kind and today is highlighted. Without the Alpha Vantage
+              key the list says that earnings dates are missing. A day
               names up to three events and counts the rest (on a phone, a dot per event); picking a day lists them in full
               beside the month, where <span class="term">Coming up</span> stands otherwise. Weeks start on Monday. Everything renders from caches and the database — the page never waits on the network.</p>
             <p class="kv"><span class="k">History</span>Past events stay on their days. A past earnings print opens a small card with the stored call
@@ -1144,7 +1149,9 @@
               history the projection also draws the book's realized return.</p>
             <p class="kv"><span class="k">Contribution plan</span>Compares the plan to your actual deposits over the
               last 3 completed months, each month judged at the amount in force then (a mid-month change pro-rated by
-              days): the monthly gap, the one-off catch-up that erases it, and this month's progress. The timeline
+              days): the monthly gap and this month's progress. It opens with one verdict on the whole plan
+              (ahead or behind, the figure of Plan vs actual); the one-off catch-up deposit shows only when the plan as
+              a whole is behind. The timeline
               slip runs at your long-run pace relative to the plan. It starts after the first full month of deposits,
               and the same plan feeds the Today table's next-deposit line and the Moves digest's NEW CASH line.</p>
           </article>
@@ -1662,7 +1669,7 @@
             answers only a same-origin browser request (<code>Sec-Fetch-Site: same-origin</code>), 403 otherwise,
             409 while another download runs. The Advisor page's four reads (<code>/scorecard</code>,
             <code>/today</code>, <code>/recap</code>, <code>/shadow</code>) share one build of the scored record for at
-            most 15 seconds; any write, or a new day, makes the next read build afresh.</dd></div>
+            most 10 seconds; any write, or a new day, makes the next read build afresh.</dd></div>
         </dl>
       </section>
     </main>

@@ -29,6 +29,7 @@ beforeEach(() => {
     alphavantage_configured: false, llm_enabled: false, welcome: true,
   };
   stub("settings", async () => ({ ...server }));
+  stub("checkTicker", async (ticker: string) => ({ ticker, known: true, suggestions: [] }));
   stub("updateSettings", async (patch: Partial<Settings> & { welcome_done?: boolean; alphavantage_api_key?: string }) => {
     const { welcome_done, alphavantage_api_key, ...rest } = patch;
     Object.assign(server, rest);

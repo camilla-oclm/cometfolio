@@ -1541,6 +1541,13 @@ export type WatchlistPatch = Partial<WatchlistZone> & {
   notes?: string;
 };
 
+/** GET /api/search/check, asked before a trade is saved. */
+export interface SymbolCheck {
+  ticker: string;
+  known: boolean | null;
+  suggestions: SymbolMatch[];
+}
+
 export interface WatchlistRow extends WatchlistZone {
   id: number;
   ticker: string;
@@ -1564,6 +1571,9 @@ export interface WatchlistRow extends WatchlistZone {
   alert_id: number | null;
   alert_rule: AlertRule | null;
   alert_triggered_at: string | null;
+  /** The buy zone's bell: an alert at the zone's top, null when not set. */
+  zone_alert_id: number | null;
+  zone_alert_triggered_at: string | null;
   rsi14: number | null;
   trend: "up" | "down" | null;
   vs_sma200_pct: number | null;
@@ -2370,6 +2380,9 @@ export const api = {
   knownTickers: knownTickersShared,
   /** Yahoo symbol search by company name or symbol (E10); [] when it is down. */
   search: (q: string) => request<SymbolMatch[]>(`/api/search?q=${encodeURIComponent(q)}`),
+  /** Can the app price this symbol? Null when Yahoo cannot be asked. */
+  checkTicker: (ticker: string) =>
+    request<SymbolCheck>(`/api/search/check?ticker=${encodeURIComponent(ticker)}`),
   quote: (ticker: string) =>
     request<Quote>(`/api/portfolio/quote/${encodeURIComponent(ticker)}`),
   pastClose: (ticker: string, day: string) =>

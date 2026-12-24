@@ -96,7 +96,8 @@ function report(over: Partial<TaxReport> = {}): TaxReport {
 describe("the Tax page's words", () => {
   it("says plainly what it is and what it does not know", () => {
     const html = renderToStaticMarkup(<TaxNotice />);
-    expect(html).toContain("A working aid, not a tax return.");
+    expect(html).toContain("not the tax you owe");
+    expect(html).toContain("converted at the rate of their own day");
     expect(html).toContain("against your broker&#x27;s");
     expect(html).toContain("Repurchase rules are not checked");
     expect(html).toContain("tax withheld on dividends is not known to the app");

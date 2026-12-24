@@ -25,7 +25,7 @@ export default function ThemesCard() {
     themes.reload();
     risk.reload();
   };
-  // A delete waiting for its 6 seconds (F6) keeps the theme hidden, even across a refetch.
+  // A delete waiting for its 10 seconds (F6) keeps the theme hidden, even across a refetch.
   const visibleThemes = useVisible("theme", themes.themes);
   const exposure = new Map((risk.data?.themes ?? []).map((t) => [t.id, t]));
 

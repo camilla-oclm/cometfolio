@@ -64,6 +64,11 @@ export default function Welcome() {
         )}
       </PageHead>
       {error && <ErrorNote message={error} />}
+      <p className="welcome-about">
+        <b>Cometfolio follows your investments on your own computer:</b> what you own, how it is doing against the
+        market and what is coming up. It never trades. Your book stays here: only the ticker symbols go out, to look
+        up prices, and your positions too if you switch the AI on.
+      </p>
       <div className="panel welcome-panel">
         <ol className="welcome-steps">
           <Step

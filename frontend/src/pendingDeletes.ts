@@ -1,9 +1,9 @@
 // F6: undo instead of "are you sure?". A delete is hidden at once and shown in
-// a toast ("Deleted AAA alert · Undo") for 6 seconds; the request goes out when
-// the 6 seconds run out or the page is left. This module is the store of
+// a toast ("Deleted AAA alert · Undo") for 10 seconds; the request goes out when
+// they run out or the page is left. This module is the store of
 // pending deletes: no React, so it is tested with fake timers.
 
-export const UNDO_MS = 6000;
+export const UNDO_MS = 10_000;
 /** A sent delete stays hidden this long so a reload that is still on its way
  * (with the old list) cannot bring the row back for a moment. */
 export const SETTLE_MS = 3000;
@@ -136,7 +136,7 @@ export function createDeleteStore(opts: { ms?: number; settleMs?: number } = {})
   }
 
   return {
-    /** Hide the row and start its 6 seconds. */
+    /** Hide the row and start its 10 seconds. */
     schedule(req: DeleteRequest) {
       const key = deleteKey(req.kind, req.id);
       if (entries.has(key)) return; // already deleted or being deleted

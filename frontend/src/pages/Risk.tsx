@@ -41,7 +41,7 @@ export default function Risk() {
         sub={
           <>
             {m.sample_days} trading days of time-weighted returns
-            {m.benchmark ? ` · benchmark ${m.benchmark}` : ""} · risk-free rate {m.risk_free_rate_pct}%
+            {m.benchmark ? ` · benchmark ${m.benchmark}` : ""} · risk-free rate {m.risk_free_rate_pct}% · cash not counted
           </>
         }
       />

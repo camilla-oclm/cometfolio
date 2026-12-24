@@ -2136,9 +2136,10 @@ a.tax-csv,
     overflow: hidden;
   }
 
-  .fold-group .phone-fold.folds,
-  .phone-fold.folds:has(> h3 > [aria-expanded="true"]) {
+  /* (On its own as well, open or closed: the bar is the whole panel then.) */
+  .phone-fold.folds {
     padding: 0;
+    overflow: hidden;
   }
 
   .panel.phone-fold.folds > h3:first-child {

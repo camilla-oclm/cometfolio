@@ -6,7 +6,7 @@ import { useFetch, useReloadOn } from "../hooks/useFetch";
 import Icon from "./Icons";
 import { ErrorNote, Hint, Pct, Spinner } from "./ui";
 import { currencySymbol, fmtNum, fmtPct, parseServerDate, todayLocalISO, toneColor } from "../format";
-import { ActForm, ActMode, TradeSlotsChip, orderTicket } from "./CallActions";
+import { ActForm, ActMode, TradeSlotsChip, alreadyMet, orderTicket } from "./CallActions";
 
 /* The call registry, rendered the same way wherever it appears (2026-09-06
  * review, U1/U2/M1): one row per standing call — ticker · action · size ·
@@ -630,7 +630,8 @@ export function TodayTable({
             const marker = costMarker(c);
             const move = c.ret_90_pct ?? c.ret_now_pct;
             const form = acting?.id === c.id ? acting.mode : null;
-            const ticket = canAct ? orderTicket(c, quote) : null;
+            const met = resolved ? null : alreadyMet(c, quote);
+            const ticket = canAct && !met ? orderTicket(c, quote) : null;
             const dispute = disputeState(c);
             const badge = reviewBadge(c);
             // The order the broker would take, and one button for the answer:
@@ -642,6 +643,8 @@ export function TodayTable({
               <span className="ticket small" title={ticket.hint || "The call as the order the broker would take"}>
                 {ticket.text}
               </span>
+            ) : met ? (
+              <span className="ticket small muted">nothing to do</span>
             ) : null;
             const answer = canAct ? (
               <button
@@ -730,8 +733,9 @@ export function TodayTable({
                     {/* Chip, verdict badge and (on a phone) the act-by day: a
                         column on desktop, one wrapping row on a phone. */}
                     <div className="status-stack">
-                      <span className={`today-status ${status.tone}`} title={status.hint}>
-                        {status.text}
+                      {/* A call that is met has no deadline left to count. */}
+                      <span className={`today-status ${met ? "done" : status.tone}`} title={met?.hint ?? status.hint}>
+                        {met?.text ?? status.text}
                       </span>
                       {badge && (
                         <span className={`today-status ${badge.tone} review-badge`} title={badge.hint}>
@@ -822,15 +826,18 @@ export function TodayTable({
  * buttons and next-deposit line lives. Reads only; nothing to act on here. */
 export function TodayRecap({
   calls,
+  quotes = {},
   today = todayLocalISO(),
 }: {
   calls: AdviceCall[];
+  quotes?: Record<string, TodayQuote>;
   today?: string;
 }) {
   return (
     <div className="today-recap">
       {calls.map((c) => {
-        const status = openStatus(c, today);
+        const met = alreadyMet(c, quotes[c.ticker]);
+        const status = met ? { text: met.text, tone: "done" } : openStatus(c, today);
         const hint = [
           c.name,
           ACTION_HINTS[c.action] ?? c.action,
@@ -924,7 +931,7 @@ export function TodayPanel({
             ` ${data.remaining_unextracted} stored report${data.remaining_unextracted === 1 ? "" : "s"} still await extraction on the Advisor page.`}
         </div>
       ) : compact ? (
-        <TodayRecap calls={data.calls} />
+        <TodayRecap calls={data.calls} quotes={data.quotes} />
       ) : (
         <>
           <div style={{ marginTop: 8 }}>

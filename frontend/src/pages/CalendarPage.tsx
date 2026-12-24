@@ -86,6 +86,7 @@ export default function CalendarPage() {
   const holdings = useFetch(() => api.holdings(), []);
   // Only for macro_calendar_ends: a failed read just hides the notice.
   const status = useFetch(() => api.dataStatus(), []);
+  const settings = useFetch(() => api.settings(), []);
   const [filter, setFilter] = useState("all");
   // The month on show and the picked day; null = this month, nothing picked.
   const [monthPick, setMonth] = useState<string | null>(null);
@@ -343,8 +344,16 @@ export default function CalendarPage() {
               <h3>Coming up</h3>
               {coming.length === 0 && (
                 <p className="muted">
-                  Nothing scheduled. Earnings dates need the Alpha Vantage key in Settings; macro
-                  dates and advisor deadlines appear on their own.
+                  {filter === "dividend"
+                    ? "No dividend dates known yet. They come from Yahoo once a day, for the shares you hold."
+                    : "Nothing scheduled."}
+                </p>
+              )}
+              {/* An empty list must not read as "nothing is coming". */}
+              {settings.data?.alphavantage_configured === false && (filter === "all" || filter === "earnings") && (
+                <p className="cal-missing">
+                  Your companies&apos; earnings dates are missing here: they need the free Alpha Vantage key.{" "}
+                  <Link to="/settings">Add it in Settings</Link>
                 </p>
               )}
               {coming.map((d) => (

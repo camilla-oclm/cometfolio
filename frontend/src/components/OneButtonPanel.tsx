@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { api, ClaudeStatus, OrchestratorStatus, OrchestratorStep } from "../api/client";
 import { ErrorNote, Hint } from "./ui";
 import CollapsePanel from "./CollapsePanel";
@@ -232,7 +233,10 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       title={
         <>
           One Button
-          {last && (
+          {ready === false && <span className="collapse-sub">
+              <span className="hide-sm">·</span> off in Settings
+            </span>}
+          {last && ready !== false && (
             <span className="collapse-sub">
               <span className="hide-sm">· </span>last run {fmtWhen(last.finished_at)} · {lastRan} ran · {lastSkipped} skipped
             </span>
@@ -244,6 +248,12 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       openWhen={running || metersWarning}
     >
       <PlanMetersNotice status={meters} pauseWhenUnreadable={pauseUnreadable} />
+      {ready === false && (
+        <p className="one-button-off">
+          It writes your news summary and the adviser&apos;s reports in one go. First switch on{" "}
+          <b>News web search</b> and <b>AI (Claude Code)</b> in <Link to="/settings">Settings</Link>.
+        </p>
+      )}
       <Hint>
           News sweep → daily brief → discovery (weekly) → the three advisor lenses, in
           order; a step with nothing new is skipped with its reason.

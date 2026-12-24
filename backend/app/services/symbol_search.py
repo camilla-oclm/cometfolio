@@ -19,6 +19,7 @@ CACHE_SECONDS = 10 * 60
 FAILURE_SECONDS = 30
 CACHE_MAX = 200
 TIMEOUT_SECONDS = 8
+PROBE = "AAPL"
 
 # Yahoo quote types worth tracking. Options are left out (a contract is not
 # a name to hold); futures stay (=F symbols quote like any other ticker).
@@ -61,6 +62,20 @@ def _fetch(query: str) -> list[dict]:
         if len(out) >= MAX_RESULTS:
             break
     return out
+
+
+def exists(symbol: str) -> tuple[bool | None, list[dict]]:
+    """Whether Yahoo lists exactly this symbol, and what it offers for the
+    text instead. None when it cannot be told: Yahoo is not answering."""
+    symbol = symbol.strip().upper()
+    rows = search(symbol)
+    if any(r["symbol"] == symbol for r in rows):
+        return True, []
+    # Nothing found reads like an outage: a symbol that is always there tells
+    # the two apart.
+    if not rows and not search(PROBE):
+        return None, []
+    return False, rows
 
 
 def search(query: str) -> list[dict]:
