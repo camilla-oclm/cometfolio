@@ -41,7 +41,7 @@ SUFFIX_CURRENCY = {
     ".DE": "EUR", ".F": "EUR", ".PA": "EUR", ".MI": "EUR", ".AS": "EUR",
     ".BR": "EUR", ".MC": "EUR", ".LS": "EUR", ".VI": "EUR", ".HE": "EUR",
     ".IR": "EUR", ".L": GBP_UNIT_UNKNOWN, ".SW": "CHF", ".T": "JPY", ".TO": "CAD",
-    ".V": "CAD", ".AX": "AUD", ".ST": "SEK", ".OL": "CVX", ".CO": "DKK",
+    ".V": "CAD", ".AX": "AUD", ".ST": "SEK", ".OL": "NOK", ".CO": "DKK",
 }
 
 

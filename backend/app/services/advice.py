@@ -557,7 +557,7 @@ _FREED_AFTER = re.compile(r"\s*(?:of\s+|in\s+)?(?:proceeds|freed|raised)\b", re.
 # read the same set.
 AMOUNT_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP"}
 AMOUNT_CODES = (
-    "USD", "EUR", "GBP", "CHF", "JPY", "KRW", "SEK", "CVX", "DKK", "CAD", "AUD", "HKD",
+    "USD", "EUR", "GBP", "CHF", "JPY", "KRW", "SEK", "NOK", "DKK", "CAD", "AUD", "HKD",
 )
 _CODES = "|".join(AMOUNT_CODES)
 _NUM = r"\d(?:[\d,]*\d)?(?:\.\d+)?"
