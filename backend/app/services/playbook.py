@@ -117,6 +117,8 @@ def build(db: Session, base: str, holdings: list | None = None) -> PlaybookRespo
                 open_call_id=call.id if call is not None else None,
                 open_call_action=call.action if call is not None else None,
                 act_by=call.act_by if call is not None else None,
+                waits_for=call.waits_for if call is not None else None,
+                act_from=call.act_from if call is not None else None,
             )
         )
     return PlaybookResponse(

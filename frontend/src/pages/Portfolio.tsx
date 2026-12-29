@@ -1,8 +1,8 @@
 import { researchPath } from "../globalSearch";
-import PlaybookPanel from "../components/PlaybookPanel";
+import { AdviserNote, isNamed } from "../components/PlaybookPanel";
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { api, Holding, OpenOrderRow, SplitOffer, SplitOffers, SplitResult, Transaction, TxType } from "../api/client";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { api, Holding, OpenOrderRow, PlaybookRow, SplitOffer, SplitOffers, SplitResult, Transaction, TxType } from "../api/client";
 import DividendsToConfirm from "../components/DividendsPanel";
 import IncomePanel from "../components/IncomePanel";
 import Icon from "../components/Icons";
@@ -120,6 +120,9 @@ export default function Portfolio() {
   const splitOffers = useFetch(() => api.splitOffers(), []);
   const dividendSuggestions = useFetch(() => api.dividendSuggestions(), []);
   const income = useFetch(() => api.income(), []);
+  // What the adviser says about each share: shown in the open row of the ones it names.
+  const adviser = useFetch(() => api.playbook(), []);
+  const { hash } = useLocation();
   const offersByTicker = useMemo(() => {
     const map = new Map<string, SplitOffer[]>();
     for (const o of splitOffers.data?.offers ?? []) {
@@ -192,6 +195,7 @@ export default function Portfolio() {
     holdings.reload();
     transactions.reload();
     setOrdersVersion((v) => v + 1);
+    adviser.reload(); // a trade may answer its suggestion
     reloadDividends();
   };
   // A recorded, deleted or edited dividend, an applied split: the
@@ -386,6 +390,7 @@ export default function Portfolio() {
                           <HoldingDetails
                             h={h}
                             themes={themes}
+                            adviser={adviser.data?.rows.find((r) => r.ticker === h.ticker && isNamed(r))}
                             onError={setActionError}
                             lastSplit={lastSplit?.ticker === h.ticker ? lastSplit : null}
                             onSplit={onSplitApplied}
@@ -573,9 +578,8 @@ export default function Portfolio() {
         error={income.error}
         suggestions={dividendSuggestions.data}
         onChanged={reloadDividends}
+        jump={hash === "#income"}
       />
-
-      <PlaybookPanel />
 
       <PhoneFold
         keep="portfolio.transactions"
@@ -1150,6 +1154,7 @@ function OpenOrdersPanel({
 function HoldingDetails({
   h,
   themes,
+  adviser,
   onError,
   lastSplit,
   onSplit,
@@ -1161,6 +1166,8 @@ function HoldingDetails({
 }: {
   h: Holding;
   themes: ThemesState;
+  /** The adviser's view, when it has one on this share now. */
+  adviser?: PlaybookRow;
   onError: (msg: string | null) => void;
   lastSplit: SplitResult | null;
   onSplit: (result: SplitResult) => void;
@@ -1177,6 +1184,7 @@ function HoldingDetails({
       {h.name && (
         <div className="show-sm muted holding-name">{h.name}</div>
       )}
+      {adviser && <AdviserNote row={adviser} />}
       <div className="holding-facts">
         <span className="show-sm muted">Qty</span>
         <span className="show-sm">{fmtNum(h.quantity, 4)}</span>

@@ -567,7 +567,6 @@ def test_generate_moves_and_journal_store_with_framing(
         "## The book\nOne list.\n\n## Bottom line\nTrim MSFT, buy NVDA.",
         NO_CALLS,
         "## The quarter\nDear you.\n\n## Bottom line\nStay the course.",
-        NO_CALLS,
     ]
 
     moves = advisor.generate(db_session, "moves")
@@ -593,10 +592,8 @@ def test_generate_moves_and_journal_store_with_framing(
     )
     assert stub_chat["calls"][2][1] == advisor.JOURNAL_SYSTEM
     assert stub_chat["calls"][2][2] == journal.digest
-    assert stub_chat["calls"][3][1] == advice.EXTRACT_SYSTEM
-    assert stub_chat["calls"][3][2] == (
-        f"Report dated {local_date_of_utc(journal.created_at).isoformat()}:\nStay the course."
-    )
+    # The journal is a letter: nothing in it is read as a call (2026-12-29).
+    assert len(stub_chat["calls"]) == 3
 
 
 def test_list_reports_keeps_full_history(db_session):

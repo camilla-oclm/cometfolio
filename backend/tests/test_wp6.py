@@ -119,7 +119,7 @@ def test_today_carries_the_next_deposit_and_its_earmarks(db_session, stub_market
     db_session.add(Setting(key="goal_monthly_contribution", value="500"))
     db_session.add(Setting(key="goal_target_amount", value="100000"))
     db_session.commit()
-    _call(db_session, "NVDA", "buy", days_ago=1, size_hint="~$100 staged", rationale="from cash")
+    _call(db_session, "NVDA", "buy", days_ago=1, size_hint="~$100 staged", rationale="from the next deposit")
     out = get_today(db_session)
     assert out.next_cash is not None
     assert out.next_cash.planned_monthly == 500.0 and out.next_cash.currency == "USD"

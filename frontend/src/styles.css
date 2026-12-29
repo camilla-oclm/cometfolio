@@ -2261,6 +2261,25 @@ body.no-scroll {
   white-space: pre-wrap;
 }
 
+/* Why, and on what terms: part of the row above it, not a card of its own. */
+.today-table tr.has-why > td {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.today-table tr.why-row td {
+  background: transparent;
+  padding-top: 0;
+  padding-bottom: 10px;
+}
+
+.why-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  max-width: 110ch;
+}
+
 .today-table tr.dispute-row td {
   padding-top: 2px;
   padding-bottom: 8px;
@@ -2542,6 +2561,17 @@ body.no-scroll {
     background: var(--panel-2);
   }
 
+  .today-table tr.has-why {
+    border-bottom: 0;
+    padding-bottom: 4px;
+  }
+
+  .today-table tr.why-row td {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
   .today-table tr.clickable:hover td,
   .today-table tbody tr:hover td {
     background: transparent;
@@ -2560,11 +2590,13 @@ body.no-scroll {
 }
 
 .playbook-table .stance-line {
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 46ch;
   margin-top: 2px;
+}
+
+/* "hold" and "watch" carry no colour, so nothing to pad. */
+.playbook-table .badge {
+  padding: 0;
 }
 
 /* Cells wrap (the base td is nowrap): the folded phone lines under the
@@ -2616,7 +2648,6 @@ body.no-scroll {
 @media (max-width: 800px) {
   .playbook-table .stance-line {
     max-width: none;
-    white-space: normal;
   }
 }
 

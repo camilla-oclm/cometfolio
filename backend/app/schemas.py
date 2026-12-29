@@ -1010,6 +1010,17 @@ class AdviceCallOut(BaseModel):
     # from its most recent affirmation (never past a stated event). The
     # user's own deadline, shown on the row and the Calendar (E2/E5).
     act_by: date | None = None
+    # A call that is no order yet: the date its line waits for ("after the
+    # 2026-12-10 print") and the first day a trade fits it. Null when it can
+    # be done today.
+    waits_for: date | None = None
+    act_from: date | None = None
+    # The line holds "only if …": the investor checks that before trading.
+    conditional: bool = False
+    # The adviser's line in two parts: the terms (dates, condition, money) and
+    # the reason it closed with ("— because …"), "" when it gave none.
+    terms: str = ""
+    reason: str = ""
     ret_now_pct: float | None = None  # move while the call stood, latest close
     ret_90_pct: float | None = None   # move over the first 90 days (once elapsed)
     hit: bool | None = None  # buy: up = hit; trim/exit: down = hit
@@ -1237,6 +1248,8 @@ class Earmark(BaseModel):
     ticker: str
     size_hint: str
     act_by: date | None = None
+    waits_for: date | None = None
+    act_from: date | None = None
     funding: str = ""
 
 
@@ -1329,6 +1342,8 @@ class PlaybookRow(BaseModel):
     open_call_id: int | None = None
     open_call_action: str | None = None
     act_by: date | None = None
+    waits_for: date | None = None  # the open call is no order before this day
+    act_from: date | None = None
 
 
 class PlaybookResponse(BaseModel):

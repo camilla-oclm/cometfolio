@@ -177,9 +177,12 @@ def _next_cash(db: Session, open_rows: list[AdviceCallOut]) -> NextCash | None:
         window_months=plan.get("window_months") or 0,
         currency=base,
         earmarks=[
-            Earmark(call_id=r.id, ticker=r.ticker, size_hint=r.size_hint, act_by=r.act_by, funding=r.funding)
+            Earmark(
+                call_id=r.id, ticker=r.ticker, size_hint=r.size_hint, act_by=r.act_by,
+                waits_for=r.waits_for, act_from=r.act_from, funding=r.funding,
+            )
             for r in open_rows
-            if r.action in advice.BUY_SIDE
+            if r.action in advice.BUY_SIDE and advice.waits_for_deposit(r.funding)
         ],
     )
 

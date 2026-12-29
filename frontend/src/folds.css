@@ -238,6 +238,7 @@
 }
 
 .act-line .answer {
+  margin-left: auto;
   padding: 3px 10px;
   font-size: 12px;
 }
@@ -388,4 +389,12 @@
 /* Research: the signals keep off the buttons that wrap above them. */
 .row-split + .signal-list {
   margin-top: 10px;
+}
+
+/* A link that leads to a panel stops under the phone's top bar, not behind it. */
+@media (max-width: 800px) {
+  .phone-fold,
+  .report-panel {
+    scroll-margin-top: calc(52px + env(safe-area-inset-top, 0px));
+  }
 }

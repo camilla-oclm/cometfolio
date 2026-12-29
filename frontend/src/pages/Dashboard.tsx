@@ -238,7 +238,13 @@ export default function Dashboard() {
             }
             valueColor={toneColor(s.unrealized_pnl)}
           />
-          <StatCard label="Dividends" value={fmtMoney(s.dividends)} />
+          <Link
+            to="/portfolio#income"
+            style={{ textDecoration: "none", color: "inherit" }}
+            title="Open Income on the Portfolio page: by month, by holding and the next 12 months"
+          >
+            <StatCard label="Dividends" value={fmtMoney(s.dividends)} />
+          </Link>
           {risk.data && risk.data.themes.length > 0 && <ThemeTile themes={risk.data.themes} />}
           {mood.data && mood.data.bullish + mood.data.neutral + mood.data.bearish > 0 && (
             <Link to="/news" style={{ textDecoration: "none", color: "inherit" }}>

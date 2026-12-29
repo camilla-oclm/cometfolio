@@ -162,6 +162,9 @@ def synthetic_trades(
         if r.followed in ("yes", "partial"):
             skip(r, "followed — already in your book")
             continue
+        if r.outcome == "waiting":
+            skip(r, f"waits for {r.waits_for:%-d %b}")
+            continue
         if r.price_at_call is None or r.price_at_call <= EPS:
             skip(r, "no basis price stored")
             continue

@@ -10,8 +10,8 @@ STANDING CALL — one row per opinion the adviser currently holds:
   keeps only commitments: buy, trim, exit. Watch belongs to the watchlist
   and hold is prose — neither is scored. Since the one-sizing-voice split
   (audit #1) the review lens writes verdicts, not orders, and is skipped
-  entirely (NON_COMMITTING_KINDS) — new calls originate from the sizing
-  lenses;
+  entirely (NON_COMMITTING_KINDS), and so is the journal, a letter written
+  beside the moves report — every call comes from the moves desk;
 - a re-affirmation (same ticker, same side, while the call is open) folds
   into the existing row — times_affirmed climbs, last_affirmed_at moves,
   the action updates to the latest wording (a trim that becomes an exit
@@ -23,6 +23,10 @@ STANDING CALL — one row per opinion the adviser currently holds:
   (superseded_at = the adviser stood it down in words) without opening
   anything — the only walk-away path a sell-side call has, since those
   never lapse by silence (2026-08-06);
+- a call that WAITS ("buy ~$100 after the 2026-12-10 print, only if …") is
+  no order yet: until that day it has no ticket, its 14 days start after it,
+  and not acting costs nothing (2026-12-29). Read from the line's own
+  wording on every read, never stored;
 - a call also resolves by being followed (trade log) or by expiring at
   RET_WINDOW_DAYS — both computed on read, never stored. Stored columns
   remain extraction-time facts only;
@@ -106,7 +110,10 @@ _KNOWN_ACTIONS = ACTIONS + RETIRE_ACTIONS + (WATCH_ACTION,)
 # (not just by its prompt) because a 'dispute: trim deeper' verdict would
 # false-extract as exactly the re-sizing the split removes. Legacy
 # review-kind rows keep their attribution; moves affirms them from now on.
-NON_COMMITTING_KINDS = frozenset({"review"})
+# The journal is a letter about the quarter, not an order desk either
+# (2026-12-29): it is written at the same time as the moves report and cannot
+# see it, so its "hold" lines stood down calls that report had just restated.
+NON_COMMITTING_KINDS = frozenset({"review", "journal"})
 FOLLOW_WINDOW_DAYS = 14
 # Silence lapse (audit #3, re-based 2026-09-06 review E3): an un-entered buy
 # proposal its own lens has stopped restating lapses once the silence has
@@ -611,6 +618,26 @@ _WAIT_DATE = re.compile(
     r"(?:20\d\d-\d\d-\d\d|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}\b)",
     re.I,
 )
+# The leg of a staged line that is for now: such a line is an order today,
+# whatever its other half waits for.
+_STAGED = re.compile(
+    r"\b(?:half|third|staged?|tranche|now|today|rest|remainder|the other)\b", re.I
+)
+# "not before 2026-12-10" allows the day itself; "not before the 2026-12-10
+# print" and every "after" do not.
+_FROM_THE_DAY = re.compile(r"^(?:not|no)\b", re.I)
+_EVENT_WORD = re.compile(r"\s*(?:earnings|print|report|results?|release|guidance|call)\b", re.I)
+# A date the line does not wait for: the plan is looked at again after it, or
+# the date is one of two ways in ("in the zone or after the print").
+_NOT_A_WAIT = re.compile(r"\b(?:or|(?:re-?assess|re-?check|review|revisit|reconsider|decid|judg|updat)\w*)\s*$", re.I)
+# The line holds only on a condition the investor has to check. A bare "if"
+# counts only where the terms start with it: further on it is a side remark
+# ("toward sup 39.50 if offered", "void if the 12.00 level breaks").
+_CONDITION = re.compile(
+    r"\bonly\s+(?:if|when|once)\b|\bprovided\b|\bas\s+long\s+as\b|\bunless\b|^\W*if\b", re.I
+)
+# The reason closes the line: "… , from cash — because orders grew 12%".
+_REASON = re.compile(r"\s*[—–-]+\s*because\s+", re.I)
 _MONTHS = {
     m: i
     for i, m in enumerate(
@@ -623,8 +650,10 @@ _LEVEL_SR = re.compile(
 )
 # "at 85.00" or "at 85" (2026-09-16: an integer too, so the number the rules ask
 # for lands whichever way the desk writes it; a percentage or a count is
-# excluded by the lookahead, and provenance drops a stray number anyway).
-_LEVEL_AT = re.compile(r"\bat\s+~?" + _LEVEL_CCY + r"(\d[\d,]*(?:\.\d{1,2})?)(?![\d.,%])")
+# excluded by the lookahead, and provenance drops a stray number anyway). A
+# comma or a full stop after it ends the clause, not the number ("at 85.00,
+# from cash" was read as an order at market until 2026-12-29).
+_LEVEL_AT = re.compile(r"\bat\s+~?" + _LEVEL_CCY + r"(\d[\d,]*(?:\.\d{1,2})?)(?![\d%]|[.,]\d)")
 # "exit full position at market" states, in words, that the call anchors to
 # NO level. A fold must clear a standing anchor on it rather than keep it
 # (the adopt-if-present rule left a row showing "⚓ 14.75 · not offered yet"
@@ -679,6 +708,64 @@ def _line_horizon(text: str, report_day: date) -> date | None:
             return named
     mm = _MONTH_DATE.search(text)
     return _resolve_month_date(mm, report_day) if mm else None
+
+
+def split_reason(text: str) -> tuple[str, str]:
+    """A call line's terms and its reason ("— because …"), the reason without
+    the word. Only the terms are read for sizes, dates, levels and money: a
+    price or a date inside the reason is evidence, not an instruction."""
+    parts = _REASON.split(text or "", maxsplit=1)
+    terms = parts[0].strip()
+    return terms, parts[1].strip().rstrip(".") if len(parts) > 1 else ""
+
+
+def _nearest_month_date(month: str, day: int, near: date) -> date | None:
+    """"Dec 10" as the date closest to ``near``: a line may wait for a print
+    ahead, or still name the one that was yesterday."""
+    options = []
+    for year in (near.year - 1, near.year, near.year + 1):
+        try:
+            options.append(date(year, _MONTHS[month[:3].lower()], day))
+        except ValueError:
+            continue
+    return min(options, key=lambda d: abs(d - near), default=None)
+
+
+def wait_of(text: str, said_on: date) -> tuple[date, date] | None:
+    """(the date the whole line waits for, the first day a trade fits it), or
+    None when it waits for none. A line with a leg for today beside the one
+    that waits, or with a deadline before the date, is an order today."""
+    terms, _ = split_reason(text)
+    m = _WAIT_DATE.search(terms)
+    if m is None:
+        return None
+    before = terms[: m.start()]
+    if _STAGED.search(before) or _NOT_A_WAIT.search(before):
+        return None
+    iso = _ISO_DATE.search(m.group(0))
+    if iso is not None:
+        day = _iso_date(iso.group(1))
+    else:
+        named = re.search(r"([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})$", m.group(0))
+        day = _nearest_month_date(named.group(1), int(named.group(2)), said_on) if named else None
+    if day is None:
+        return None
+    # Only a stated deadline: another date on the line may be a remark.
+    by = _DEADLINE_DATE.search(_WAIT_DATE.sub(" ", terms))
+    deadline = _iso_date(by.group(1)) if by else None
+    if deadline is not None and deadline <= day:
+        return None
+    if _FROM_THE_DAY.match(m.group(0)) and not _EVENT_WORD.match(terms, m.end()):
+        return day, day
+    first = day + timedelta(days=1)
+    while first.weekday() >= 5:
+        first += timedelta(days=1)
+    return day, first
+
+
+def is_conditional(text: str) -> bool:
+    """The line's terms hold only if something the investor must check does."""
+    return bool(_CONDITION.search(split_reason(text)[0]))
 
 
 def _line_size(rest: str, exiting: bool = False) -> tuple[str, tuple[int, int] | None]:
@@ -821,14 +908,24 @@ def _line_level(rest: str) -> float | None:
     return level if level > 0 else None
 
 
+# Room for the date, the condition and the money of a call that waits: at 160
+# the condition was cut in half (2026-12-29).
+TERMS_MAX_CHARS = 320
+REASON_MAX_CHARS = 240
+
+
+def _shortened(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:—–-") + "…"
+
+
 def _line_rationale(rest: str, size_span: tuple[int, int] | None) -> str:
     text = rest
     if size_span is not None:
         text = rest[: size_span[0]] + rest[size_span[1] :]
     text = re.sub(r"\s+(?=[,;])", "", " ".join(text.split())).strip(" ,;:—–-.")
-    if len(text) > 160:
-        text = text[:160].rsplit(" ", 1)[0].rstrip(" ,;:—–-") + "…"
-    return text
+    return _shortened(text, TERMS_MAX_CHARS)
 
 
 # ---------- funding (read-time, from the line's own wording) ----------
@@ -845,7 +942,8 @@ def _line_rationale(rest: str, size_span: tuple[int, int] | None) -> str:
 _FUNDING = re.compile(
     r"\b(?:funded\s+(?:by|from|with|out\s+of)|from|using|out\s+of)\s+"
     r"(?:the\s+)?"
-    r"(?P<src>(?:(?:next|new|fresh|idle|spare)\s+)?"
+    r"(?P<src>(?:(?:next|new|fresh|idle|spare|existing|current|available)\s+)?"
+    r"(?:(?-i:[A-Z]{3})\s+(?=cash\b))?"
     r"(?:cash\b|deposit\b|money\b|dividends?\b|proceeds\b"
     r"|(?:(?-i:[A-Z][A-Z0-9.\-]*(?:/[A-Z][A-Z0-9.\-]*)*)\s+)?"
     r"(?:exit|trim|sale|sales)\b(?:\s+proceeds)?))",
@@ -857,8 +955,15 @@ def funding_of(text: str) -> str:
     """The funding source a call line states, normalized to one space per
     gap ("cash", "MRK/HON exit proceeds", "fresh cash"), or "" when it
     states none."""
-    m = _FUNDING.search(text or "")
+    m = _FUNDING.search(split_reason(text)[0])
     return " ".join(m.group("src").split()) if m else ""
+
+
+def waits_for_deposit(funding: str) -> bool:
+    """Is a buy with this funding one the next deposit may pay for? Yes when
+    the line says so or names no source; not when it is paid from the cash
+    already there or from a sale."""
+    return not funding or bool(re.search(r"\b(?:deposit|new|fresh|money)\b", funding, re.I))
 
 
 def parse_bottom_line(text: str, report_day: date) -> tuple[list[dict], list[str]]:
@@ -894,7 +999,7 @@ def parse_bottom_line(text: str, report_day: date) -> tuple[list[dict], list[str
         if name.upper() == ticker:
             name = ""  # "MRK (MRK)" — the symbol repeated is not a company name
         word = m.group("action").lower()
-        rest = _PCT_ARROW.sub(r"\1 to ", _MARKUP.sub("", m.group("rest")))
+        rest, reason = split_reason(_PCT_ARROW.sub(r"\1 to ", _MARKUP.sub("", m.group("rest"))))
         action = _ACTION_WORDS[word]
         if action not in _KNOWN_ACTIONS:
             continue  # promote / pass: not commitments, not retirements
@@ -904,14 +1009,21 @@ def parse_bottom_line(text: str, report_day: date) -> tuple[list[dict], list[str
             if not sized:
                 size, span = "", None
         clause = _CLAUSE_END.split(rest, maxsplit=1)[0]
+        rationale = _line_rationale(rest, span) if action in ACTIONS else ""
+        if rationale and reason:
+            rationale += f" — because {_shortened(reason, REASON_MAX_CHARS)}"
+        elif reason and action in ACTIONS:
+            rationale = f"— because {_shortened(reason, REASON_MAX_CHARS)}"
+        waits = wait_of(rest, report_day) if action in ACTIONS else None
         calls.append(
             {
                 "ticker": ticker,
                 "name": name,
                 "action": action,
                 "size": size,
-                "rationale": _line_rationale(rest, span) if action in ACTIONS else "",
+                "rationale": rationale,
                 "horizon": _line_horizon(rest, report_day) if action in ACTIONS else None,
+                "waits_for": waits[0] if waits else None,
                 "level": _line_level(rest) if action in ACTIONS else None,
                 "at_market": bool(action in ACTIONS and _AT_MARKET.search(clause)),
             }
@@ -1275,13 +1387,35 @@ def _call_day(call: AdviceCall) -> date:
     return local_date_of_utc(call.created_at)
 
 
+def _waits(call: AdviceCall) -> tuple[date, date] | None:
+    """wait_of on the call's latest wording. Accepts the scored rows too."""
+    return wait_of(call.rationale, local_date_of_utc(call.last_affirmed_at or call.created_at))
+
+
+def _deadline(call: AdviceCall) -> date | None:
+    """The call's stated event date, unless its latest wording waits for that
+    day or a later one: "toward 40.00 by Dec 1" that became "after the Dec 10
+    print" has no deadline of Dec 1 left."""
+    waits = _waits(call)
+    if call.horizon_date is not None and waits is not None and call.horizon_date <= waits[0]:
+        return None
+    return call.horizon_date
+
+
+def is_waiting(call: AdviceCall, today: date) -> bool:
+    """The date the call waits for has not passed: nothing to do yet."""
+    waits = _waits(call)
+    return waits is not None and today < waits[1]
+
+
 def _window_end(call: AdviceCall) -> date:
     """The last day this call is judged on: 90 days from the local day it
     was first made, shortened — never extended — by a stated event horizon
     plus the reaction buffer."""
     end = _call_day(call) + timedelta(days=RET_WINDOW_DAYS)
-    if call.horizon_date is not None:
-        end = min(end, call.horizon_date + timedelta(days=HORIZON_BUFFER_DAYS))
+    deadline = _deadline(call)
+    if deadline is not None:
+        end = min(end, deadline + timedelta(days=HORIZON_BUFFER_DAYS))
     return end
 
 
@@ -1292,13 +1426,19 @@ def _follow_end(call: AdviceCall) -> date:
     read as "not followed" while the window hung off the first call date;
     2026-09-06 review E2) — but an event call must be acted on BEFORE its
     event: selling after the print the advice warned about is not following
-    it. The returns anchor stays the first call date. Both days are local
+    it. A call that waits for a date gets its 14 days from the first day it
+    can be done: they ran out before the print it waited for (2026-12-29).
+    The returns anchor stays the first call date. Both days are local
     (_call_day)."""
     start = _call_day(call)
-    anchor = call.last_affirmed_at or call.created_at
-    end = local_date_of_utc(anchor) + timedelta(days=FOLLOW_WINDOW_DAYS)
-    if call.horizon_date is not None:
-        end = min(end, call.horizon_date)
+    anchor = local_date_of_utc(call.last_affirmed_at or call.created_at)
+    waits = _waits(call)
+    if waits is not None:
+        anchor = max(anchor, waits[1])
+    end = anchor + timedelta(days=FOLLOW_WINDOW_DAYS)
+    deadline = _deadline(call)
+    if deadline is not None:
+        end = min(end, deadline)
     return max(end, start)
 
 
@@ -1325,6 +1465,17 @@ def _acted_by(db: Session, call: AdviceCall, when: date, txs: list[Transaction])
         )
     )
     return _followed(call, [t for t in txs if t.date <= when], orders)
+
+
+def _done_before(
+    db: Session, call: AdviceCall, when: date, txs: list[Transaction], day: date
+) -> bool:
+    """Did the investor act on the call, and before ``day``?"""
+    followed = _acted_by(db, call, when, txs)
+    if followed not in ("yes", "partial"):
+        return False
+    acted = _acted_on(call, [t for t in txs if t.date <= when], [], followed)
+    return acted is not None and acted < day
 
 
 def _decline_stands(db: Session, call: AdviceCall, when: date, txs: list[Transaction]) -> bool:
@@ -1631,6 +1782,18 @@ def extract_for_report(db: Session, report: AdvisorReport) -> int:
                     )
                     c["size"] = sized
             standing = standing_call(c["ticker"])
+            waits_for = c.get("waits_for")
+            if (
+                standing is not None
+                and waits_for is not None
+                and _side(standing.action) == _side(c["action"])
+                and _done_before(db, standing, day, txs, waits_for)
+            ):
+                # The investor already acted, and the line asks for a trade
+                # after a date still ahead of that one: the second half of a
+                # staged buy is a call of its own. Folded into the done row it
+                # read "followed" and never reached the Today table.
+                standing = None
             investor = []
             if c["level"] is not None:
                 price = in_main_unit(c["ticker"], ref_price) or known_price(db, c["ticker"])
@@ -1681,6 +1844,13 @@ def extract_for_report(db: Session, report: AdvisorReport) -> int:
                 # known one — the standing value stands until a fold states
                 # a new one (or the event passes).
                 standing.action = c["action"]
+                before = _waits(standing)
+                if waits_for is not None and (before is None or before[0] != waits_for):
+                    # From "toward 40.00 by Dec 1" to "after the Dec 10 print"
+                    # is a new setup: the old price and deadline go unless the
+                    # line states them again.
+                    standing.level = None
+                    standing.horizon_date = None
                 if c["size"]:
                     standing.size_hint = c["size"]
                 if c["rationale"]:
@@ -2239,6 +2409,13 @@ def _status(
     return "open"
 
 
+def _offered_from(call: AdviceCall) -> date:
+    """The first day a price at the anchor is an offer: not before the date
+    the call waits for."""
+    waits = _waits(call)
+    return max(_call_day(call), waits[1]) if waits is not None else _call_day(call)
+
+
 def _level_offered(
     call: AdviceCall, bars: list[tuple[date, float | None, float | None, float]], until: date
 ) -> bool:
@@ -2249,7 +2426,7 @@ def _level_offered(
     intraday touch a close-only row can't see is missed."""
     if call.level is None:
         return False
-    start = _call_day(call)
+    start = _offered_from(call)
     buys = _side(call.action) == "buy"
     for day, low, high, close in bars:
         if day < start or day > until:
@@ -2274,7 +2451,7 @@ def _level_gap(
     None without bars in the window."""
     if call.level is None or call.level <= 0:
         return None
-    start = _call_day(call)
+    start = _offered_from(call)
     buys = _side(call.action) == "buy"
     probes = []
     for day, low, high, close in bars:
@@ -2520,6 +2697,12 @@ def scorecard(
         row.as_of = judged.as_of
         row.act_by = judgment.act_by
         row.funding = funding_of(c.rationale)
+        row.terms, row.reason = split_reason(c.rationale)
+        row.conditional = is_conditional(c.rationale)
+        row.horizon_date = _deadline(c)
+        waits = _waits(c)
+        if waits is not None:
+            row.waits_for, row.act_from = waits
         if judged.as_of is not None and (as_of_latest is None or judged.as_of > as_of_latest):
             as_of_latest = judged.as_of
         row.hit = _hit(c.action, ret_90, ret_now)
@@ -2543,7 +2726,7 @@ def scorecard(
             row.level_offered = _level_offered(c, bars, until)
             if not row.level_offered:
                 row.level_gap_pct = _level_gap(c, bars, until)
-        row.outcome = _outcome(row)
+        row.outcome = _outcome(row, today)
         if (
             row.status == "open"
             and verdicts
@@ -2817,7 +3000,7 @@ def shared_scorecard(db: Session) -> ScorecardResult:
 # read from the stored facts, like every verdict — nothing new is stored.
 
 
-def _outcome(row: AdviceCallOut) -> str:
+def _outcome(row: AdviceCallOut, today: date) -> str:
     """Whose account the row sits on — see AdviceCallOut.outcome."""
     if row.followed in ("yes", "partial"):
         return "acted"
@@ -2827,6 +3010,8 @@ def _outcome(row: AdviceCallOut) -> str:
         return "declined"
     if row.status in ("lapsed", "superseded", "reversed"):
         return "withdrawn"
+    if row.act_from is not None and today < row.act_from:
+        return "waiting"
     if row.level is not None and row.level_offered is False:
         return "untriggered"
     return "unacted"
@@ -2899,6 +3084,11 @@ def _note(row: AdviceCallOut, today: date) -> str:
         if ret is None:
             return f"{head} · no close while it stood"
         return f"{head} · {_fmt_pct(ret)} while it stood{basis}"
+    if row.outcome == "waiting":
+        head = f"Waits for {_fmt_day(row.waits_for)}"
+        if ret is None:
+            return f"{head} · no close since the call yet"
+        return f"{head} · {_fmt_pct(ret)} since the call{basis}"
     if row.outcome == "untriggered":
         level = f"{row.level:,.2f}" if row.level is not None else "—"
         gap = f" (missed by {row.level_gap_pct:.1f}%)" if row.level_gap_pct is not None else ""
@@ -3167,6 +3357,10 @@ def diff_calls(prev: list[dict], new: list[dict]) -> tuple[list[CallDiffItem], i
             changes.append(f"level {_fmt_level(p['level'])} → {_fmt_level(c['level'])}")
         if p["horizon"] != c["horizon"]:
             changes.append(f"window {_fmt_window(p['horizon'])} → {_fmt_window(c['horizon'])}")
+        if p.get("waits_for") != c.get("waits_for"):
+            changes.append(
+                f"waits for {_fmt_window(p.get('waits_for'))} → {_fmt_window(c.get('waits_for'))}"
+            )
         if changes:
             items.append(
                 CallDiffItem(ticker=ticker, action=c["action"], change="changed", note=", ".join(changes))
@@ -3295,10 +3489,13 @@ def sync_level_alerts(db: Session) -> dict[str, int]:
     the conversion, and must see a level whose unit is unknown to leave its
     alert alone. Runs after every extraction, at the end of a backfill or
     rebuild, and once a day for the time-driven closures."""
+    today = date.today()
     rows = [
         SimpleNamespace(
             id=c.id, ticker=c.ticker, action=c.action, size_hint=c.size_hint,
-            level=c.level, status=j.status, act_by=j.act_by,
+            level=c.level, act_by=j.act_by,
+            # A price reached before the date the call waits for is no offer.
+            status="waiting" if is_waiting(c, today) else j.status,
         )
         for c, j in judged_offline(db)
     ]

@@ -1,6 +1,7 @@
-import { ReactNode, useId, useState } from "react";
+import { ReactNode, useEffect, useId, useRef, useState } from "react";
 import { browserStorage } from "../columnChoice";
 import { readFold, saveFold } from "../foldMemory";
+import { holdAtTop } from "../holdAtTop";
 import usePhone from "../hooks/usePhone";
 
 /** A panel that folds behind its own heading. On a phone always; on a desktop
@@ -11,7 +12,9 @@ import usePhone from "../hooks/usePhone";
  * hidden box). `note` is a short state beside the title, shown while it can
  * fold ("On", "10 a month"); `aside` is what a plain panel shows at the right
  * of the heading and a folding one at the top of the body; `open` starts it
- * unfolded until the reader has said otherwise. */
+ * unfolded until the reader has said otherwise; `jump` is for a link that
+ * leads to this panel: it opens and comes to the top of the window (not
+ * remembered, the reader did not unfold it). */
 export default function PhoneFold({
   title,
   note,
@@ -19,6 +22,7 @@ export default function PhoneFold({
   open = false,
   keep,
   className = "",
+  jump = false,
   children,
 }: {
   title: ReactNode;
@@ -27,6 +31,7 @@ export default function PhoneFold({
   open?: boolean;
   keep?: string;
   className?: string;
+  jump?: boolean;
   children: ReactNode;
 }) {
   const phone = usePhone();
@@ -40,6 +45,13 @@ export default function PhoneFold({
   const shown = !folds || (picked ?? open);
   const [seen, setSeen] = useState(shown);
   if (shown && !seen) setSeen(true);
+
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!jump || !panel.current) return;
+    setPicked(true);
+    return holdAtTop(panel.current);
+  }, [jump]);
 
   const toggle = () => {
     setPicked(!shown);
@@ -65,7 +77,7 @@ export default function PhoneFold({
     </h3>
   );
   return (
-    <div className={`panel mt phone-fold${folds ? " folds" : ""} ${className}`.trim()}>
+    <div ref={panel} className={`panel mt phone-fold${folds ? " folds" : ""} ${className}`.trim()}>
       {aside && !folds ? (
         <div className="row-split">
           {heading}

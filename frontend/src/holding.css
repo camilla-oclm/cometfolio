@@ -30,6 +30,35 @@
   font-size: 12px;
 }
 
+/* The adviser's view: across the top, its label over the facts' labels. */
+.holding-adviser {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 13px;
+}
+
+.holding-adviser h4 {
+  min-width: 56px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.holding-adviser .badge {
+  padding: 0;
+  font-size: inherit;
+  margin-right: 10px;
+}
+
+.holding-adviser .small {
+  margin-top: 3px;
+  font-size: 12px;
+}
+
 .holding-tx {
   grid-row: span 3;
   grid-column: 2;
