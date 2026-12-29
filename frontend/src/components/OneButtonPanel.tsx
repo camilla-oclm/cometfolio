@@ -5,6 +5,7 @@ import { ErrorNote, Hint } from "./ui";
 import CollapsePanel from "./CollapsePanel";
 import { PlanMetersNotice, metersNotice } from "./PlanMeters";
 import { fmtTime } from "../format";
+import useHeldHeight from "../hooks/useHeldHeight";
 
 const POLL_MS = 2000;
 
@@ -98,6 +99,9 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
   // with AI on: the status call starts the CLI on the server (cached there).
   const [meters, setMeters] = useState<ClaudeStatus | null>(null);
   const [pauseUnreadable, setPauseUnreadable] = useState(false);
+  // Settings, and with AI on the Claude status, have answered or failed.
+  const [checked, setChecked] = useState(false);
+  const box = useHeldHeight<HTMLDetailsElement>("one-button", checked && run != null);
   const wasRunning = useRef(false);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
@@ -116,10 +120,15 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
           api
             .claudeStatus()
             .then((c) => alive && setMeters(c))
-            .catch(() => {}); // best-effort: no notice without an answer
-        }
+            .catch(() => {}) // best-effort: no notice without an answer
+            .finally(() => alive && setChecked(true));
+        } else setChecked(true);
       })
-      .catch(() => alive && setReady(null));
+      .catch(() => {
+        if (!alive) return;
+        setReady(null);
+        setChecked(true);
+      });
     return () => {
       alive = false;
     };
@@ -245,6 +254,8 @@ export default function OneButtonPanel({ onComplete }: { onComplete: () => void 
       }
       actions={controls}
       className="one-button"
+      panelRef={box.ref}
+      style={box.style}
       openWhen={running || metersWarning}
     >
       <PlanMetersNotice status={meters} pauseWhenUnreadable={pauseUnreadable} />

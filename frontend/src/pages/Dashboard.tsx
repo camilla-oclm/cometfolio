@@ -1,9 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import Chart from "../components/Chart";
-import { api, CashReport, HistoryPoint, PerformancePoint, RiskReport, ThemeExposure } from "../api/client";
+import {
+  api,
+  CashReport,
+  HistoryPoint,
+  MoodReport,
+  PerformancePoint,
+  PortfolioSummary,
+  RiskReport,
+} from "../api/client";
 import { headlineTheme } from "../components/Themes";
 import { useFetch } from "../hooks/useFetch";
+import useHeldHeight from "../hooks/useHeldHeight";
 import usePhone from "../hooks/usePhone";
 import {
   currencySymbol,
@@ -40,6 +49,9 @@ import {
   WARM,
   X_LABEL,
 } from "../chartTheme";
+
+/** An answer that is in, or failed: nothing more to wait for. */
+const settled = (f: { data: unknown; error: string | null }) => f.data != null || f.error != null;
 
 export default function Dashboard() {
   const phone = usePhone();
@@ -106,16 +118,20 @@ export default function Dashboard() {
     reloadAll();
   };
 
-  // A spinner only while there is nothing to show (2026-12-22 review).
-  if (!summary.data) {
-    return summary.error ? <ErrorNote message={summary.error} /> : <Spinner label="Loading portfolio…" />;
-  }
-
+  // Every box stands in its place from the first paint and is filled in as the
+  // answers come (2026-12-29): nothing on the page moves while it loads.
   const s = summary.data;
+  const strip = useHeldHeight<HTMLDivElement>("strip", settled(summary) && settled(risk) && settled(mood));
+  const tiles = useHeldHeight<HTMLDivElement>("tiles", settled(summary)); // the strip is no box on a phone
+  const perfBox = useHeldHeight<HTMLDivElement>("perf", settled(performance) && settled(shadow));
+  const cashBox = useHeldHeight<HTMLDivElement>("cash", settled(cash));
+
+  if (!s && summary.error) return <ErrorNote message={summary.error} />;
+
   // Deposits-only portfolios (cash recorded, nothing bought yet) still have
   // real money — show the normal dashboard, not the empty state.
-  const hasCash = s.cash_total != null && s.cash_total !== 0;
-  if (s.holdings_count === 0 && s.realized_pnl === 0 && s.dividends === 0 && !hasCash) {
+  const hasCash = s?.cash_total != null && s.cash_total !== 0;
+  if (s && s.holdings_count === 0 && s.realized_pnl === 0 && s.dividends === 0 && !hasCash) {
     return (
       <>
         <h1 className="page-title">Dashboard</h1>
@@ -143,16 +159,13 @@ export default function Dashboard() {
     : null;
   const histWindow = history.data ? windowHistory(history.data, periodDays) : null;
 
-  const totalWithCash = s.cash_total != null ? s.total_value + s.cash_total : null;
-  const totalPnl = s.unrealized_pnl + s.realized_pnl;
-
   return (
     <div className="dash">
       <div className="row-split dash-head">
         <div>
           <h1 className="page-title">Dashboard</h1>
           <p className="page-sub">
-            Your portfolio at a glance, in {s.base_currency}.
+            Your portfolio at a glance{s && `, in ${s.base_currency}`}.
             <AsOf at={summary.updatedAt} />
           </p>
         </div>
@@ -186,95 +199,26 @@ export default function Dashboard() {
 
       {/* The eight figures as one strip: the four that matter most, then the
           secondary ones (2026-09-09 review F11; a row of small tiles on a
-          phone), each a link where it has a page of its own. */}
-      <div className="dash-strip">
-        <div className="grid stat-cards">
-          <StatCard
-            label="Total value"
-            value={fmtMoney(totalWithCash ?? s.total_value)}
-            sub={
-              totalWithCash != null
-                ? `holdings ${fmtMoney(s.total_value)} + cash ${fmtMoney(s.cash_total)}`
-                : `${s.holdings_count} holding${s.holdings_count === 1 ? "" : "s"}`
-            }
-          />
-          {/* On a weekend the figure is Friday's move — "Today" would read as
-              a live market that isn't there. */}
-          <StatCard
-            label={isWeekendLocal() ? "Last session" : "Today"}
-            value={fmtMoney(s.day_change)}
-            valueColor={toneColor(s.day_change_pct)}
-            sub={fmtPct(s.day_change_pct)}
-            subColor={toneColor(s.day_change_pct)}
-          />
-          <StatCard
-            label="Total P&L"
-            value={fmtMoney(totalPnl)}
-            sub={`unrealized ${fmtMoney(s.unrealized_pnl)} · realized ${fmtMoney(
-              s.realized_pnl
-            )}`}
-            valueColor={toneColor(totalPnl)}
-          />
-          <StatCard
-            label="Return (XIRR)"
-            value={s.xirr_pct != null ? fmtPct(s.xirr_pct) : "—"}
-            sub={
-              (s.xirr_annualized ? "money-weighted p.a." : "money-weighted") +
-              (s.xirr_since ? ` · since ${s.xirr_since}` : "")
-            }
-            valueColor={toneColor(s.xirr_pct)}
-          />
+          phone), each a link where it has a page of its own. All eight are
+          always there, in columns that do not depend on the figures. */}
+      <div className="dash-strip" ref={strip.ref} style={strip.style}>
+        <div className="grid stat-cards" ref={tiles.ref} style={tiles.style}>
+          <MainTiles s={s} />
         </div>
         <div className="grid stat-cards secondary">
-          <StatCard
-            label="Unrealized P&L"
-            value={fmtMoney(s.unrealized_pnl)}
-            sub={
-              Math.abs(s.unrealized_fx_pnl) >= 0.005
-                ? `${fmtPct(s.unrealized_pnl_pct)} · price ${fmtMoney(
-                    s.unrealized_price_pnl
-                  )} · FX ${fmtMoney(s.unrealized_fx_pnl)}`
-                : fmtPct(s.unrealized_pnl_pct)
-            }
-            valueColor={toneColor(s.unrealized_pnl)}
-          />
-          <Link
-            to="/portfolio#income"
-            style={{ textDecoration: "none", color: "inherit" }}
-            title="Open Income on the Portfolio page: by month, by holding and the next 12 months"
-          >
-            <StatCard label="Dividends" value={fmtMoney(s.dividends)} />
-          </Link>
-          {risk.data && risk.data.themes.length > 0 && <ThemeTile themes={risk.data.themes} />}
-          {mood.data && mood.data.bullish + mood.data.neutral + mood.data.bearish > 0 && (
-            <Link to="/news" style={{ textDecoration: "none", color: "inherit" }}>
-              <StatCard
-                label="News mood"
-                value={
-                  mood.data.label
-                    ? mood.data.label[0].toUpperCase() + mood.data.label.slice(1)
-                    : "—"
-                }
-                sub={
-                  `${mood.data.bullish}↑ ${mood.data.neutral}→ ${mood.data.bearish}↓` +
-                  (mood.data.market?.label
-                    ? ` · market ${mood.data.market.flipped ? "now " : ""}${mood.data.market.label}`
-                    : "")
-                }
-                subColor={toneColor(mood.data.avg_score)}
-              />
-            </Link>
-          )}
+          <SecondaryTiles s={s} />
+          <ThemeTile risk={risk.data} failed={risk.error != null} />
+          <MoodTile mood={mood.data} failed={mood.error != null} />
         </div>
       </div>
 
-      {s.unpriced_count > 0 && (
+      {s && s.unpriced_count > 0 && (
         <div className="warn-note">
           No live price for {s.unpriced_tickers.join(", ")} — excluded from value
           and P&L totals. Check the ticker symbol(s) or try again in a minute.
         </div>
       )}
-      {s.unconverted_tickers.length > 0 && (
+      {s && s.unconverted_tickers.length > 0 && (
         <div className="warn-note">
           No exchange rate for {s.unconverted_tickers.join(", ")}: realized gains and dividends left out.
         </div>
@@ -290,11 +234,11 @@ export default function Dashboard() {
           <TodayPanel compact hideWhenEmpty linkToAdvisor version={todayVersion} />
           <OneButtonPanel onComplete={reloadAll} />
           <DailyBriefCard data={brief.data} error={brief.error} onReload={brief.reload} />
-          {risk.data && <AllocationPanel risk={risk.data} />}
+          <AllocationPanel risk={risk.data} failed={risk.error != null} />
         </div>
 
         <div className="dash-main">
-          <div className="panel perf-panel">
+          <div className="panel perf-panel" ref={perfBox.ref} style={perfBox.style}>
             <div className="row-split">
               <h3>
                 Performance vs {benchLabel} <span className="h-note">deposits excluded</span>
@@ -382,9 +326,18 @@ export default function Dashboard() {
             />
           </div>
 
-          <div className="panel cash-panel">
+          <div className="panel cash-panel" ref={cashBox.ref} style={cashBox.style}>
             {cash.error && <ErrorNote message={cash.error} />}
-            {cash.data ? <CashPanel report={cash.data} onChanged={reloadAll} /> : !cash.error && <Spinner />}
+            {cash.data ? (
+              <CashPanel report={cash.data} onChanged={reloadAll} />
+            ) : (
+              !cash.error && (
+                <>
+                  <h3>Cash positions</h3>
+                  <Spinner />
+                </>
+              )
+            )}
           </div>
         </div>
       </div>
@@ -423,11 +376,21 @@ function FigureGuide() {
 /** A small Allocation panel (2026-11-14 review F10): by theme, or by sector
  * when there are no themes. Fed by the Risk report the page already loads;
  * the full breakdown stays on the Risk page. */
-function AllocationPanel({ risk }: { risk: RiskReport }) {
+function AllocationPanel({ risk, failed }: { risk: RiskReport | null; failed: boolean }) {
+  const box = useHeldHeight<HTMLDivElement>("allocation", risk != null || failed);
+  if (!risk) {
+    if (failed || box.held === 0) return null;
+    return (
+      <div className="panel allocation-panel" style={box.style}>
+        <h3>Allocation</h3>
+        <Spinner />
+      </div>
+    );
+  }
   const { by, rows } = allocationRows(risk);
   if (rows.length === 0) return null;
   return (
-    <div className="panel allocation-panel">
+    <div className="panel allocation-panel" ref={box.ref}>
       <div className="row-split">
         <h3>
           Allocation by {by} <span className="h-note">cash not counted</span>
@@ -458,12 +421,106 @@ function AllocationPanel({ risk }: { risk: RiskReport }) {
   );
 }
 
+/** What a tile says until its figure is in, with its second line kept free. */
+const WAITING = { value: "…", sub: "\u00a0" };
+
+const NOT_LOADED = { value: "—", sub: "couldn't load" };
+
+/** The first four figures. With no summary yet, the same tiles, waiting. */
+function MainTiles({ s }: { s: PortfolioSummary | null }) {
+  // On a weekend the figure is Friday's move — "Today" would read as a live
+  // market that isn't there.
+  const today = isWeekendLocal() ? "Last session" : "Today";
+  if (!s)
+    return (
+      <>
+        <StatCard label="Total value" {...WAITING} />
+        <StatCard label={today} {...WAITING} />
+        <StatCard label="Total P&L" {...WAITING} />
+        <StatCard label="Return (XIRR)" {...WAITING} />
+      </>
+    );
+  const totalPnl = s.unrealized_pnl + s.realized_pnl;
+  return (
+    <>
+      <StatCard
+        label="Total value"
+        value={fmtMoney(s.cash_total != null ? s.total_value + s.cash_total : s.total_value)}
+        sub={
+          s.cash_total != null
+            ? `holdings ${fmtMoney(s.total_value)} + cash ${fmtMoney(s.cash_total)}`
+            : `${s.holdings_count} holding${s.holdings_count === 1 ? "" : "s"}`
+        }
+      />
+      <StatCard
+        label={today}
+        value={fmtMoney(s.day_change)}
+        valueColor={toneColor(s.day_change_pct)}
+        sub={fmtPct(s.day_change_pct)}
+        subColor={toneColor(s.day_change_pct)}
+      />
+      <StatCard
+        label="Total P&L"
+        value={fmtMoney(totalPnl)}
+        sub={`unrealized ${fmtMoney(s.unrealized_pnl)} · realized ${fmtMoney(s.realized_pnl)}`}
+        valueColor={toneColor(totalPnl)}
+      />
+      <StatCard
+        label="Return (XIRR)"
+        value={s.xirr_pct != null ? fmtPct(s.xirr_pct) : "—"}
+        sub={
+          (s.xirr_annualized ? "money-weighted p.a." : "money-weighted") +
+          (s.xirr_since ? ` · since ${s.xirr_since}` : "")
+        }
+        valueColor={toneColor(s.xirr_pct)}
+      />
+    </>
+  );
+}
+
+function SecondaryTiles({ s }: { s: PortfolioSummary | null }) {
+  return (
+    <>
+      <StatCard
+        label="Unrealized P&L"
+        value={s ? fmtMoney(s.unrealized_pnl) : WAITING.value}
+        sub={
+          !s
+            ? WAITING.sub
+            : Math.abs(s.unrealized_fx_pnl) >= 0.005
+              ? `${fmtPct(s.unrealized_pnl_pct)} · price ${fmtMoney(
+                  s.unrealized_price_pnl
+                )} · FX ${fmtMoney(s.unrealized_fx_pnl)}`
+              : fmtPct(s.unrealized_pnl_pct)
+        }
+        valueColor={s ? toneColor(s.unrealized_pnl) : undefined}
+      />
+      <Link
+        to="/portfolio#income"
+        title="Open Income on the Portfolio page: by month, by holding and the next 12 months"
+      >
+        <StatCard label="Dividends" value={s ? fmtMoney(s.dividends) : WAITING.value} />
+      </Link>
+    </>
+  );
+}
+
 /** The themes tile (2026-11-01; was the one "Risk cluster" tile): the
  * theme nearest its cap — or furthest over it — and how many others are
- * above theirs; with no cap anywhere, the largest theme. Opens /risk. */
-function ThemeTile({ themes }: { themes: ThemeExposure[] }) {
+ * above theirs; with no cap anywhere, the largest theme. Opens /risk. With
+ * no themes it says so: a tile that comes and goes would move the others. */
+export function ThemeTile({ risk, failed }: { risk: RiskReport | null; failed: boolean }) {
+  const themes = risk?.themes ?? [];
   const t = headlineTheme(themes);
-  if (!t) return null;
+  if (!t)
+    return (
+      <Link to="/risk">
+        <StatCard
+          label="Risk theme"
+          {...(risk ? { value: "—", sub: "no themes set" } : failed ? NOT_LOADED : WAITING)}
+        />
+      </Link>
+    );
   const over = t.cap_pct != null && t.pct > t.cap_pct;
   const othersOver = themes.filter(
     (x) => x.id !== t.id && x.cap_pct != null && x.pct > x.cap_pct
@@ -473,7 +530,7 @@ function ThemeTile({ themes }: { themes: ThemeExposure[] }) {
     (t.cap_pct != null ? ` · ${over ? "above" : "within"} ${fmtPct1(t.cap_pct)} cap` : "") +
     (othersOver ? ` · ${othersOver} more above cap` : "");
   return (
-    <Link to="/risk" style={{ textDecoration: "none", color: "inherit" }}>
+    <Link to="/risk">
       <StatCard
         label="Risk theme"
         value={fmtPct1(t.pct)}
@@ -483,6 +540,34 @@ function ThemeTile({ themes }: { themes: ThemeExposure[] }) {
         // Phones show the tile as a chip without its sub line: the number
         // itself says "above cap".
         valueColor={over ? "var(--red)" : undefined}
+      />
+    </Link>
+  );
+}
+
+export function MoodTile({ mood, failed }: { mood: MoodReport | null; failed: boolean }) {
+  const rated = mood ? mood.bullish + mood.neutral + mood.bearish : 0;
+  if (!mood || rated === 0)
+    return (
+      <Link to="/news">
+        <StatCard
+          label="News mood"
+          {...(mood ? { value: "—", sub: "no news read yet" } : failed ? NOT_LOADED : WAITING)}
+        />
+      </Link>
+    );
+  return (
+    <Link to="/news">
+      <StatCard
+        label="News mood"
+        value={mood.label ? mood.label[0].toUpperCase() + mood.label.slice(1) : "—"}
+        sub={
+          `${mood.bullish}↑ ${mood.neutral}→ ${mood.bearish}↓` +
+          (mood.market?.label
+            ? ` · market ${mood.market.flipped ? "now " : ""}${mood.market.label}`
+            : "")
+        }
+        subColor={toneColor(mood.avg_score)}
       />
     </Link>
   );
@@ -604,7 +689,12 @@ function ChartOrState({
   option: object | null;
   height: number | string;
 }) {
-  if (!fetch.data && fetch.loading) return <Spinner />;
+  if (!fetch.data && fetch.loading)
+    return (
+      <div style={{ height }}>
+        <Spinner />
+      </div>
+    );
   if (fetch.error) return <ErrorNote message={fetch.error} />;
   if (!fetch.data || fetch.data.length === 0 || !option)
     return <EmptyState title="No data yet">{empty}</EmptyState>;

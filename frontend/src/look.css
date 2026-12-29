@@ -1283,6 +1283,11 @@ a.tax-csv,
   border-bottom: 1px solid var(--border-soft);
 }
 
+/* A box that waits is as tall as last time, the word in it takes one line. */
+.dash .spinner {
+  padding: 8px 0;
+}
+
 .chart-foot {
   margin-top: 4px;
   font-size: 11.5px;
@@ -1407,9 +1412,15 @@ a.tax-csv,
     font-size: 12px;
   }
 
-  /* The eight figures share one line; each takes the width its figures need. */
+  /* The eight figures share one line. The columns are set by share, not by the
+     figures in them, so a late one moves nothing; min-content keeps a long
+     amount whole. The shares are what each line of text needs at 1536 px. */
   .dash-strip {
-    display: flex;
+    display: grid;
+    grid-template-columns:
+      minmax(min-content, 191fr) minmax(min-content, 92fr) minmax(min-content, 204fr)
+      minmax(min-content, 200fr) minmax(min-content, 203fr) minmax(min-content, 86fr)
+      minmax(min-content, 193fr) minmax(min-content, 164fr);
     margin-bottom: 6px;
     overflow: hidden;
     background: var(--panel);
@@ -1422,8 +1433,6 @@ a.tax-csv,
   }
 
   .dash-strip > .stat-cards > * {
-    flex: 1 1 auto;
-    min-width: 0;
     box-shadow: -1px -1px 0 var(--border);
   }
 
@@ -1437,6 +1446,10 @@ a.tax-csv,
 
   .dash-strip > .stat-cards > a:hover {
     background: var(--row-hover);
+  }
+
+  .dash-strip .stat-card {
+    padding-right: 8px;
   }
 
   .dash-strip .stat-card .sub {
@@ -1594,7 +1607,7 @@ a.tax-csv,
 /* A tablet: what to do today in two columns, how the book did under it. */
 @media (min-width: 801px) and (max-width: 1180px) {
   .dash-strip {
-    flex-wrap: wrap;
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
   }
 
   .dash-cols {

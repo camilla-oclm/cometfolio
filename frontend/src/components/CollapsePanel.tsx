@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef } from "react";
+import { ReactNode, RefObject, useEffect, useRef } from "react";
 
 /** A panel whose body folds behind its header — native <details>, so no
  * state to manage and keyboard/AT behavior come free. Input widgets (add
@@ -13,6 +13,7 @@ export default function CollapsePanel({
   className = "",
   style,
   actions,
+  panelRef,
 }: {
   title: ReactNode;
   children: ReactNode;
@@ -23,11 +24,14 @@ export default function CollapsePanel({
   /** Controls that stay usable in the collapsed header (e.g. the One
    * Button's 1×/3× + Run). Clicks on them must not toggle the panel. */
   actions?: ReactNode;
+  /** For a caller that measures the panel. */
+  panelRef?: RefObject<HTMLDetailsElement>;
 }) {
-  const ref = useRef<HTMLDetailsElement | null>(null);
+  const own = useRef<HTMLDetailsElement>(null);
+  const ref = panelRef ?? own;
   useEffect(() => {
     if (openWhen && ref.current) ref.current.open = true;
-  }, [openWhen]);
+  }, [openWhen, ref]);
   return (
     <details
       ref={ref}

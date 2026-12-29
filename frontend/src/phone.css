@@ -554,6 +554,11 @@
     padding: 0 2px 0 4px;
   }
 
+  /* The buttons keep one line when the time of the last fetch comes in. */
+  .dash-head .page-btns {
+    flex: none;
+  }
+
   .dash-head .page-sub {
     display: none;
   }

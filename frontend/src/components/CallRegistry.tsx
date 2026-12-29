@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import { AdviceCall, NextCash, ScorecardOverall, TodayQuote, api } from "../api/client";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
+import useHeldHeight from "../hooks/useHeldHeight";
 import Icon from "./Icons";
 import { ErrorNote, Hint, Pct, Spinner } from "./ui";
 import { currencySymbol, fmtNum, fmtPct, parseServerDate, todayLocalISO, toneColor } from "../format";
@@ -957,14 +958,17 @@ export function TodayPanel({
   const today = useFetch(() => api.advisorToday(), []);
   useReloadOn(version, today.reload);
   const data = today.data;
+  const box = useHeldHeight<HTMLDivElement>(compact ? "today" : "today-table", data != null || today.error != null);
   const changed = () => {
     today.reload();
     onChanged?.();
   };
   if (!data) {
-    if (hideWhenEmpty) return null;
+    // Nothing recorded last time: no box to keep.
+    if (hideWhenEmpty && (box.held === 0 || today.error)) return null;
     return (
-      <div className="panel today-panel">
+      <div className={`panel today-panel${compact ? " compact" : ""}`} style={box.style}>
+        {compact && <h3>Today</h3>}
         {today.error ? <ErrorNote message={today.error} /> : <Spinner label="Loading suggestions…" />}
       </div>
     );
@@ -975,7 +979,7 @@ export function TodayPanel({
   // trade-slot chip (F2 — it belongs with the tickets on the Advisor page)
   // and the Advisor link inline (F13).
   return (
-    <div className={`panel today-panel${compact ? " compact" : ""}`}>
+    <div className={`panel today-panel${compact ? " compact" : ""}`} ref={box.ref}>
       <div className="row-split">
         <h3>Today</h3>
         {!compact && (

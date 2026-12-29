@@ -242,8 +242,7 @@ describe("F2: the Dashboard and the News mood panel", () => {
     stub("refreshQuotes", async () => ({}));
     await mount(<Dashboard />);
     await click(button("Refresh"));
-    expect(text()).not.toContain("Loading portfolio");
-    expect(text()).toContain("Total value");
+    expect(text()).toContain("Total value$100.00");
   });
 
   it("the mood panel keeps the gauge while a sweep's end reloads it", async () => {
