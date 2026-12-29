@@ -390,3 +390,10 @@
 .row-split + .signal-list {
   margin-top: 10px;
 }
+
+/* A link that leads to a panel stops under the phone's top bar, not behind it. */
+@media (max-width: 800px) {
+  .phone-fold {
+    scroll-margin-top: calc(52px + env(safe-area-inset-top, 0px));
+  }
+}

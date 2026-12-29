@@ -1,7 +1,7 @@
 import { researchPath } from "../globalSearch";
 import PlaybookPanel from "../components/PlaybookPanel";
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { api, Holding, OpenOrderRow, SplitOffer, SplitOffers, SplitResult, Transaction, TxType } from "../api/client";
 import DividendsToConfirm from "../components/DividendsPanel";
 import IncomePanel from "../components/IncomePanel";
@@ -120,6 +120,7 @@ export default function Portfolio() {
   const splitOffers = useFetch(() => api.splitOffers(), []);
   const dividendSuggestions = useFetch(() => api.dividendSuggestions(), []);
   const income = useFetch(() => api.income(), []);
+  const { hash } = useLocation();
   const offersByTicker = useMemo(() => {
     const map = new Map<string, SplitOffer[]>();
     for (const o of splitOffers.data?.offers ?? []) {
@@ -573,6 +574,7 @@ export default function Portfolio() {
         error={income.error}
         suggestions={dividendSuggestions.data}
         onChanged={reloadDividends}
+        jump={hash === "#income"}
       />
 
       <PlaybookPanel />

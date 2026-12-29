@@ -2590,11 +2590,13 @@ body.no-scroll {
 }
 
 .playbook-table .stance-line {
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 46ch;
   margin-top: 2px;
+}
+
+/* "hold" and "watch" carry no colour, so nothing to pad. */
+.playbook-table .badge {
+  padding: 0;
 }
 
 /* Cells wrap (the base td is nowrap): the folded phone lines under the
@@ -2646,7 +2648,6 @@ body.no-scroll {
 @media (max-width: 800px) {
   .playbook-table .stance-line {
     max-width: none;
-    white-space: normal;
   }
 }
 

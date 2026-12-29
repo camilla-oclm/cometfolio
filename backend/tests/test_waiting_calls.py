@@ -9,7 +9,8 @@ import pytest
 
 from app.models import AdviceCall, Alert, Setting, TxType, WatchlistItem
 from app.routers.advisor import get_today
-from app.services import advice, advisor, market_data, shadow_book
+from app.services import advice, advisor, market_data, playbook, shadow_book
+from app.services import portfolio as engine
 from tests.test_advice import make_report, stub_chat  # noqa: F401  (a fixture)
 from tests.test_review_1222_advisor import REPORT_DAY, TODAY, line, moves, trade
 
@@ -278,6 +279,18 @@ def test_the_deposit_line_names_only_those(watched, stub_chat, monkeypatch):
     extract(watched, AFTER + f"\n- BBB (Beta) — buy ~$50 after the {PRINT} print, funded by the next deposit")
     [mark] = get_today(watched).next_cash.earmarks
     assert (mark.ticker, mark.waits_for) == ("BBB", PRINT)
+
+
+# ---------- the Adviser's view of each share ----------
+
+
+def test_the_view_of_a_share_knows_what_its_suggestion_waits_for(watched, stub_chat):
+    trade(watched, "AAA", TxType.BUY, 40, quantity=1)
+    extract(watched, AFTER)
+    holdings = engine.build_holdings(list(watched.query(advice.Transaction)), "USD")
+    [row] = playbook.build(watched, "USD", holdings).rows
+    assert (row.stance, row.open_call_action, row.waits_for) == ("add", "buy", PRINT)
+    assert row.act_from > PRINT and row.act_by > row.act_from
 
 
 # ---------- the change list and the what-if book ----------

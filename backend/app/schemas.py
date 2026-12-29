@@ -1342,6 +1342,8 @@ class PlaybookRow(BaseModel):
     open_call_id: int | None = None
     open_call_action: str | None = None
     act_by: date | None = None
+    waits_for: date | None = None  # the open call is no order before this day
+    act_from: date | None = None
 
 
 class PlaybookResponse(BaseModel):

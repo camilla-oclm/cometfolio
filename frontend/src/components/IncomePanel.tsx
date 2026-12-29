@@ -73,6 +73,7 @@ export default function IncomePanel({
   error,
   suggestions,
   onChanged,
+  jump = false,
 }: {
   report: IncomeReport | null;
   loading: boolean;
@@ -80,6 +81,8 @@ export default function IncomePanel({
   /** Shown here only when the Dividends to confirm panel is not on the page. */
   suggestions: DividendSuggestions | null;
   onChanged: () => void;
+  /** A link led here (the Dashboard's Dividends): open, at the top. */
+  jump?: boolean;
 }) {
   const [mode, setMode] = useState<"months" | "years">("months");
   const [allRows, setAllRows] = useState(false);
@@ -206,7 +209,7 @@ export default function IncomePanel({
   };
 
   return (
-    <PhoneFold keep="portfolio.income" title="Income" note={report?.forward_12m != null ? `≈ ${fmtMoney(report.forward_12m, report.base_currency)} a year` : undefined} className="income-panel">
+    <PhoneFold keep="portfolio.income" title="Income" note={report?.forward_12m != null ? `≈ ${fmtMoney(report.forward_12m, report.base_currency)} a year` : undefined} className="income-panel" jump={jump}>
       <Hint>
         Your recorded dividends (the DIVIDEND transactions) in {report?.base_currency ?? "the base currency"},
         each converted at the stored exchange rate of its own date. The chart shows the last 24 months

@@ -574,7 +574,7 @@
               panel lists them all.
               Under the holdings, Open orders, Income, the Adviser's view and Transactions are rows that say their
               state and open on a tap; this browser remembers which you left open, and Open orders opens by itself
-              when the market has traded through one.
+              when the market has traded through one. The Dashboard's Dividends tile opens the page on Income.
               Import a Revolut or generic CSV in Settings, under <span class="term">Your data</span>; re-importing the same file won't double-count, also after Apply split, and cash rows (top-ups,
               withdrawals, rewards, interest) come in as cash flows, each with its kind. Slash dates are read in one
               order per file (day first when nothing in it settles that, with a warning), future rows are skipped, and a
@@ -663,7 +663,9 @@
               <span class="term">stance</span> (the action word of the latest Moves bottom line on the name — add /
               trim / exit / hold / watch — with the line as the hover; "—" when it wasn't named), the
               <span class="term">level</span> that would change it (the open call's price anchor, else the watchlist's
-              invalidation or zone), the next dated event, when it was last reviewed and the open call's act-by.
+              invalidation or zone), the next dated event, when it was last reviewed and the open call's act-by, or the
+              date it waits for. Earnings dates come from a US calendar: a European listing has none unless the
+              Watchlist notes one.
               Names with a stance or an open call lead (<span class="term">GET /api/advisor/playbook</span>).</p>
             <p class="note"><span class="k">Gotcha</span>Fractional shares are supported, so quantities aren't
               whole numbers — a high per-share price is never a barrier to a small position.</p>

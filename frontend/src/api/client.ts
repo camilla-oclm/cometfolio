@@ -1181,6 +1181,8 @@ export interface PlaybookRow {
   open_call_id: number | null;
   open_call_action: string | null;
   act_by: string | null;
+  waits_for?: string | null;
+  act_from?: string | null;
 }
 
 export interface PlaybookResponse {

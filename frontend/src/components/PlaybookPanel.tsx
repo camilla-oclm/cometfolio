@@ -2,10 +2,10 @@ import { researchPath } from "../globalSearch";
 import { Link } from "react-router";
 import { PlaybookRow, api } from "../api/client";
 import { useFetch } from "../hooks/useFetch";
-import { fmtDayStamp, fmtNum, fmtPct1, parseServerDate } from "../format";
+import { fmtDayStamp, fmtNum, fmtPct1, parseServerDate, todayLocalISO } from "../format";
 import { ErrorNote, Hint, Spinner } from "./ui";
 import PhoneFold from "./PhoneFold";
-import { fmtDay } from "./CallRegistry";
+import { adviserWords, fmtDay, isWaiting } from "./CallRegistry";
 
 /* The per-holding playbook (2026-09-06 review M6, WP6): one line per
  * holding — the adviser's current stance (the latest Moves bottom line's
@@ -46,6 +46,31 @@ export function reviewedText(row: Pick<PlaybookRow, "last_review_kind" | "last_r
   return `${KIND_LABELS[row.last_review_kind] ?? row.last_review_kind} · ${d.toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
 }
 
+/** The report's line without its number and the share's name, which the row
+ * has already: "1. KO (Coca-Cola) — buy ~$100 after …" reads "Buy ~$100 after …"
+ * and fits. */
+export function viewText(row: Pick<PlaybookRow, "ticker" | "stance_text">): string {
+  const line = row.stance_text.replace(/^\d+[.)]\s+/, "");
+  const rest = line.startsWith(row.ticker)
+    ? line.slice(row.ticker.length).replace(/^\s*(\([^()]*(\([^()]*\))?[^()]*\))?\s*[—–:,-]+\s*/, "")
+    : line;
+  return adviserWords(rest || line);
+}
+
+/** "buy · waits for 28 Oct" · "buy · by 12 Nov" · "buy". */
+export function suggestionText(
+  row: Pick<PlaybookRow, "open_call_action" | "act_by" | "waits_for" | "act_from">,
+  today: string = todayLocalISO()
+): string {
+  const when =
+    row.waits_for && isWaiting({ act_from: row.act_from }, today)
+      ? `waits for ${fmtDay(row.waits_for)}`
+      : row.act_by
+        ? `by ${fmtDay(row.act_by)}`
+        : null;
+  return [row.open_call_action, when].filter(Boolean).join(" · ");
+}
+
 export default function PlaybookPanel() {
   const pb = useFetch(() => api.playbook(), []);
   // Names with a stance or an open call lead; the rest keep their weight
@@ -73,7 +98,9 @@ export default function PlaybookPanel() {
       <Hint>
         One line per share you hold: what the adviser last said about it (add, trim, exit, hold or
         watch), the price that would change its mind, the next date to know, which report last
-        looked at it, and the suggestion that is open now. All from reports already written.
+        looked at it, and the suggestion that is open now. All from reports already written. A dash
+        under View means the last Moves report had nothing to say about that share. Earnings dates
+        come from a US calendar, so shares listed in Europe have none.
       </Hint>
       {pb.error && <ErrorNote message={pb.error} />}
       {!pb.data ? (
@@ -125,11 +152,10 @@ export default function PlaybookPanel() {
                         {r.open_call_id != null && (
                           <span className="muted">
                             {r.stance ? " · " : ""}
-                            suggestion: {r.open_call_action}
-                            {r.act_by ? ` · by ${fmtDay(r.act_by)}` : ""}
+                            suggestion: {suggestionText(r)}
                           </span>
                         )}
-                        {r.stance_text && <div className="muted stance-line">{r.stance_text}</div>}
+                        {r.stance_text && <div className="muted stance-line">{viewText(r)}</div>}
                       </div>
                     )}
                   </td>
@@ -146,7 +172,7 @@ export default function PlaybookPanel() {
                     )}
                     {r.stance_text && (
                       <div className="muted small stance-line" title={r.stance_text}>
-                        {r.stance_text}
+                        {viewText(r)}
                       </div>
                     )}
                   </td>
@@ -160,8 +186,7 @@ export default function PlaybookPanel() {
                   <td className="hide-sm">
                     {r.open_call_id != null ? (
                       <span title="See the list on the Adviser page">
-                        {r.open_call_action}
-                        {r.act_by ? ` · by ${fmtDay(r.act_by)}` : ""}
+                        {suggestionText(r)}
                       </span>
                     ) : (
                       <span className="muted">—</span>
