@@ -759,6 +759,34 @@ button:active {
   transform: none;
 }
 
+/* A link to another page that is an action, drawn as a button. */
+a.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 3px 11px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 18px;
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--raised);
+  border: 1px solid var(--border-btn);
+  border-radius: 2px;
+}
+
+a.button:hover {
+  background: var(--border);
+  border-color: var(--border-strong);
+}
+
+/* An open row and its details are one block. */
+tr.clickable.open > td {
+  background: var(--panel-2);
+  border-bottom-color: transparent;
+}
+
 .one-button .collapse-actions > button:not(.danger),
 .welcome-foot > button,
 .modal-actions > button:not(.ghost) {

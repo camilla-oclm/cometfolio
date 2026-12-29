@@ -1,6 +1,6 @@
 import { researchPath } from "../globalSearch";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { api, AlertRow, AlertRule } from "../api/client";
 import Icon from "./Icons";
 import { useFetch } from "../hooks/useFetch";
@@ -43,10 +43,7 @@ export function AlertSwitches({
           type="button"
           aria-pressed={r.repeat}
           title="Tell me again the next trading day"
-          onClick={(e) => {
-            e.stopPropagation();
-            onChange({ repeat: !r.repeat });
-          }}
+          onClick={() => onChange({ repeat: !r.repeat })}
         >
           Repeat
         </button>
@@ -56,10 +53,7 @@ export function AlertSwitches({
         type="button"
         aria-pressed={r.session_only}
         title="Ignore prices from before the market opens and after it closes"
-        onClick={(e) => {
-          e.stopPropagation();
-          onChange({ session_only: !r.session_only });
-        }}
+        onClick={() => onChange({ session_only: !r.session_only })}
       >
         Market hours only
       </button>
@@ -93,7 +87,6 @@ export default function AlertsPanel() {
     return () => window.removeEventListener("watchlist-changed", again);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const navigate = useNavigate();
   const [ticker, setTicker] = useState("");
   const [rule, setRule] = useState<AlertRule>("PRICE_ABOVE");
   const [threshold, setThreshold] = useState("");
@@ -183,8 +176,7 @@ export default function AlertsPanel() {
             <button
               className="ghost"
               title="Arm this alert again"
-              onClick={async (e) => {
-                e.stopPropagation();
+              onClick={async () => {
                 try {
                   await api.rearmAlert(r.id);
                   setRowError(null);
@@ -200,8 +192,7 @@ export default function AlertsPanel() {
           <button
             className="danger"
             title="Delete alert"
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={() => {
               setRowError(null);
               deleteWithUndo({
                 kind: "alert",
@@ -377,13 +368,12 @@ export default function AlertsPanel() {
               </thead>
               <tbody>
                 {sort.rows.map((r) => (
-                  <tr
-                    key={r.id}
-                    className="clickable"
-                    title="Open research"
-                    onClick={() => navigate(researchPath(r.ticker))}
-                  >
-                    <td className="ticker-cell">{r.ticker}</td>
+                  <tr key={r.id}>
+                    <td className="ticker-cell">
+                      <Link to={researchPath(r.ticker)} title="Open research">
+                        {r.ticker}
+                      </Link>
+                    </td>
                     <td className="name-cell hide-sm">{r.name || "—"}</td>
                     <td>
                       {r.watchlist_item_id != null && (
@@ -442,7 +432,7 @@ export default function AlertsPanel() {
                       <div className="show-sm tx-phone-actions">
                         {alertActions(r, true)}
                         {hasOptions(r) && (
-                          <details className="alert-more" onClick={(e) => e.stopPropagation()}>
+                          <details className="alert-more">
                             <summary>Options</summary>
                             <div className="alert-options">{optionButtons(r)}</div>
                           </details>

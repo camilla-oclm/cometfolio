@@ -2682,6 +2682,7 @@ body.no-scroll {
   button,
   button.ghost,
   button.row-expander,
+  a.button,
   .cal-chip,
   .advisor-tab,
   .theme-pills button,
