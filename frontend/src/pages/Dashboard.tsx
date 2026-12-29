@@ -33,6 +33,7 @@ import { AddCashFlow, AddCashFlowButton } from "../components/CashFlowForms";
 import ContributionPanel from "../components/ContributionPanel";
 import PeriodPills from "../components/PeriodPills";
 import { adviceLine } from "../adviceLine";
+import { moodTile } from "../newsMood";
 import { allocationRows } from "../allocation";
 import { BENCHMARKS, benchmarkName } from "../benchmarks";
 import { AsOf, EmptyState, ErrorNote, Hint, Spinner, StatCard } from "../components/ui";
@@ -368,7 +369,10 @@ function FigureGuide() {
       <dt>Risk theme</dt>
       <dd>The group of shares closest to, or furthest over, the limit you set for it.</dd>
       <dt>News mood</dt>
-      <dd>How the latest news on your shares reads: good, neutral or bad.</dd>
+      <dd>
+        How the articles of the last 7 days read, on the shares you hold or watch: more good ones or more bad ones. The
+        market&apos;s own news is counted apart, so the two can differ.
+      </dd>
     </dl>
   );
 }
@@ -545,29 +549,27 @@ export function ThemeTile({ risk, failed }: { risk: RiskReport | null; failed: b
   );
 }
 
+/** How the week's news reads: on the shares you hold or watch, and beside it on
+ * the market, which is counted apart (2026-12-29; an average before, which said
+ * "bullish" nearly always). */
 export function MoodTile({ mood, failed }: { mood: MoodReport | null; failed: boolean }) {
-  const rated = mood ? mood.bullish + mood.neutral + mood.bearish : 0;
-  if (!mood || rated === 0)
-    return (
-      <Link to="/news">
-        <StatCard
-          label="News mood"
-          {...(mood ? { value: "—", sub: "no news read yet" } : failed ? NOT_LOADED : WAITING)}
-        />
-      </Link>
-    );
+  const week = mood?.yours_week;
+  const tile = mood
+    ? moodTile(mood.yours_week, mood.market_week, mood.bullish + mood.neutral + mood.bearish > 0)
+    : failed
+      ? NOT_LOADED
+      : WAITING;
   return (
     <Link to="/news">
       <StatCard
         label="News mood"
-        value={mood.label ? mood.label[0].toUpperCase() + mood.label.slice(1) : "—"}
-        sub={
-          `${mood.bullish}↑ ${mood.neutral}→ ${mood.bearish}↓` +
-          (mood.market?.label
-            ? ` · market ${mood.market.flipped ? "now " : ""}${mood.market.label}`
-            : "")
+        {...tile}
+        title={
+          week
+            ? `The last 7 days on the shares you hold or watch: ${week.good} good, ${week.neutral} neutral, ${week.bad} bad articles`
+            : undefined
         }
-        subColor={toneColor(mood.avg_score)}
+        valueColor={week && week.tone !== "mixed" ? (week.net > 0 ? "var(--green)" : "var(--red)") : undefined}
       />
     </Link>
   );

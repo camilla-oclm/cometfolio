@@ -196,3 +196,91 @@ def test_mood_route_precedes_ticker_route():
 
     paths = [r.path for r in router.routes]
     assert paths.index("/api/news/mood") < paths.index("/api/news/{ticker}")
+
+
+# ---------- the week's mood: articles counted, not averaged (2026-12-29) ----------
+
+
+def dated(db, ticker, sentiment, days_ago, n=1):
+    from app.models import NewsArticle
+
+    when = datetime.now(timezone.utc) - timedelta(days=days_ago)
+    for _ in range(n):
+        dated.count += 1
+        db.add(
+            NewsArticle(
+                ticker=ticker, url=f"https://example.com/{dated.count}", title="headline", content="body",
+                published_at=when, fetched_at=datetime.now(timezone.utc), sentiment=sentiment,
+            )
+        )
+
+
+dated.count = 0
+
+
+@pytest.mark.parametrize(
+    "good, neutral, bad, net, tone",
+    [
+        (7, 0, 3, 40, "good"),
+        (10, 7, 3, 35, "fairly good"),
+        (55, 0, 45, 10, "fairly good"),
+        (54, 1, 45, 9, "mixed"),
+        (45, 1, 54, -9, "mixed"),
+        (45, 0, 55, -10, "fairly bad"),
+        (61, 0, 139, -39, "fairly bad"),
+        (3, 0, 7, -40, "bad"),
+        (0, 0, 5, -100, "bad"),
+    ],
+)
+def test_mood_tally_words(good, neutral, bad, net, tone):
+    got = news.mood_tally(good, neutral, bad)
+    assert (got["net"], got["tone"], got["articles"]) == (net, tone, good + neutral + bad)
+
+
+def test_mood_tally_says_nothing_about_a_handful():
+    assert news.mood_tally(2, 1, 1) is None
+    assert news.mood_tally(0, 0, 0) is None
+
+
+def test_the_weeks_mood_counts_the_bad_news_an_average_hides(db_session, stub_market):
+    """Two names, each with more mildly good articles than bad ones: averaged,
+    neither is bearish; counted, the bad articles show."""
+    db = db_session
+    db.add_all([WatchlistItem(ticker="AAA"), WatchlistItem(ticker="BBB")])
+    for t in ("AAA", "BBB"):
+        dated(db, t, "bullish", 1, 5)
+        dated(db, t, "bearish", 2, 3)
+    dated(db, news.MARKET_TICKER, "bearish", 1, 6)
+    dated(db, "ZZZ", "bearish", 1, 50)  # nobody holds or watches it
+    db.commit()
+
+    mood = news.build_mood(db)
+    assert mood["bearish"] == 0
+    yours, market = mood["yours_week"], mood["market_week"]
+    assert (yours["good"], yours["neutral"], yours["bad"]) == (10, 0, 6)
+    assert (yours["net"], yours["tone"]) == (25, "fairly good")
+    assert (market["articles"], market["tone"]) == (6, "bad")
+
+
+def test_the_week_is_seven_days_and_the_trend_ends_on_it(db_session, stub_market):
+    db = db_session
+    db.add(WatchlistItem(ticker="AAA"))
+    dated(db, "AAA", "bullish", 6, 5)   # the week's first day
+    dated(db, "AAA", "bearish", 7, 20)  # the day before it
+    dated(db, "AAA", "bearish", 200, 5)  # outside the chart
+    db.commit()
+
+    mood = news.build_mood(db)
+    assert (mood["yours_week"]["good"], mood["yours_week"]["bad"]) == (5, 0)
+    trend = mood["trend"]
+    today = datetime.now(timezone.utc).date()
+    assert (trend[-1]["date"], trend[-1]["yours"], trend[-1]["market"]) == (today, 100, None)
+    assert trend[0]["date"] == today - timedelta(days=7)
+    assert trend[0]["yours"] == -100
+    assert trend[1]["yours"] == -60  # the 20 bad ones with the 5 good
+
+
+def test_no_news_at_all_leaves_the_mood_empty(db_session, stub_market):
+    mood = news.build_mood(db_session)
+    assert mood["yours_week"] is None and mood["market_week"] is None
+    assert [(p["yours"], p["market"]) for p in mood["trend"]] == [(None, None)]

@@ -4,22 +4,24 @@ import { Link, useSearchParams } from "react-router";
 import Chart from "../components/Chart";
 import {
   api,
-  MoodHistoryPoint,
   MoodName,
   MoodReport,
+  MoodTally,
+  MoodTrendPoint,
   NewsArticle,
   NewsBrief,
   NewsSweepStatus,
   SweepTicker,
 } from "../api/client";
 import { useFetch } from "../hooks/useFetch";
-import { fmtAge, fmtDayStamp, fmtStamp, fmtTime } from "../format";
+import { fmtAge, fmtDay, fmtDayStamp, fmtStamp, fmtTime } from "../format";
 import { dayLabel, groupByDay, shownNames, sourceName } from "../newsDays";
 import { safeHref } from "../safeHref";
 import TickerInput from "../components/TickerInput";
 import MarkdownLite from "../components/MarkdownLite";
 import PhoneFold from "../components/PhoneFold";
-import { EmptyState, ErrorNote, Fold, Spinner, ToneBadge } from "../components/ui";
+import { EmptyState, ErrorNote, Fold, Hint, Spinner } from "../components/ui";
+import { moodTone } from "../newsMood";
 
 const MARKET = "MARKET";
 
@@ -34,17 +36,13 @@ function ToneArrow({ tone, title }: { tone: string | null; title?: string }) {
   );
 }
 
-const MOOD_COLORS: Record<string, string> = {
-  bullish: UP,
-  neutral: INK_MUTED,
-  bearish: DOWN,
-};
-
 function fmtScore(v: number | null | undefined): string {
   return v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2);
 }
 
-function moodChartOption(points: MoodHistoryPoint[]) {
+const points = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v}`);
+
+function moodChartOption(trend: MoodTrendPoint[]) {
   return {
     backgroundColor: "transparent",
     tooltip: {
@@ -52,36 +50,38 @@ function moodChartOption(points: MoodHistoryPoint[]) {
       backgroundColor: SURFACE_2,
       borderColor: LINE,
       textStyle: { color: INK },
-      valueFormatter: (v: number | null) => (v == null ? "—" : v.toFixed(2)),
+      valueFormatter: points,
     },
     legend: { textStyle: { color: INK_MUTED }, top: 0 },
-    grid: { left: 30, right: 6, top: 28, bottom: 22 },
+    grid: { left: 34, right: 6, top: 28, bottom: 22 },
     xAxis: {
       type: "category",
-      data: points.map((p) => p.date),
-      axisLine: { lineStyle: { color: LINE } },
-      axisLabel: X_LABEL,
+      data: trend.map((p) => p.date),
+      axisLine: { onZero: false, lineStyle: { color: LINE } },
+      axisTick: { show: false },
+      axisLabel: { ...X_LABEL, formatter: (iso: string) => fmtDay(iso) },
     },
     yAxis: {
       type: "value",
-      min: -1,
-      max: 1,
+      min: -100,
+      max: 100,
+      interval: 50,
       splitLine: { lineStyle: { color: GRID } },
-      axisLabel: { color: INK_MUTED },
+      axisLabel: { color: INK_MUTED, formatter: points },
     },
     series: [
       {
-        name: "Your universe",
+        name: "Your shares",
         type: "line",
-        data: points.map((p) => p.avg_score),
+        data: trend.map((p) => p.yours),
         showSymbol: false,
         connectNulls: true,
         lineStyle: { width: 2, color: ACCENT },
       },
       {
-        name: "Market",
+        name: "The market",
         type: "line",
-        data: points.map((p) => p.market_score),
+        data: trend.map((p) => p.market),
         showSymbol: false,
         connectNulls: true,
         lineStyle: { width: 1.5, color: WARM },
@@ -103,6 +103,35 @@ export function useMood(reloadSignal: number) {
   return mood;
 }
 
+/** One side of the week's news: its word, a bar, and the counts behind both. */
+function MoodSide({ label, week }: { label: string; week: MoodTally | null }) {
+  const part = (n: number) => `${(n / (week?.articles || 1)) * 100}%`;
+  return (
+    <div className="mood-side">
+      <div className="mood-side-head">
+        <span>{label}</span>
+        {week ? (
+          <span className={`tone-text ${moodTone(week)}`}>{week.tone}</span>
+        ) : (
+          <span className="muted">too little news</span>
+        )}
+      </div>
+      {week && (
+        <>
+          <div className="mood-bar" aria-hidden="true">
+            <div style={{ width: part(week.good), background: UP }} />
+            <div style={{ width: part(week.neutral), background: INK_MUTED }} />
+            <div style={{ width: part(week.bad), background: DOWN }} />
+          </div>
+          <div className="muted small">
+            {week.good} good · {week.neutral} neutral · {week.bad} bad
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function MoodPanel({ mood }: { mood: { data: MoodReport | null; error: string | null } }) {
   const m = mood.data;
   if (!m)
@@ -111,77 +140,49 @@ export function MoodPanel({ mood }: { mood: { data: MoodReport | null; error: st
         {mood.error ? <ErrorNote message={mood.error} /> : <div className="muted small">Reading the mood…</div>}
       </PhoneFold>
     );
-  const rated = m.bullish + m.neutral + m.bearish;
-  const seg = (n: number) => (rated > 0 ? `${(n / rated) * 100}%` : "0%");
-  const chartPoints = m.history.filter((h) => h.avg_score != null || h.market_score != null);
+  const rated = m.bullish + m.neutral + m.bearish > 0 || m.yours_week != null || m.market_week != null;
 
   return (
     <PhoneFold
       className="mood-panel"
       title="Mood"
-      note={m.label ? `${m.label} ${fmtScore(m.avg_score)}` : undefined}
-      aside={
-        m.label && (
-          <ToneBadge tone={m.label}>
-            {m.label} {fmtScore(m.avg_score)}
-          </ToneBadge>
-        )
+      note={
+        m.yours_week || m.market_week
+          ? [m.yours_week?.tone, m.market_week && `market ${m.market_week.tone}`].filter(Boolean).join(" · ")
+          : undefined
       }
+      aside={<span className="h-note">articles of the last 7 days</span>}
     >
       {mood.error && <ErrorNote message={mood.error} />}
-      {rated > 0 ? (
+      {rated ? (
         <>
-          <div
-            className="mood-bar"
-            title={`${m.bullish} bullish · ${m.neutral} neutral · ${m.bearish} bearish`}
-          >
-            <div style={{ width: seg(m.bullish), background: MOOD_COLORS.bullish }} />
-            <div style={{ width: seg(m.neutral), background: MOOD_COLORS.neutral }} />
-            <div style={{ width: seg(m.bearish), background: MOOD_COLORS.bearish }} />
-          </div>
-          <div className="muted small">
-            {m.bullish}↑ {m.neutral}→ {m.bearish}↓ of {m.tickers} tracked tickers
-          </div>
+          <MoodSide label="Shares you hold or watch" week={m.yours_week} />
+          <MoodSide label="The market" week={m.market_week} />
+          <Hint label="how to read it">
+            Every article is rated good, neutral or bad for the share it is about, or for the market as a whole. The
+            two are counted apart, so they can disagree: news about single companies often reads well while the market
+            falls. The word comes from the share of good articles minus the share of bad ones: 40 points or more is
+            good, 10 to 39 fairly good, and the same downwards; in between it is mixed. The chart draws that
+            difference, for the 7 days up to each day.
+          </Hint>
         </>
       ) : (
         <div className="muted small">
           No ratings yet for your {m.tickers} tracked tickers: run a news sweep.
         </div>
       )}
-      <dl className="mood-facts">
-        <dt>Market</dt>
-        <dd>
-          {m.market?.label ? (
-            <>
-              <span className={`tone-text ${m.market.label}`}>
-                {m.market.label} {fmtScore(m.market.avg_score)}
-              </span>
-              {m.market.flipped && m.market.prev_label && (
-                <span className="muted"> was {m.market.prev_label}</span>
-              )}
-            </>
-          ) : (
-            <span className="muted">not read yet</span>
-          )}
-        </dd>
-        {m.weighted_score != null && (
-          <>
-            <dt title="Your holdings' ratings, weighted by their value">By position size</dt>
-            <dd>{fmtScore(m.weighted_score)}</dd>
-          </>
-        )}
-      </dl>
 
-      {chartPoints.length >= 2 ? (
-        <Chart option={moodChartOption(m.history)} style={{ height: 140 }} />
+      {m.trend.length >= 2 ? (
+        <>
+          <div className="muted small mood-chart-title">Good minus bad, in points</div>
+          <Chart option={moodChartOption(m.trend)} style={{ height: 150 }} />
+        </>
       ) : (
-        rated > 0 && (
-          <div className="muted small">Mood history builds up as daily sweeps run.</div>
-        )
+        rated && <div className="muted small">The chart builds up as news comes in.</div>
       )}
 
       {m.flips.length > 0 && (
-        <Fold className="small" summary={`Recent changes (${m.flips.length})`}>
+        <Fold className="small" summary={`Shares whose rating changed (${m.flips.length})`}>
           <ul className="mood-flips">
             {m.flips.slice(0, 8).map((f, i) => (
               <li key={i}>
@@ -790,6 +791,7 @@ export default function News() {
                 title={`${summary.bullish} bullish, ${summary.neutral} neutral, ${summary.bearish} bearish of ${summary.analyzed} rated articles`}
               >
                 {summary.label} {fmtScore(summary.avg_score)}
+                <span className="muted rating-span">30-day average</span>
               </span>
             )}
             <div className="news-actions">

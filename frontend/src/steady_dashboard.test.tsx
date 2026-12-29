@@ -23,7 +23,8 @@ const RISK = {
   themes: [{ id: 1, name: "Demo theme", color: 0, pct: 12, cap_pct: 10, tickers: ["AAA"], unpriced: [], unmatched: [] }],
   unthemed_pct: 88, unthemed: ["BBB"], sectors: [],
 };
-const MOOD = { bullish: 2, neutral: 1, bearish: 0, label: "bullish", avg_score: 0.4, market: null };
+const WEEK = { articles: 10, good: 5, neutral: 3, bad: 2, net: 30, tone: "fairly good" };
+const MOOD = { bullish: 2, neutral: 1, bearish: 0, yours_week: WEEK, market_week: { ...WEEK, net: -50, tone: "bad" } };
 const LABELS = ["Total value", "Today", "Total P&L", "Return (XIRR)", "Unrealized P&L", "Dividends", "Risk theme", "News mood"];
 
 let host: HTMLDivElement;
@@ -71,14 +72,14 @@ describe("the figures", () => {
     }
     expect(tile("Total value")).toContain("$120.00");
     expect(tile("Risk theme")).toContain("Demo theme · above 10.0% cap");
-    expect(tile("News mood")).toContain("Bullish");
+    expect(tile("News mood")).toContain("Fairly goodthis week · market: bad");
   });
 
   it("say so when there are no themes and no news, instead of going away", async () => {
     await show();
     await give("summary", SUMMARY);
     await give("risk", { ...RISK, themes: [] });
-    await give("mood", { ...MOOD, bullish: 0, neutral: 0, label: null });
+    await give("mood", { bullish: 0, neutral: 0, bearish: 0, yours_week: null, market_week: null });
     expect(labels()).toEqual(LABELS);
     expect(tile("Risk theme")).toContain("no themes set");
     expect(tile("News mood")).toContain("no news read yet");
