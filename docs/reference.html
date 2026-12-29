@@ -415,7 +415,7 @@
           Portfolio · Adviser · Research, and <span class="term">More</span> opens a sheet from the bottom with the other pages
           and the base currency (tap More again, the page behind it or Escape to close it). Panel explanations sit behind an
           <span class="term">ⓘ</span>, long lists fold, and long panels are closed rows that show their state: every
-          Settings card, Income, the Adviser's view and an empty Open orders on Portfolio, and Trading habits on Goal. A swipe that starts on a
+          Settings card, Income and an empty Open orders on Portfolio, the Adviser's view on Adviser, and Trading habits on Goal. A swipe that starts on a
           chart scrolls the page; on Research a pinch or the slider zooms the chart. The phone layout lives in
           <code>frontend/src/phone.css</code>; tables that would scroll sideways become cards, and every stamp reads the same way
           ("Tue 8 Sep, 15:47"). Alerts live on the Watchlist page; Research opens from any ticker. A page that comes back to the front after five minutes reloads quietly (nothing flickers, typed text stays) and shows an "as of" time. A table that scrolls sideways fades its edge and keeps its actions column pinned. On a touch screen every button, text input and dropdown is at least 40 px tall. Both themes meet WCAG AA contrast (4.5:1 for text, 3:1 for borders, focus rings and the gain/loss colours).</p>
@@ -572,7 +572,7 @@
               (<span class="term">Add transaction</span> in it is for that ticker); <span class="term">Add
               transaction</span> at the top of the page and in the Transactions panel is for any ticker, and that
               panel lists them all.
-              Under the holdings, Open orders, Income, the Adviser's view and Transactions are rows that say their
+              Under the holdings, Open orders, Income and Transactions are rows that say their
               state and open on a tap; this browser remembers which you left open, and Open orders opens by itself
               when the market has traded through one. The Dashboard's Dividends tile opens the page on Income.
               Import a Revolut or generic CSV in Settings, under <span class="term">Your data</span>; re-importing the same file won't double-count, also after Apply split, and cash rows (top-ups,
@@ -659,14 +659,6 @@
               an amber warning. The adviser sees every resting order (an OPEN ORDERS digest section with earmarked
               cash), and the scorecard counts an order-backed call as acted on, held out of the followed / ignored
               math until it fills or is cancelled. The header carries the trade-slot counter.</p>
-            <p class="kv"><span class="k">Adviser's view of each share</span>One line per holding: the adviser's current
-              <span class="term">stance</span> (the action word of the latest Moves bottom line on the name — add /
-              trim / exit / hold / watch — with the line as the hover; "—" when it wasn't named), the
-              <span class="term">level</span> that would change it (the open call's price anchor, else the watchlist's
-              invalidation or zone), the next dated event, when it was last reviewed and the open call's act-by, or the
-              date it waits for. Earnings dates come from a US calendar: a European listing has none unless the
-              Watchlist notes one.
-              Names with a stance or an open call lead (<span class="term">GET /api/advisor/playbook</span>).</p>
             <p class="note"><span class="k">Gotcha</span>Fractional shares are supported, so quantities aren't
               whole numbers — a high per-share price is never a barrier to a small position.</p>
             <p class="note"><span class="k">Gotcha</span>Yahoo lists every dividend on today's share count. While a
@@ -901,6 +893,16 @@
               max position weight, sector caps, cash floor, themes to avoid. It leads every digest as
               <span class="term">INVESTOR POLICY</span>, and every lens must size within it, flag any breach and never
               recommend what it excludes. Empty means no stated mandate (and the adviser must not invent one).</p>
+            <p class="kv"><span class="k">Adviser's view of each share</span>One line per holding: the adviser's current
+              <span class="term">stance</span> (the action word of the latest Moves bottom line on the name — add /
+              trim / exit / hold / watch — with the line as the hover; "—" when it wasn't named), the
+              <span class="term">level</span> that would change it (the open call's price anchor, else the watchlist's
+              invalidation or zone), the next dated event, when it was last reviewed and the open call's act-by, or the
+              date it waits for. Earnings dates come from a US calendar: a European listing has none unless the
+              Watchlist notes one.
+              Names with a stance or an open call lead (<span class="term">GET /api/advisor/playbook</span>).
+              On Portfolio the open row of such a name carries the same line under <span class="term">Adviser</span>, with a
+              link to the report.</p>
             <p class="kv"><span class="k">Notes to the adviser</span>Your own dated notes, from
               <span class="term">+ Add a note</span>, addressed to the whole portfolio, one ticker or one theme
               ("hold MRK through the print — the 10-Q is the tell"). Open notes ride an INVESTOR NOTES section in

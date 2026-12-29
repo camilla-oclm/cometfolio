@@ -14,6 +14,7 @@ import PhoneFold from "../components/PhoneFold";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
 import { safeHref } from "../safeHref";
 import MarkdownLite from "../components/MarkdownLite";
+import PlaybookPanel from "../components/PlaybookPanel";
 import {
   TodayPanel,
   TodayTable,
@@ -952,13 +953,16 @@ export default function Advisor() {
   const [params] = useSearchParams();
   const wantedReport = Number(params.get("report")) || null;
   const loadedReports = adviser.data?.reports;
+  const reportPanel = useRef<HTMLDivElement>(null);
+  const selectReport = (id: number) => {
+    const r = loadedReports?.find((x) => x.id === id);
+    if (!r) return;
+    setActiveKind(r.kind);
+    setSelectedByKind((s) => ({ ...s, [r.kind]: r.id }));
+  };
   useEffect(() => {
-    if (!wantedReport || !loadedReports) return;
-    const r = loadedReports.find((x) => x.id === wantedReport);
-    if (r) {
-      setActiveKind(r.kind);
-      setSelectedByKind((s) => ({ ...s, [r.kind]: r.id }));
-    }
+    if (wantedReport) selectReport(wantedReport);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantedReport, loadedReports]);
 
   async function generate(kind: string) {
@@ -1043,8 +1047,8 @@ export default function Advisor() {
 
       {/* Page order since 2026-09-09 (mobile review F24, decision D4):
           Today → the latest report, with the button that writes the next →
-          your notes → the Scorecard → Discovery; the last three are rows
-          that open (2026-12-24). */}
+          the view of each share → your notes → the Scorecard → Discovery;
+          the last four are rows that open (2026-12-24). */}
       {!ready ? (
         <div className="panel mt">
           {adviser.error ? (
@@ -1054,7 +1058,7 @@ export default function Advisor() {
           )}
         </div>
       ) : (
-        <div className="panel mt">
+        <div className="panel mt report-panel" ref={reportPanel}>
           <div className="advisor-bar">
             <div className="advisor-tabs">
               {KIND_ORDER.map((kind) => {
@@ -1144,6 +1148,14 @@ export default function Advisor() {
       )}
 
       <div className="panel mt fold-group">
+      <PlaybookPanel
+        version={scorecardVersion}
+        onOpenReport={(id) => {
+          selectReport(id);
+          reportPanel.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+        }}
+      />
+
       <InvestorNotesPanel version={scorecardVersion} />
 
       <ScorecardPanel

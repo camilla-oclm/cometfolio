@@ -1,7 +1,7 @@
 import { researchPath } from "../globalSearch";
 import { Link } from "react-router";
 import { PlaybookRow, api } from "../api/client";
-import { useFetch } from "../hooks/useFetch";
+import { useFetch, useReloadOn } from "../hooks/useFetch";
 import { fmtDayStamp, fmtNum, fmtPct1, parseServerDate, todayLocalISO } from "../format";
 import { ErrorNote, Hint, Spinner } from "./ui";
 import PhoneFold from "./PhoneFold";
@@ -71,14 +71,59 @@ export function suggestionText(
   return [row.open_call_action, when].filter(Boolean).join(" · ");
 }
 
-export default function PlaybookPanel() {
+/** Has the adviser something to say about the share now: a line in the latest
+ * Moves report, or a suggestion still open? */
+export function isNamed(row: Pick<PlaybookRow, "stance" | "stance_text" | "open_call_id">): boolean {
+  return !!row.stance || !!row.stance_text || row.open_call_id != null;
+}
+
+/** The adviser's view inside a holding's open row on Portfolio: the same
+ * words as its line in the table on the Adviser page. */
+export function AdviserNote({ row }: { row: PlaybookRow }) {
+  const facts = [
+    row.open_call_id != null ? `open suggestion: ${suggestionText(row)}` : null,
+    row.level != null ? levelText(row) : null,
+    // The earnings date is among the row's own facts.
+    row.next_event && row.next_event !== "earnings" ? eventText(row) : null,
+  ].filter(Boolean);
+  return (
+    <div className="holding-adviser">
+      <h4>Adviser</h4>
+      <div>
+        {row.stance && <span className={`badge ${stanceTone(row.stance)}`}>{row.stance}</span>}
+        {row.stance_text && <span>{viewText(row)}</span>}
+        <div className="muted small">
+          {facts.length > 0 && `${facts.join(" · ")} · `}
+          {row.stance_report_id != null && row.stance_at ? (
+            <Link to={`/advisor?report=${row.stance_report_id}`} title="Open the report on the Adviser page">
+              Moves report, {fmtDayStamp(row.stance_at)}
+            </Link>
+          ) : (
+            <Link to="/advisor" title="The list where you can answer it">
+              Adviser page
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function PlaybookPanel({
+  version = 0,
+  onOpenReport,
+}: {
+  version?: number;
+  /** On the page that shows the reports: bring this one up. */
+  onOpenReport?: (id: number) => void;
+}) {
   const pb = useFetch(() => api.playbook(), []);
+  useReloadOn(version, pb.reload);
   // Names with a stance or an open call lead; the rest keep their weight
   // order below (2026-09-09 mobile review: a Playbook line that only says
   // "reviewed 9 Sep" is not a play).
-  const rows = [...(pb.data?.rows ?? [])].sort(
-    (a, b) => Number(!!b.stance || b.open_call_id != null) - Number(!!a.stance || a.open_call_id != null)
-  );
+  const rows = [...(pb.data?.rows ?? [])].sort((a, b) => Number(isNamed(b)) - Number(isNamed(a)));
+  const movesId = pb.data?.moves_report_id ?? null;
   return (
     <PhoneFold
       className="playbook-panel"
@@ -89,7 +134,14 @@ export default function PlaybookPanel() {
         pb.data?.moves_at && (
           <span className="muted" style={{ fontSize: 12 }}>
             from Moves report{" "}
-            <Link to={`/advisor?report=${pb.data.moves_report_id}`}>#{pb.data.moves_report_id}</Link>{" "}
+            <Link
+              to={`/advisor?report=${movesId}`}
+              onClick={() => {
+                if (movesId != null) onOpenReport?.(movesId);
+              }}
+            >
+              #{movesId}
+            </Link>{" "}
             · {fmtDayStamp(pb.data.moves_at)}
           </span>
         )
