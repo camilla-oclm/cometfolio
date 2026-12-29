@@ -484,6 +484,13 @@
     text-align: right;
   }
 
+  /* The ticker leads to Research: a finger needs more than the word. */
+  .alerts-table .ticker-cell a {
+    display: inline-block;
+    margin: -10px 0;
+    padding: 10px 14px 10px 0;
+  }
+
   .alerts-table .tx-phone-actions {
     justify-content: flex-end;
     margin: 0;
@@ -552,6 +559,11 @@
     justify-content: space-between;
     margin: 0;
     padding: 0 2px 0 4px;
+  }
+
+  /* The buttons keep one line when the time of the last fetch comes in. */
+  .dash-head .page-btns {
+    flex: none;
   }
 
   .dash-head .page-sub {

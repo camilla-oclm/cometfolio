@@ -1,10 +1,11 @@
 import { newsPath, researchPath } from "../globalSearch";
 import { parseDecimal } from "../amount";
 import { FormEvent, Fragment, ReactNode, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { api, NewsBrief, WatchlistPatch, WatchlistRow } from "../api/client";
 import Icon from "../components/Icons";
 import { useFetch } from "../hooks/useFetch";
+import useOpenRow from "../hooks/useOpenRow";
 import { useSort } from "../hooks/useSort";
 import {
   fmtAge,
@@ -23,6 +24,7 @@ import ColumnChooser, { columnView, useColumnChoice, usePhoneColumns } from "../
 import { ColumnDef } from "../columnChoice";
 import { WATCHLIST_PHONE } from "../phoneColumns";
 import AlertsPanel from "../components/AlertsPanel";
+import { OpenRowHead, RowArrow } from "../components/OpenRow";
 import MarkdownLite from "../components/MarkdownLite";
 import {
   effectiveFilter,
@@ -159,7 +161,6 @@ export default function Watchlist() {
   const sort = useSort(rows.data ? shown : rows.data, {
     theme: (r) => themes.byTicker.get(r.ticker)?.name ?? null,
   });
-  const navigate = useNavigate();
   // The columns shown (F4), kept per browser. Theme only exists with themes.
   const cols = useColumnChoice("watchlist.columns", WATCHLIST_COLUMNS);
   const phoneCols = usePhoneColumns(WATCHLIST_PHONE);
@@ -179,7 +180,7 @@ export default function Watchlist() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // Latest-brief peek: one expanded row at a time, briefs cached per ticker.
-  const [expanded, setExpanded] = useState<number | null>(null);
+  const { open: expanded, toggle: toggleRow } = useOpenRow<number>();
   const [briefs, setBriefs] = useState<Record<string, NewsBrief | "loading" | "none">>({});
   // Inline editing of a row's target price or notes (Enter saves, Esc cancels).
   const [editing, setEditing] = useState<{ id: number; field: EditField } | null>(null);
@@ -284,12 +285,8 @@ export default function Watchlist() {
     }
   }
 
-  async function togglePeek(r: WatchlistRow) {
-    if (expanded === r.id) {
-      setExpanded(null);
-      return;
-    }
-    setExpanded(r.id);
+  async function togglePeek(r: WatchlistRow, el: Element) {
+    if (!toggleRow(r.id, el)) return;
     // Re-fetch on every expand: a brief written by a later sweep should show,
     // and a transient failure should retry next time instead of sticking for
     // the page lifetime as "no brief stored".
@@ -453,26 +450,11 @@ export default function Watchlist() {
                 {sort.rows.map((r) => (
                   <Fragment key={r.id}>
                     <tr
-                      className="clickable"
-                      title="Open research"
-                      onClick={() => navigate(researchPath(r.ticker))}
+                      className={expanded === r.id ? "clickable open" : "clickable"}
+                      onClick={(e) => void togglePeek(r, e.currentTarget)}
                     >
                       <td className="ticker-cell" style={{ whiteSpace: "nowrap" }}>
-                        <button
-                          className="ghost row-expander"
-                          aria-expanded={expanded === r.id}
-                          title={
-                            expanded === r.id
-                              ? "Hide row details"
-                              : "Row details & latest deep-dive brief"
-                          }
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            togglePeek(r);
-                          }}
-                        >
-                          {expanded === r.id ? "▾" : "▸"}
-                        </button>
+                        <RowArrow open={expanded === r.id} ticker={r.ticker} />
                         {r.ticker}
                         {/* Phones: the theme under the ticker (desktop has
                             its own Theme column with the picker). */}
@@ -756,12 +738,8 @@ function RowDetails({
   const isEditing = (field: EditField) =>
     editing?.id === r.id && editing.field === field;
   return (
-    <div style={{ padding: "8px 4px 0" }}>
-      {r.name && (
-        <div className="muted show-sm" style={{ fontSize: 12, marginBottom: 6 }}>
-          {r.name}
-        </div>
-      )}
+    <div className="row-details" style={{ padding: "8px 4px 0" }}>
+      <OpenRowHead ticker={r.ticker} name={r.name} />
       <div
         className="row-details-grid"
         onClick={(e) => e.stopPropagation()}
@@ -969,7 +947,7 @@ function TargetBell({
       aria-pressed={armed}
       style={{ opacity: armed || fired ? 1 : 0.6 }}
       onClick={async (e) => {
-        e.stopPropagation(); // the row itself navigates to /research
+        e.stopPropagation(); // a press on the row opens it
         onError(null);
         try {
           if (armed) await api.disarmTargetAlert(r.id);
@@ -1017,7 +995,7 @@ export function ZoneBell({
       disabled={busy}
       style={{ opacity: armed || fired ? 1 : 0.6 }}
       onClick={async (e) => {
-        e.stopPropagation(); // the row itself navigates to /research
+        e.stopPropagation(); // a press on the row opens it
         onError(null);
         setBusy(true);
         try {

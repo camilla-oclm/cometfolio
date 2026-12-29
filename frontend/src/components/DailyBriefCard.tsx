@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { api, DailyBriefResponse } from "../api/client";
 import MarkdownLite from "./MarkdownLite";
-import { ErrorNote } from "./ui";
+import { ErrorNote, Spinner } from "./ui";
+import useHeldHeight from "../hooks/useHeldHeight";
+import usePhone from "../hooks/usePhone";
 import { fmtTime, isWeekendLocal, parseServerDate, todayLocalISO } from "../format";
 import { fmtDay } from "./CallRegistry";
 
@@ -26,6 +28,13 @@ export default function DailyBriefCard({
   const [genError, setGenError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
 
+  // On a desktop the card takes the room its column has left, 200 px at least
+  // (look.css): that much is kept there, on a phone its whole height.
+  const phone = usePhone();
+  const waiting = data == null && error == null;
+  const box = useHeldHeight<HTMLDivElement>("brief", !waiting);
+  const kept = box.held && !phone ? Math.min(box.held, 200) : box.held;
+
   const brief = data?.brief ?? null;
   const ready = data != null && data.llm_enabled && data.llm_ready;
   const today = todayLocalISO();
@@ -49,12 +58,14 @@ export default function DailyBriefCard({
   }
 
   return (
-    <div className="panel brief-panel">
+    <div className="panel brief-panel" ref={box.ref} style={kept ? { minHeight: kept } : undefined}>
       <div className="row-split">
         <h3>Daily brief</h3>
         <button
           type="button"
           className="ghost"
+          // Its words depend on the answer; its room is kept.
+          style={waiting ? { visibility: "hidden" } : undefined}
           disabled={generating || !ready}
           title={
             ready
@@ -66,7 +77,8 @@ export default function DailyBriefCard({
           {generating ? "Writing…" : brief && !stale ? "Rewrite" : "Write today's brief"}
         </button>
       </div>
-      {!brief && (
+      {waiting && <Spinner />}
+      {!brief && !waiting && (
         <div className="panel-sub">
           The market and your sectors today, in one short text. One Button writes it, or the button above.
         </div>

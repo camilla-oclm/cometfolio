@@ -131,6 +131,12 @@
   font-size: 13px;
 }
 
+.rating-span {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .news-actions {
   display: flex;
   flex-wrap: wrap;
@@ -284,22 +290,23 @@
   background: var(--panel-2);
 }
 
-.mood-facts {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 12px;
-  margin: 12px 0;
+.mood-side + .mood-side {
+  margin-top: 14px;
+}
+
+.mood-side-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   font-size: 13px;
 }
 
-.mood-facts dt {
-  color: var(--muted);
+.mood-side .mood-bar {
+  margin: 5px 0 4px;
 }
 
-.mood-facts dd {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.mood-chart-title {
+  margin: 14px 0 2px;
 }
 
 .mood-flips {

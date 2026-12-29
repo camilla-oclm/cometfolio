@@ -1,7 +1,6 @@
-import { researchPath } from "../globalSearch";
 import { AdviserNote, isNamed } from "../components/PlaybookPanel";
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { api, Holding, OpenOrderRow, PlaybookRow, SplitOffer, SplitOffers, SplitResult, Transaction, TxType } from "../api/client";
 import DividendsToConfirm from "../components/DividendsPanel";
 import IncomePanel from "../components/IncomePanel";
@@ -22,6 +21,7 @@ import {
 } from "../txFilter";
 import { TradeSlotsChip } from "../components/CallActions";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
+import useOpenRow from "../hooks/useOpenRow";
 import { useSort } from "../hooks/useSort";
 import {
   fmtDay,
@@ -37,6 +37,7 @@ import {
 } from "../format";
 import { PageHead, Field, EmptyState, ErrorNote, extendedKind, extendedTag, Fold, Hint, Pct, PriceCell, SortTh, Spinner } from "../components/ui";
 import HoldingTransactions from "../components/HoldingTransactions";
+import { OpenRowHead, RowArrow } from "../components/OpenRow";
 import DeletedTransactions from "../components/DeletedTransactions";
 import { rememberDeleted } from "../deletedTransactions";
 import TickerDatalist from "../components/TickerDatalist";
@@ -176,7 +177,7 @@ export default function Portfolio() {
   useEffect(() => {
     if (editing || draft) editorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }, [editing, draft]);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const { open: expanded, toggle: toggleRow } = useOpenRow<string>();
   // Row-action failures (e.g. delete) — surfaced above the transactions table
   // instead of dying as an unhandled rejection.
   const [actionError, setActionError] = useState<string | null>(null);
@@ -185,7 +186,6 @@ export default function Portfolio() {
   // which remounts the panel — anything kept inside it would vanish with
   // the very counts it should show.
   const [lastSplit, setLastSplit] = useState<SplitResult | null>(null);
-  const navigate = useNavigate();
   const shownTx = pageRows(txSort.rows, pages);
 
   // The open-orders panel owns its own fetch; bump this so a saved fill
@@ -267,22 +267,11 @@ export default function Portfolio() {
   const renderHolding = (h: Holding) => (
                   <Fragment key={h.ticker}>
                   <tr
-                    className="clickable"
-                    title="Open research"
-                    onClick={() => navigate(researchPath(h.ticker))}
+                    className={expanded === h.ticker ? "clickable open" : "clickable"}
+                    onClick={(e) => toggleRow(h.ticker, e.currentTarget)}
                   >
                     <td className="ticker-cell" style={{ whiteSpace: "nowrap" }}>
-                      <button
-                        className="ghost row-expander"
-                        aria-expanded={expanded === h.ticker}
-                        title={expanded === h.ticker ? "Hide position details" : "Position details"}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setExpanded(expanded === h.ticker ? null : h.ticker);
-                        }}
-                      >
-                        {expanded === h.ticker ? "▾" : "▸"}
-                      </button>
+                      <RowArrow open={expanded === h.ticker} ticker={h.ticker} />
                       <span style={{ display: "inline-block", verticalAlign: "middle" }}>
                         {h.ticker}
                         {/* Phones drop the chip — the price's € / £ symbol
@@ -1181,9 +1170,7 @@ function HoldingDetails({
   const base = getBaseCurrency();
   return (
     <div className="holding-details">
-      {h.name && (
-        <div className="show-sm muted holding-name">{h.name}</div>
-      )}
+      <OpenRowHead ticker={h.ticker} name={h.name} />
       {adviser && <AdviserNote row={adviser} />}
       <div className="holding-facts">
         <span className="show-sm muted">Qty</span>

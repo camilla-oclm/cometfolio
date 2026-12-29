@@ -778,10 +778,30 @@ class MoodName(BaseModel):
     latest_news_at: datetime | None = None
 
 
+class MoodTally(BaseModel):
+    """The rated articles of the last seven days, counted."""
+    articles: int
+    good: int
+    neutral: int
+    bad: int
+    net: int   # the share of good articles minus the share of bad ones, -100..100
+    tone: str  # good / fairly good / mixed / fairly bad / bad
+
+
+class MoodTrendPoint(BaseModel):
+    """`net` of the seven days up to this one."""
+    date: date
+    yours: int | None = None
+    market: int | None = None
+
+
 class MoodReport(BaseModel):
-    """Cross-universe sentiment gauge: breadth over holdings + watchlist,
-    position-weighted mood, recent flips, market state, daily history."""
+    """Cross-universe sentiment gauge: the week's mood, breadth over holdings +
+    watchlist, position-weighted score, recent flips, market state, history."""
     as_of: date
+    yours_week: MoodTally | None = None   # holdings + watchlist; None: too few articles
+    market_week: MoodTally | None = None  # the market's own feed
+    trend: list[MoodTrendPoint] = []
     tickers: int
     bullish: int
     neutral: int

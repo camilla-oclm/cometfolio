@@ -799,11 +799,67 @@ def mood_history(db: Session, tickers: list[str], days: int = 90) -> list[dict]:
     ]
 
 
+# The mood shown to the reader counts articles, it does not average them
+# (2026-12-29). Averaged per name over 30 days and then over the names, the
+# news on a long list of companies reads "bullish" nearly every day: a few bad
+# pieces drown among the many mildly good ones of the same name. The rollups
+# above stay what they are; one name's rating is a different question.
+MOOD_DAYS = 7
+MOOD_MIN_ARTICLES = 5
+# The share of good articles minus the share of bad ones, in points, from
+# which a word applies.
+MOOD_TONES = ((40, "good"), (10, "fairly good"), (-9, "mixed"), (-39, "fairly bad"))
+
+
+def mood_tally(good: int, neutral: int, bad: int) -> dict[str, Any] | None:
+    """The mood of a pile of rated articles in one word, with its counts.
+    None when there are too few to say anything."""
+    n = good + neutral + bad
+    if n < MOOD_MIN_ARTICLES:
+        return None
+    net = round(100 * (good - bad) / n)
+    tone = next((word for least, word in MOOD_TONES if net >= least), "bad")
+    return {"articles": n, "good": good, "neutral": neutral, "bad": bad, "net": net, "tone": tone}
+
+
+def mood_trend(db: Session, tickers: list[str], days: int = 90) -> list[dict]:
+    """The mood of the MOOD_DAYS up to and including each day, oldest first:
+    `yours` over the given tickers, `market` over the MARKET feed. The last
+    point is today's. Days with too little news on both sides are left out."""
+    today = _naive_utc(datetime.now(timezone.utc)).date()
+    first = today - timedelta(days=days - 1)
+    since = datetime.combine(first - timedelta(days=MOOD_DAYS - 1), datetime.min.time())
+    when = func.coalesce(NewsArticle.published_at, NewsArticle.fetched_at)
+    rows = db.execute(
+        select(NewsArticle.ticker, NewsArticle.sentiment, when).where(
+            NewsArticle.ticker.in_([*tickers, MARKET_TICKER]),
+            NewsArticle.sentiment.is_not(None),
+            when >= since,
+        )
+    ).all()
+    per_day: dict[tuple[str, date], dict[str, int]] = {}
+    for ticker, sentiment, stamp in rows:
+        side = "market" if ticker == MARKET_TICKER else "yours"
+        counts = per_day.setdefault((side, stamp.date()), {})
+        counts[sentiment] = counts.get(sentiment, 0) + 1
+
+    def week(side: str, end: date) -> dict[str, Any] | None:
+        got = [per_day.get((side, end - timedelta(days=i)), {}) for i in range(MOOD_DAYS)]
+        return mood_tally(*(sum(d.get(s, 0) for d in got) for s in ("bullish", "neutral", "bearish")))
+
+    points = [
+        {"date": d, "yours": week("yours", d), "market": week("market", d)}
+        for d in (first + timedelta(days=i) for i in range(days))
+    ]
+    return [p for p in points if p["yours"] or p["market"] or p["date"] == today]
+
+
 def build_mood(db: Session) -> dict[str, Any]:
-    """Cross-universe sentiment gauge: breadth over holdings + watchlist,
-    a position-weighted mood for what's actually owned, the recent flip
-    feed, the MARKET pseudo-ticker's state, and the daily history series.
-    Column-only queries plus one holdings build for the weights."""
+    """Cross-universe sentiment gauge: the week's mood for the reader's names
+    and for the market, breadth over holdings + watchlist, a position-weighted
+    score for what's actually owned, the recent flip feed, the MARKET
+    pseudo-ticker's state, and the daily series. Column-only queries plus one
+    holdings build for the weights."""
     from app.routers.settings import get_setting  # local: avoid an import cycle
     from app.services import portfolio as engine
 
@@ -850,8 +906,19 @@ def build_mood(db: Session) -> dict[str, Any]:
             "latest_news_at": mm["latest_news_at"],
         }
 
+    trend = mood_trend(db, universe)
     return {
         "as_of": date.today(),
+        "yours_week": trend[-1]["yours"],
+        "market_week": trend[-1]["market"],
+        "trend": [
+            {
+                "date": p["date"],
+                "yours": p["yours"] and p["yours"]["net"],
+                "market": p["market"] and p["market"]["net"],
+            }
+            for p in trend
+        ],
         "tickers": len(universe),
         **counts,
         "unrated": len(universe) - sum(counts.values()),

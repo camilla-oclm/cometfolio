@@ -242,8 +242,7 @@ describe("F2: the Dashboard and the News mood panel", () => {
     stub("refreshQuotes", async () => ({}));
     await mount(<Dashboard />);
     await click(button("Refresh"));
-    expect(text()).not.toContain("Loading portfolio");
-    expect(text()).toContain("Total value");
+    expect(text()).toContain("Total value$100.00");
   });
 
   it("the mood panel keeps the gauge while a sweep's end reloads it", async () => {
@@ -253,6 +252,7 @@ describe("F2: the Dashboard and the News mood panel", () => {
     const mood = {
       tickers: 2, label: null, avg_score: null, bullish: 0, neutral: 0, bearish: 0, unrated: 2,
       weighted_score: null, history: [], movers: [], flips: [], market: null, names: [],
+      yours_week: null, market_week: null, trend: [],
     };
     stub("mood", () => (reads++ ? new Promise(() => {}) : Promise.resolve(mood)));
     await mount(<Mood reloadSignal={0} />);

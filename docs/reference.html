@@ -465,7 +465,10 @@
               you did not act on, applied on the call day at the call's basis price and stated size (an unsized
               or foreign-currency size is listed as not applied), its shares paid the stored dividends, so "with advice vs
               without" reads on one axis
-              (<span class="term">GET /api/advisor/shadow</span>). The eight figures stand in one strip; under it, on the
+              (<span class="term">GET /api/advisor/shadow</span>). The eight figures stand in one strip, always all eight: with no
+              themes set or no news read, the tile says so. While the page loads every box is already in its place, shows
+              "…" or "Loading…", and keeps the height it had last time in this browser, so nothing moves as the answers
+              come in. Under the strip, on the
               left what to do (Today, the One Button, the brief, the allocation) and on the right how the book did.
               One period control, on the performance chart, drives all three panels there. A window of about 1536 × 864
               holds the whole page. On a phone it is one list: the figures, then Today, the One Button and the
@@ -535,8 +538,10 @@
               intraday bars, so the day change never skips a session; <span class="term">/api/status</span> lists
               such tickers under <span class="term">daily_frame_gaps</span>. The last close and, while the price is an
               extended-hours print, its pre/after-hours move sit under the price (US quotes from 10:00 CET; Friday's
-              after-hours print keeps its badge through the weekend). Each row's ▸ opens cost basis, sector and the
-              <span class="term">Theme</span> picker — on a phone also the columns the narrow table hides. A held
+              after-hours print keeps its badge through the weekend). A press anywhere on a row opens its details in place, and
+              a second one closes them: the full name, cost basis, sector and the
+              <span class="term">Theme</span> picker — on a phone also the columns the narrow table hides. <span class="term">Open research</span>, at the top of the details, leads to the
+              Research page; the row itself never leaves the page. The Watchlist works the same way. A held
               name in a theme carries it as a small coloured chip under the ticker.</p>
             <p class="kv"><span class="k">Group &amp; columns</span><span class="term">Group by</span> theme, sector or
               currency adds a subtotal row per group (value in the base currency, weight, unrealized P&amp;L and its
@@ -766,14 +771,20 @@
               changed; another ticker can be typed at the end. Under it the picked ticker's news: the first lines of its
               latest brief (<span class="term">Read the full brief</span> opens the rest and the older ones), then the
               headlines by day, 15 at a time. A headline opens to the rating's one-line reason, the page text, the link and
-              <span class="term">Remove</span>. Beside them the mood across all your names, the market's, its history
-              and the recent changes. A <span class="term">Deep dive</span> writes one brief across all of a ticker's
+              <span class="term">Remove</span>. Beside them the <span class="term">Mood</span>: the rated articles of the last 7 days
+              counted as good, neutral or bad, once for the shares you hold or watch and once for the market's own feed. The word
+              is the share of good articles minus the share of bad ones: 40 points or more is good, 10 to 39 fairly good,
+              within 9 of zero mixed, and the same downwards; under 5 articles it says nothing. The chart draws that difference
+              for the 7 days up to each day. The two sides are counted apart and often disagree. It is a count and not an
+              average of the shares' own ratings, which drowned the bad articles. The arrows and the ratings of single shares
+              are still the average of a share's last 30 days (above +0.15 bullish, below −0.15 bearish), and the shares whose
+              rating changed are listed under the chart. A <span class="term">Deep dive</span> writes one brief across all of a ticker's
               articles, opening on its <span class="term">bottom line</span>;
               <span class="term">Analyze sentiment</span> shows only when an article has no rating yet. The <em>sweep</em>
               (its button and the time of the last one are beside the page's title, its details behind that time) runs fetch → rate → deep dive for every
               tracked ticker as one background job, up to 8 at a time; it skips the deep dive when a ticker has no
               new articles and pauses at the plan-usage guard (see Claude Code below). The list loads the newest 40
-              articles with a short excerpt (more on "Show more"); the counts and the mood cover every stored
+              articles with a short excerpt (more on "Show more"); the counts cover every stored
               article. A rating that comes back unusable is retried once at a low reasoning level; an article that
               still never rates is left unanalyzed after two runs instead of being asked again every sweep.</p>
             <p class="kv"><span class="k">Failed fetches</span>An article whose page fetch fails (paywall, dead

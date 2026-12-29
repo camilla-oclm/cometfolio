@@ -698,8 +698,29 @@ export interface MoodName {
 }
 
 /** Cross-universe sentiment gauge (holdings + watchlist; MARKET separate). */
+/** The rated articles of the last seven days, counted. */
+export interface MoodTally {
+  articles: number;
+  good: number;
+  neutral: number;
+  bad: number;
+  /** The share of good articles minus the share of bad ones, -100..100. */
+  net: number;
+  tone: "good" | "fairly good" | "mixed" | "fairly bad" | "bad";
+}
+
+export interface MoodTrendPoint {
+  date: string;
+  yours: number | null;
+  market: number | null;
+}
+
 export interface MoodReport {
   as_of: string;
+  /** Null when the week had too few articles to say anything. */
+  yours_week: MoodTally | null;
+  market_week: MoodTally | null;
+  trend: MoodTrendPoint[];
   tickers: number;
   bullish: number;
   neutral: number;

@@ -3,6 +3,7 @@ import { cutoff, PERIODS } from "../chartWindow";
 import { nothingMoved, topMovers, windowLabel } from "../contribution";
 import { fmtPct, toneColor } from "../format";
 import { useFetch, useReloadOn } from "../hooks/useFetch";
+import useHeldHeight from "../hooks/useHeldHeight";
 import PeriodPills from "./PeriodPills";
 import { ErrorNote, Hint, Spinner } from "./ui";
 
@@ -128,8 +129,9 @@ export default function ContributionPanel({
   const { deps, refresh } = contributionDeps(periodDays, version, benchmark);
   const report = useFetch(() => api.contribution(periodKey(periodDays), since), deps);
   useReloadOn(refresh, report.reload);
+  const box = useHeldHeight<HTMLDivElement>("contribution", report.data != null || report.error != null);
   return (
-    <div className="panel contribution-panel">
+    <div className="panel contribution-panel" ref={box.ref} style={box.style}>
       <div className="row-split">
         <h3>What moved it</h3>
         <span className="h-note period-note hide-sm">percentage points</span>
