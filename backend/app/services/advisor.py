@@ -370,7 +370,14 @@ MOVES_SYSTEM = (
     "on it. '## Bottom line' is ONE ranked list across both sides — most "
     "compelling action first, reductions and entries interleaved, each line "
     "a ticker, one action word and sizing, with each buy tied to its funding "
-    "source. A hold or watch line is not a call and is never carried "
+    "source. The app shows that line to the investor on its own, so it must "
+    "stand without the report: close every buy, trim and exit line with its "
+    "reason, '— because …', in one plain clause of at most 25 words that "
+    "names the evidence for doing it at all (not the condition, the date or "
+    "the money, which come before it). A call that only becomes an order "
+    "after an event says 'after the YYYY-MM-DD print' and, when it hangs on "
+    "the outcome, 'only if …' with what to check; the app then holds the "
+    "order back until that day. A hold or watch line is not a call and is never carried "
     "forward for its own sake: write one only when it does something today "
     "— it stands a standing call down, it answers a REVIEW DESK VERDICT "
     "line, or it ties to a dated event within the next five sessions — and "
@@ -1063,6 +1070,8 @@ def _standing_calls_sections(db: Session, kind: str) -> list[str]:
             if today <= follow_end
             else f"judged to {advice._window_end(r).isoformat()}"
         )
+        if advice.is_waiting(r, today):
+            closes = f"WAITS for {r.waits_for.isoformat()}, not an order yet, {closes}"
         excess = (
             f" ({_signed_pct(r.excess_now_pct)} vs {overall.benchmark})"
             if r.excess_now_pct is not None and overall.benchmark
@@ -1377,6 +1386,10 @@ def open_book_line(db: Session, today: date | None = None) -> str:
     for c, j in rows[:OPEN_BOOK_MAX]:
         if j.act_by is None:
             bits.append(f"{c.ticker} {c.action}")
+            continue
+        waits = advice._waits(c)
+        if waits is not None and today < waits[1]:
+            bits.append(f"{c.ticker} {c.action} (waits for {waits[0].isoformat()})")
             continue
         left, d = 0, today
         while d < j.act_by:

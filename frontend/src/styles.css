@@ -2261,6 +2261,25 @@ body.no-scroll {
   white-space: pre-wrap;
 }
 
+/* Why, and on what terms: part of the row above it, not a card of its own. */
+.today-table tr.has-why > td {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.today-table tr.why-row td {
+  background: transparent;
+  padding-top: 0;
+  padding-bottom: 10px;
+}
+
+.why-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  max-width: 110ch;
+}
+
 .today-table tr.dispute-row td {
   padding-top: 2px;
   padding-bottom: 8px;
@@ -2540,6 +2559,17 @@ body.no-scroll {
     padding: 8px 10px;
     border-radius: 6px;
     background: var(--panel-2);
+  }
+
+  .today-table tr.has-why {
+    border-bottom: 0;
+    padding-bottom: 4px;
+  }
+
+  .today-table tr.why-row td {
+    padding: 0;
+    border: 0;
+    background: transparent;
   }
 
   .today-table tr.clickable:hover td,

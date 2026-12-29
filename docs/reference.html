@@ -865,10 +865,12 @@
             <p class="kv"><span class="k">Lenses</span>Three angles. The <strong>Risk review</strong> is the risk
               desk, with a built-in pre-mortem: its bottom line gives agree / dispute / watch verdicts on the
               standing calls and never issues sized orders, so it is not extracted into calls.
+              The Journal is not either: it is written beside Moves and cannot see it, so nothing in it opens or closes
+              a call.
               <strong>Moves</strong> is one capital-allocation report — reductions and entries as a single ranked
               list, sales funding buys — on names you hold or watch only (the discovery pool never reaches it). It
               must answer every review dispute, acknowledge the trades of the last 7 days (RECENT DECISIONS) before
-              advising on those names, date its event-tied calls, and anchor a call to at most ONE level taken from
+              advising on those names, date its event-tied calls, close every call with its reason ("— because …"), and anchor a call to at most ONE level taken from
               the name's computed support / resistance or from a level you stated (a number between half and twice the
               price). The <strong>Journal</strong> is
               the quarterly letter to yourself, with a conduct section that audits your actual trades.</p>
@@ -930,7 +932,12 @@
               urgent first — ticker · action · size · level (with where the price is now) ·
               <span class="term">act by</span> · status · funding (when a call names one). Act by is the last day a trade still counts as
               following (14 days from the latest affirmation, never past a stated event); a date the call waits for
-              ("after the print") is not a deadline, and a fill or an order recorded for the call counts after that day
+              ("after the print") is not a deadline: until it has passed the row says
+              <span class="term">waits for 10 Dec</span>, has no order to place, arms no price alert and costs nothing, and its 14
+              days start on the next trading day. A line staged in two halves with one for now is an ordinary call, and
+              a half that waits after the first was bought gets a row of its own. Under each row stands the adviser's
+              reason (<span class="term">Why</span>) and the terms of its line; with "only if …" the order reads
+              <span class="term">if the condition holds</span>. A fill or an order recorded for the call counts after that day
               too. An exit or a sale with a partial size sells that part. The status chip counts the
               sessions left, says <span class="term">order placed</span> or <span class="term">window closed ·
               unacted</span>, and wears the latest Risk review's verdict (<span class="term">✓ reviewed 5 Sep</span>
@@ -948,10 +955,11 @@
               the desk's paragraph folded). A dispute that names a level or zone ("85", "83–87", "mid 80s") gives the
               desk a number it may anchor to. Under the table, once the Goal page has a plan, a
               <span class="term">next-deposit</span> line ties it to the buy-side calls ("Next deposit: €300 still
-              due this month of the €500 plan → earmarked: CSCO ~$100 staged (by 18 Sep)"); the Moves digest carries
+              due this month of the €500 plan → earmarked: CSCO ~$100 staged (by 18 Sep)"): the ones it may
+              pay for, not a buy its own line pays from cash or a sale. The Moves digest carries
               the same NEW CASH line. On a phone each row is a card.</p>
             <p class="kv"><span class="k">What changed</span>Every Moves report opens with a machine-made changelog
-              against the previous Moves: calls added, changed (size, level or window moved, trim escalated to
+              against the previous Moves: calls added, changed (size, level, window or the date it waits for moved, trim escalated to
               exit), stood down, dropped or reversed, plus how many were restated as they were — computed from the two
               parsed bottom lines, never from the model's account of itself. The list of reports carries the same
               one-liner per report. Review and Journal reports carry no diff.</p>

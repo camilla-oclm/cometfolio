@@ -907,6 +907,16 @@ export interface AdviceCall {
   // The last day a trade still counts as following — 14 days from the most
   // recent affirmation, never past a stated event. The user's own deadline.
   act_by: string | null;
+  // No order yet: the date its line waits for ("after the 2026-12-10 print")
+  // and the first day a trade fits it; null when it can be done today.
+  waits_for?: string | null;
+  act_from?: string | null;
+  // The line holds "only if …": to check before trading.
+  conditional?: boolean;
+  // The adviser's own line: its terms (dates, condition, money) and the
+  // reason it closed with, "" when it gave none.
+  terms?: string;
+  reason?: string;
   ret_now_pct: number | null; // move while the call stood (latest close)
   ret_90_pct: number | null; // move over the first 90 days, once elapsed
   hit: boolean | null; // direction-aware: up after buy / down after trim/exit
@@ -1132,6 +1142,8 @@ export interface Earmark {
   ticker: string;
   size_hint: string;
   act_by: string | null;
+  waits_for?: string | null;
+  act_from?: string | null;
   funding: string;
 }
 

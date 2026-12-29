@@ -238,6 +238,7 @@
 }
 
 .act-line .answer {
+  margin-left: auto;
   padding: 3px 10px;
   font-size: 12px;
 }

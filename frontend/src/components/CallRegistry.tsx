@@ -81,6 +81,47 @@ export function sessionsLeft(actBy: string, today: string): number {
   return n;
 }
 
+/** Does the call wait for a day that is still ahead ("after the 2026-12-10
+ * print")? Then it is no order yet, whatever its size says. */
+export function isWaiting(call: Pick<AdviceCall, "act_from">, today: string = todayLocalISO()): boolean {
+  return !!call.act_from && today < call.act_from;
+}
+
+/** The adviser's own words with the dates as the rest of the row writes them:
+ * "after the Dec 10 print, only if …". */
+export function adviserWords(text: string): string {
+  const plain = text
+    .replace(/^[\s—–-]+/, "")
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, (iso) => (isNaN(new Date(iso + "T00:00:00").getTime()) ? iso : fmtDay(iso)));
+  return plain.charAt(0).toUpperCase() + plain.slice(1);
+}
+
+/** The terms worth a line: "at market" alone is what the order says already. */
+function termsOf(call: AdviceCall): string {
+  const terms = call.terms ?? "";
+  return /^at (the )?market$/i.test(terms) ? "" : terms;
+}
+
+/** Why, and on what terms: the line under a row, so the suggestion can be
+ * judged without opening the report. */
+function WhyLine({ call }: { call: AdviceCall }) {
+  const terms = termsOf(call);
+  return (
+    <div className="why-line small">
+      {call.reason && (
+        <span className="why">
+          <strong>Why:</strong> {adviserWords(call.reason)}
+        </span>
+      )}
+      {terms && (
+        <span className="muted" title="When, on what condition and with what money, in the adviser's words">
+          {adviserWords(terms)}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** The status chip of an open row: the deadline in sessions, or the
  * resting order that already answers it. */
 export function openStatus(
@@ -92,6 +133,12 @@ export function openStatus(
       text: "order placed",
       tone: "order",
       hint: "You have an order at your broker for this. It counts as done once it fills",
+    };
+  if (isWaiting(call, today) && call.waits_for)
+    return {
+      text: `waits for ${fmtDay(call.waits_for)}`,
+      tone: "open",
+      hint: "Nothing to do yet: the adviser wants to see what that day brings first",
     };
   if (!call.act_by)
     return { text: "open", tone: "open", hint: "This suggestion has no last day" };
@@ -176,7 +223,7 @@ export function resolvedStatus(
 /** "Next deposit: €300 still due this month of the €500 plan · €1,200
  * behind over 6 months → earmarked: CSCO ~$100 staged (by 18 Sep), then
  * NVDA ~$100" — the deposit plan tied to the buy-side calls. */
-export function nextCashText(cash: NextCash): string {
+export function nextCashText(cash: NextCash, today: string = todayLocalISO()): string {
   const sym = currencySymbol(cash.currency);
   const money = (v: number) => `${sym}${Math.round(v).toLocaleString("en-US")}`;
   const head =
@@ -194,7 +241,13 @@ export function nextCashText(cash: NextCash): string {
       cash.earmarks
         .map(
           (e, i) =>
-            `${i ? "then " : ""}${e.ticker}${e.size_hint ? ` ${e.size_hint}` : ""}${e.act_by ? ` (by ${fmtDay(e.act_by)})` : ""}`
+            `${i ? "then " : ""}${e.ticker}${e.size_hint ? ` ${e.size_hint}` : ""}${
+              e.waits_for && isWaiting({ act_from: e.act_from }, today)
+                ? ` (after ${fmtDay(e.waits_for)})`
+                : e.act_by
+                  ? ` (by ${fmtDay(e.act_by)})`
+                  : ""
+            }`
         )
         .join(", ")
     : " → no suggestion to buy is waiting for it";
@@ -631,7 +684,9 @@ export function TodayTable({
             const move = c.ret_90_pct ?? c.ret_now_pct;
             const form = acting?.id === c.id ? acting.mode : null;
             const met = resolved ? null : alreadyMet(c, quote);
-            const ticket = canAct && !met ? orderTicket(c, quote) : null;
+            const waiting = !resolved && isWaiting(c, today);
+            const why = !resolved && !expanded && !!(c.reason || termsOf(c));
+            const ticket = canAct && !met && !waiting ? orderTicket(c, quote) : null;
             const dispute = disputeState(c);
             const badge = reviewBadge(c);
             // The order the broker would take, and one button for the answer:
@@ -641,8 +696,11 @@ export function TodayTable({
             const modes = canAct ? answerModes(c) : [];
             const ticketLine = ticket ? (
               <span className="ticket small" title={ticket.hint || "The order to give your broker"}>
-                {ticket.text}
+                {c.conditional ? `if the condition holds: ${ticket.text}` : ticket.text}
               </span>
+            ) : waiting ? (
+              // One already placed says so in its status.
+              c.followed === "order" ? null : <span className="ticket small muted">no order yet</span>
             ) : met ? (
               <span className="ticket small muted">nothing to do</span>
             ) : null;
@@ -660,7 +718,7 @@ export function TodayTable({
             return (
               <Fragment key={c.id}>
                 <tr
-                  className={expandable ? "clickable" : undefined}
+                  className={[expandable && "clickable", why && "has-why"].filter(Boolean).join(" ") || undefined}
                   title={expandable ? "Show the call's full record" : undefined}
                   onClick={expandable ? () => setOpen(expanded ? null : c.id) : undefined}
                 >
@@ -722,7 +780,13 @@ export function TodayTable({
                         <span className="muted">—</span>
                       )
                     ) : c.act_by ? (
-                      <span title="The last day a trade counts as following this: 14 days after the adviser last repeated it">
+                      <span
+                        title={
+                          waiting
+                            ? "The last day a trade counts as following this: 14 days after the day it waits for"
+                            : "The last day a trade counts as following this: 14 days after the adviser last repeated it"
+                        }
+                      >
                         {fmtDeadline(c.act_by)}
                       </span>
                     ) : (
@@ -767,6 +831,13 @@ export function TodayTable({
                     </td>
                   )}
                 </tr>
+                {why && (
+                  <tr className="detail why-row">
+                    <td colSpan={columns}>
+                      <WhyLine call={c} />
+                    </td>
+                  </tr>
+                )}
                 {form && onChanged && (
                   <tr className="detail act-row">
                     <td colSpan={columns}>
@@ -948,7 +1019,8 @@ export function TodayPanel({
           <Hint label="what the words mean">
             Each row is something the adviser suggests. "At price" is the price it would act at.
             "Price since" is how far the share has moved since the suggestion. "Last day" is the last
-            day a trade counts as following it. With Answer you say what you did: Order placed, Filled
+            day a trade counts as following it. One that "waits for" a day is no order yet: the adviser
+            wants to see that day's news first. With Answer you say what you did: Order placed, Filled
             (the trade is done), Declined (you pass, with a reason; it leaves this list) or Disagree
             (it stays, and the next Moves report must answer you). Prices are the latest the app has{data.as_of ? `; returns as of the ${fmtDay(data.as_of)} close.` : "."}
           </Hint>

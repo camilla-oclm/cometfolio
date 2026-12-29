@@ -8,11 +8,13 @@ import {
   TodayRecap,
   TodayTable,
   accountabilityTiles,
+  adviserWords,
   basisText,
   costMarker,
   disputeState,
   disputesLine,
   fmtDay,
+  isWaiting,
   nextCashText,
   openStatus,
   resolvedStatus,
@@ -608,5 +610,80 @@ describe("windowEndDay", () => {
     expect(windowEndDay(call({ created_at: "2025-12-01T23:30:00", horizon_date: null }))).toBe("2026-03-02");
     expect(windowEndDay(call({ created_at: "2025-12-01T21:30:00", horizon_date: null }))).toBe("2026-03-01");
     expect(windowEndDay(call({ created_at: "2025-12-01T23:30:00", horizon_date: "2025-12-10" }))).toBe("2025-12-13");
+  });
+});
+
+describe("a suggestion that waits for a day (2026-12-29)", () => {
+  const waits = call({
+    ticker: "CSCO",
+    name: "Cisco",
+    action: "buy",
+    size_hint: "~$100",
+    act_by: "2026-10-02",
+    waits_for: "2026-09-17",
+    act_from: "2026-09-18",
+    conditional: true,
+    terms: "after the 2026-09-17 print, only if sales grow 8% or better, from cash",
+    reason: "orders have grown three quarters in a row",
+  });
+  const quotes = {
+    CSCO: { price: 50, currency: "USD", day_change_pct: 0, extended: null, to_level_pct: null, held_qty: null, weight_pct: null },
+  };
+  const table = (c: AdviceCall, today: string) =>
+    renderToStaticMarkup(
+      <MemoryRouter>
+        <TodayTable today={today} calls={[c]} quotes={quotes} onChanged={() => {}} />
+      </MemoryRouter>
+    );
+
+  it("shows no order before that day, and says what it waits for", () => {
+    const html = table(waits, "2026-09-17"); // the day itself still counts as before
+    expect(html).toContain(`waits for ${fmtDay("2026-09-17")}`);
+    expect(html).toContain("no order yet");
+    expect(html).not.toContain("@ market");
+    expect(html).not.toContain("trading days left");
+    expect(html).toContain("Answer"); // passing or disagreeing is possible at any time
+  });
+
+  it("does not say no order beside one that is placed", () => {
+    const html = table({ ...waits, followed: "order" }, "2026-09-07");
+    expect(html).toContain("order placed");
+    expect(html).not.toContain("no order yet");
+  });
+
+  it("shows the order from the next day on, with its condition", () => {
+    const html = table(waits, "2026-09-18");
+    expect(html).toContain("if the condition holds: ");
+    expect(html).toContain("BUY 2 CSCO @ market");
+    expect(html).toContain("10 trading days left");
+    expect(table({ ...waits, conditional: false }, "2026-09-18")).not.toContain("if the condition holds");
+  });
+
+  it("gives the reason and the terms under the row", () => {
+    const html = table(waits, "2026-09-07");
+    expect(html).toContain("<strong>Why:</strong> Orders have grown three quarters in a row");
+    expect(html).toContain(`After the ${fmtDay("2026-09-17")} print, only if sales grow 8% or better, from cash`);
+    expect(table(call(), "2026-09-07")).not.toContain("why-row"); // neither: no empty line
+    expect(table(call({ terms: "at market" }), "2026-09-07")).not.toContain("why-row"); // the order says it
+  });
+
+  it("reads dates in the adviser's words the way the row writes them", () => {
+    expect(adviserWords("— after 2026-09-17, not 2026-99-99")).toBe(`After ${fmtDay("2026-09-17")}, not 2026-99-99`);
+    expect(isWaiting({ act_from: null }, "2026-09-07")).toBe(false);
+    expect(openStatus({ ...waits, followed: "order" }, "2026-09-07").text).toBe("order placed");
+  });
+
+  it("the deposit line says after, not by", () => {
+    const text = nextCashText(
+      {
+        planned_monthly: 500, this_month_net: 500, this_month_remaining: 0, shortfall: 0, monthly_gap: 0,
+        window_months: 3, currency: "USD",
+        earmarks: [
+          { call_id: 1, ticker: "CSCO", size_hint: "~$100", act_by: "2026-10-02", waits_for: "2026-09-17", act_from: "2026-09-18", funding: "next deposit" },
+        ],
+      },
+      "2026-09-07"
+    );
+    expect(text).toContain(`meant for: CSCO ~$100 (after ${fmtDay("2026-09-17")})`);
   });
 });

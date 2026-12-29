@@ -4,7 +4,7 @@ import { fmtNum, todayLocalISO } from "../format";
 import { say } from "../savedNotes";
 import { tradeLine } from "../txRules";
 import { Field, ErrorNote } from "./ui";
-import { fmtDay } from "./CallRegistry";
+import { fmtDay, isWaiting } from "./CallRegistry";
 
 /* The decide/act loop on a call (2026-09-06 review WP5, decision D3): each
  * call renders as an order ticket the broker would take ("SELL 12.5 MRK @
@@ -252,6 +252,8 @@ export function ActForm({
   const ticket = orderTicket(call, quote);
   const met = alreadyMet(call, quote);
   const today = todayLocalISO();
+  const waiting = isWaiting(call, today);
+  const suggested = !met && !waiting;
   const [orderType, setOrderType] = useState<"limit" | "stop" | "market">(ticket.order_type);
   const [quantity, setQuantity] = useState(ticket.quantity != null ? String(ticket.quantity) : "");
   const [limitPrice, setLimitPrice] = useState(ticket.limit_price != null ? String(ticket.limit_price) : "");
@@ -350,12 +352,19 @@ export function ActForm({
   return (
     <form className="act-form" onSubmit={submit} onClick={stop}>
       {met && <div style={{ marginBottom: 6 }}>{met.hint}.</div>}
+      {(mode === "placed" || mode === "filled") && (waiting || call.conditional) && (
+        <div style={{ marginBottom: 6 }}>
+          {waiting && call.waits_for
+            ? `The adviser waits for ${fmtDay(call.waits_for)}: this is no order yet.`
+            : "Check the condition first."}
+        </div>
+      )}
       <div className="muted small" style={{ marginBottom: 6 }}>
         {mode === "placed" && (
           <>
             Record the order you gave your broker. It goes to <strong>Open orders</strong> on Portfolio, and
             counts as done once it fills.
-            {!met && (
+            {suggested && (
               <>
                 {" "}
                 Suggested order: <strong>{ticket.text}</strong>
@@ -368,7 +377,7 @@ export function ActForm({
           <>
             Record the trade, with the price from your broker&apos;s confirmation. Your holdings follow
             {call.order_id != null ? ", and the open order is marked filled" : ""}.
-            {!met && (
+            {suggested && (
               <>
                 {" "}
                 Suggested order: <strong>{ticket.text}</strong>
